@@ -324,7 +324,9 @@ DESIGN → Motion).
       before has private course material (CLAUDE.md, Layout).
 - [x] A typed unit made a right number wrong ("6 m"), unless it was a currency or %. Found
       by the new example pack.
-- [ ] First release: v0.1.0.
+- [x] First release: v0.1.0 (2026-11-29). All jobs passed, also the Rust tests on Linux. Of
+      the published files, the sums and the updater signatures of all three systems were
+      checked against the public key. Not installed yet, and no update from it yet.
 **Done when** v0.1.0 installs from GitHub on Windows and updates itself to v0.1.1.
 
 ## Later (not now)
