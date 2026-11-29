@@ -10,9 +10,14 @@ import { fileURLToPath } from 'node:url';
 import type { Db, ExecResult, Param, Stmt } from './db';
 
 // As listed in db.rs MIGRATIONS.
-const SCHEMA = ['001_init.sql', '002_queue.sql', '003_tasks.sql', '004_chat.sql', '005_highlights.sql'].map((f) =>
-  readFileSync(fileURLToPath(new URL(`../../../src-tauri/schema/${f}`, import.meta.url)), 'utf8'),
-);
+const SCHEMA = [
+  '001_init.sql',
+  '002_queue.sql',
+  '003_tasks.sql',
+  '004_chat.sql',
+  '005_highlights.sql',
+  '006_folders.sql',
+].map((f) => readFileSync(fileURLToPath(new URL(`../../../src-tauri/schema/${f}`, import.meta.url)), 'utf8'));
 
 type Bound = string | number | null;
 

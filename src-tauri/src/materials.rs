@@ -12,6 +12,7 @@ use serde::Serialize;
 
 use crate::extract::extract;
 use crate::packs::{extension, Import, NewSource, MAX_READ, MAX_SOURCES};
+use crate::share;
 
 /// What a pack can be made from. Claude reads all of them itself except Word
 /// and PowerPoint, which go in as text (extract.rs).
@@ -55,6 +56,14 @@ impl Materials {
 
     pub fn take_dropped(&mut self) -> Vec<PathBuf> {
         std::mem::take(&mut self.dropped)
+    }
+
+    /// Only the pack files in it, and whether anything else is left to take.
+    pub fn take_dropped_packs(&mut self) -> (Vec<PathBuf>, bool) {
+        let (packs, rest): (Vec<_>, Vec<_>) =
+            self.take_dropped().into_iter().partition(|path| extension(path) == share::EXTENSION);
+        self.dropped = rest;
+        (packs, !self.dropped.is_empty())
     }
 
     /// Add files [`look`] accepted. Returns why some were not.
@@ -260,5 +269,16 @@ mod tests {
         m.drop_files(vec!["new".into()]);
         assert_eq!(m.take_dropped(), [PathBuf::from("new")]);
         assert!(m.take_dropped().is_empty());
+    }
+
+    #[test]
+    fn dropped_packs_are_taken_apart_from_materials() {
+        let mut m = Materials::default();
+        m.drop_files(vec!["a.pdf".into(), "Recht.PREPPACK".into()]);
+        assert_eq!(m.take_dropped_packs(), (vec!["Recht.PREPPACK".into()], true));
+        assert_eq!(m.take_dropped_packs(), (vec![], true));
+        assert_eq!(m.take_dropped(), [PathBuf::from("a.pdf")]);
+        m.drop_files(vec!["b.preppack".into()]);
+        assert_eq!(m.take_dropped_packs(), (vec!["b.preppack".into()], false));
     }
 }

@@ -202,6 +202,10 @@ export const exportCards = (name: string, json: string) => call<boolean>('export
 export const savePackFile = (id: string) => call<boolean>('save_pack_file', { id });
 /** Adds a pack from a .preppack file, asking which; resolves to its id, or null when cancelled. */
 export const openPackFile = () => call<string | null>('open_pack_file');
+/** `others`: other files were dropped too, for stageDropped. */
+export type DroppedPacks = { ids: string[]; problems: string[]; others: boolean };
+/** Adds the packs in the .preppack files just dropped ("materials-dropped"). */
+export const openDroppedPacks = () => call<DroppedPacks>('open_dropped_packs');
 /** An exported web page, in the browser. */
 export const openExport = (id: string, rel: string) => call<void>('open_export', { id, rel });
 

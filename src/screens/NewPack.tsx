@@ -3,7 +3,7 @@
 // library loses nothing. "Make pack" saves the pack and queues its first run.
 
 import { addTransitionType, startTransition, useEffect, useId, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 
 import { Choice, LanguageSelect, TermsSelect } from '@/components/Fields';
 import { IconChevronLeft, IconClose, IconPlus } from '@/components/Icons';
@@ -12,6 +12,7 @@ import Link from '@/components/Link';
 import { Presence } from '@/components/motion/Presence';
 import { useFlip } from '@/components/motion/useFlip';
 import { formatSize } from '@/lib/app/format';
+import { folderIn, libraryHref } from '@/lib/app/library';
 import { pickFiles, refreshFiles, removeFile, takeDropped, useFileDrop, useMaterials, type PdfState } from '@/lib/app/materials';
 import { createPack, type Material, type Settings } from '@/lib/app/native';
 import { useSettings } from '@/lib/app/settings';
@@ -20,6 +21,7 @@ import { guessRole, guessTitle, languageHint, type SourceRole } from '@/lib/pack
 import { SOURCE_ROLES } from '@/lib/pack/schema';
 import { makePack } from '@/lib/runner/start';
 import { asApiError } from '@/lib/store/errors';
+import { filePack } from '@/lib/store/folders';
 import { listSubjects } from '@/lib/store/packs';
 
 /** What the user chose. Anything not in here follows Settings or a guess. */
@@ -101,6 +103,7 @@ function FileRow({
 
 function Form({ settings }: { settings: Settings }) {
   const navigate = useNavigate();
+  const folder = folderIn(useSearchParams()[0]);
   const id = useId();
   const { files, pdfs, problems, adding } = useMaterials();
   const [draft, setDraft] = useState(kept);
@@ -162,6 +165,8 @@ function Form({ settings }: { settings: Settings }) {
         sources: files.map((f) => ({ id: f.id, role: roleOf(f) })),
       });
       kept = EMPTY;
+      // It can be gone by now. The pack is then in none.
+      if (folder !== null) await filePack(made, folder).catch(() => {});
       // The pack is there even when this fails; its screen can start it too.
       await makePack(made).catch(() => {});
       await refreshFiles().catch(() => {});
@@ -368,7 +373,7 @@ export function NewPack() {
   const { settings } = useSettings();
   return (
     <main className="rt-boot np">
-      <Link href="/packs" className="rt-backlink">
+      <Link href={libraryHref()} className="rt-backlink">
         <IconChevronLeft />
         Packs
       </Link>

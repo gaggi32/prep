@@ -18,6 +18,8 @@ export type PackRow = {
    * runs.ts.
    */
   status: string;
+  /** The folder of the library it is in (folders.ts), or null. */
+  folderId: number | null;
   /** 1 when Claude has worked on it, so a run can go on from there. */
   hasSession: number;
   /** When it was last changed or practised; only for comparing. */
@@ -26,6 +28,7 @@ export type PackRow = {
 
 const COLUMNS = 'id, title, subject, language, terms_language AS termsLanguage, exam_date AS examDate, status, ' +
   'session_id IS NOT NULL AS hasSession, ' +
+  '(SELECT folder_id FROM filed WHERE pack_id = packs.id) AS folderId, ' +
   'COALESCE(MAX(updated_at, (SELECT MAX(at) FROM attempts WHERE pack_id = packs.id)), updated_at) AS usedAt';
 
 /**

@@ -30,6 +30,7 @@ import {
   type PackEntry,
 } from '@/lib/app/native';
 import { formatWhen } from '@/lib/app/format';
+import { libraryHref } from '@/lib/app/library';
 import { useSettings } from '@/lib/app/settings';
 import { isExportedPage, previewOf, shownFile } from '@/lib/app/files';
 import { useDocView } from '@/lib/app/zoom';
@@ -41,6 +42,7 @@ import { coverageSchema, exercisesSchema, requestSchema } from '@/lib/pack/schem
 import { checkPack, readOutput, type RawPack } from '@/lib/pack/validate';
 import { continuePack, fixPack, makePack, remakePack, revisePack } from '@/lib/runner/start';
 import { asApiError } from '@/lib/store/errors';
+import { filePack, listFolders, makeFolder } from '@/lib/store/folders';
 import type { Highlight } from '@/lib/store/highlights';
 import { getPack, type PackRow } from '@/lib/store/packs';
 import { isActive, latestRun, packState, type RunRow } from '@/lib/store/runs';
@@ -354,7 +356,8 @@ export function PackScreen() {
         items.push({ label: 'Undo last change…', hint: formatWhen(changed.at), disabled: busy, run: () => void undo(changed) });
       }
     }
-    if (there) items.push({ label: 'Open folder', run: () => void perform(revealInFolder(p.id)) });
+    items.push({ label: p.folderId === null ? 'Put in a folder…' : 'Move to a folder…', run: () => void perform(file(p)) });
+    if (there) items.push({ label: 'Open folder', hint: 'on disk', run: () => void perform(revealInFolder(p.id)) });
     items.push({
       label: there ? 'Delete pack…' : 'Remove from list…',
       danger: true,
@@ -363,6 +366,19 @@ export function PackScreen() {
       run: () => void remove(p),
     });
     return items;
+  }
+
+  /** What dragging it in the library does. */
+  async function file(p: PackRow) {
+    const folders = await listFolders();
+    const name = await ask.prompt(
+      `Put “${p.title}” in this folder, or a new one. Leave it empty for none.`,
+      folders.find((f) => f.id === p.folderId)?.name,
+      folders.map((f) => f.name),
+    );
+    if (name === null) return;
+    await filePack(p.id, name.trim() ? await makeFolder(name) : null);
+    setRead((n) => n + 1);
   }
 
   async function practise(p: PackRow) {
@@ -374,7 +390,7 @@ export function PackScreen() {
   const leave = useCallback(() => {
     startTransition(() => {
       addTransitionType('nav-back');
-      void navigate('/packs', { replace: true });
+      void navigate(libraryHref(), { replace: true });
     });
   }, [navigate]);
 
@@ -549,7 +565,7 @@ export function PackScreen() {
 
   return (
     <main className="rt-boot">
-      <Link href="/packs" className="rt-backlink">
+      <Link href={libraryHref()} className="rt-backlink">
         <IconChevronLeft />
         Packs
       </Link>

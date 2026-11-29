@@ -1,4 +1,5 @@
-// The library's order: how packs are sorted, and their groups by subject.
+// The library's order: how packs are sorted, and their groups by subject. Also
+// the way back to the folder it last showed.
 
 import type { PackRow } from '@/lib/store/packs';
 
@@ -36,4 +37,27 @@ export function groupPacks<P extends Sortable>(sorted: P[], sort: Sort): Group<P
   const all = [...groups.values()];
   if (sort === 'name') all.sort((a, b) => byName(a.subject, b.subject));
   return [...all.filter((g) => g.key), ...all.filter((g) => !g.key)];
+}
+
+/** The folder in a link to the library or to New pack; null without one. */
+export function folderIn(params: URLSearchParams): number | null {
+  const id = params.get('folder') ?? '';
+  return /^\d{1,15}$/.test(id) ? Number(id) : null;
+}
+
+/** `path` with that folder, for `folderIn`. */
+export function withFolder(path: string, folderId: number | null): string {
+  return folderId === null ? path : `${path}?folder=${folderId}`;
+}
+
+let shown: number | null = null;
+
+/** The library shows this folder now; with null, all of it. */
+export function setShownFolder(folderId: number | null) {
+  shown = folderId;
+}
+
+/** Back to the library as it was. */
+export function libraryHref(): string {
+  return withFolder('/packs', shown);
 }

@@ -2,6 +2,16 @@
 
 All notable changes to Prep. Newest first. Each release: Added / Changed / Fixed / Removed, one line per change a user would notice.
 
+## [0.2.0] — 2026-11-29
+
+### Added
+- Folders in the library. "New folder" makes one, and a pack you make inside a folder goes into it. Each folder shows how many packs it has and when the next exam is. Inside it, you can rename or remove it; its packs stay.
+- Drag a pack onto a folder to put it there, or onto "New folder" to make one for it. Inside a folder, drag it onto "All packs" to take it out. Escape cancels. A pack's ⋯ menu can do it too.
+- Drop .preppack files on the library to add their packs. Inside a folder, they go into that folder.
+
+### Changed
+- Going back from a pack, New pack or Settings returns to the folder you were in.
+
 ## [0.1.1] — 2026-11-29
 
 ### Added

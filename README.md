@@ -29,7 +29,7 @@ the `claude` command that is installed and signed in on your computer.
 - **Ask while you learn.** A chat beside every pack: Claude knows the section, exercise or
   page you are looking at and how your exercises went, and links its answers to your
   materials.
-- **Your packs at a glance.** By subject and exam date, each with its score and how you are
+- **Your packs at a glance.** By subject and exam date, in folders if you like, each with its score and how you are
   doing on every learning objective.
 - **Hotkey overlay.** <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd>
   (<kbd>⌘</kbd>+<kbd>⌥</kbd>+<kbd>P</kbd>): practise a few items from a pack, read its guide,

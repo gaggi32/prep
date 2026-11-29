@@ -954,6 +954,43 @@ async fn open_pack_file(app: AppHandle, window: WebviewWindow) -> Result<Option<
     Ok(Some(id))
 }
 
+#[derive(Serialize)]
+struct DroppedPacks {
+    /// The packs that were added.
+    ids: Vec<String>,
+    /// Why some were not.
+    problems: Vec<String>,
+    /// Other files were dropped too: `stage_dropped` takes those.
+    others: bool,
+}
+
+/// Add the packs in the pack files just dropped on the main window.
+#[tauri::command]
+async fn open_dropped_packs(app: AppHandle, window: WebviewWindow) -> Result<DroppedPacks, String> {
+    main_only(&window)?;
+    let (files, others) = materials_of(&app, MAIN)?.take_dropped_packs();
+    let mut opened = DroppedPacks { ids: Vec::new(), problems: Vec::new(), others };
+    // Without any, there is no need to wait for the lock.
+    if files.is_empty() {
+        return Ok(opened);
+    }
+    let opened = change_packs(&app, move |_, conn, root| {
+        for from in files {
+            let name = from.file_name().unwrap_or_default().to_string_lossy().into_owned();
+            match share::read(conn, root, &from) {
+                Ok(id) => opened.ids.push(id),
+                Err(e) => opened.problems.push(format!("{name}: {e}")),
+            }
+        }
+        Ok(opened)
+    })
+    .await?;
+    if !opened.ids.is_empty() {
+        announce_data_change(&app);
+    }
+    Ok(opened)
+}
+
 /// Open an exported web page in the browser.
 #[tauri::command]
 async fn open_export(app: AppHandle, window: WebviewWindow, id: String, rel: String) -> Result<(), String> {
@@ -1273,7 +1310,7 @@ fn materials_of<'a>(app: &'a AppHandle, label: &str) -> Result<MutexGuard<'a, Ma
 
 /// Files dragged over a window, and dropped on it. Their paths stay here
 /// until a screen of that window that takes files asks for them
-/// (`stage_dropped`).
+/// (`stage_dropped`, `open_dropped_packs`).
 fn materials_drag(app: &AppHandle, label: &str, event: &DragDropEvent) {
     match event {
         // Dragged text has no paths.
@@ -1870,6 +1907,7 @@ pub fn run() {
             quit_app,
             pick_materials,
             stage_dropped,
+            open_dropped_packs,
             staged_materials,
             unstage_material,
             staged_pdf,

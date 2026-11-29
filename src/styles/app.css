@@ -542,6 +542,170 @@
   color: var(--rt-ink-faint);
 }
 
+/* A folder lying open: the back with its tab, a sheet standing in it for each
+   pack (up to three, each a little lower and askew) and the front. */
+.pk-folders {
+  margin-top: 18px;
+}
+.pk-folders .pk-list {
+  margin-top: 0;
+}
+.pp-page .rt-label.pk-folders__rest {
+  margin: 28px 0 0;
+}
+.pk-folders__rest > span {
+  font-weight: 400;
+  color: var(--rt-ink-faint);
+}
+.pk-folders__none {
+  margin-top: 18px;
+}
+.pk-folder {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  margin-right: 9px;
+}
+.pk-folder svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.pk-folder path {
+  fill: var(--rt-panel-2);
+  stroke: var(--pp-line-strong);
+  stroke-width: 1px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  transition:
+    fill 0.15s ease,
+    stroke 0.15s ease;
+}
+.pk-folder .pk-folder__front {
+  z-index: 1;
+  filter: drop-shadow(0 -1px 3px var(--rt-shadow-soft));
+}
+.pk-folder__front path {
+  fill: color-mix(in srgb, var(--rt-panel-2) 70%, var(--rt-panel));
+}
+/* --k: its place, 0 at the back to 2 at the front. */
+.pk-folder__sheet {
+  position: absolute;
+  top: calc(19% + var(--k) * 5%);
+  left: calc(7% + var(--k) * 1%);
+  width: 84%;
+  height: 60%;
+  border: 1px solid var(--pp-line-strong);
+  border-radius: 6px;
+  background: var(--rt-panel);
+  rotate: calc((var(--k) - 1) * -1.6deg);
+  transition: translate 0.25s var(--ease-out);
+}
+.pk-folder__sheet.is-empty {
+  border-style: dashed;
+  background: none;
+  rotate: 0deg;
+}
+/* The sheets rise out of it, the back one most. */
+.pk-tile--folder:is(:hover, .is-over) .pk-folder__sheet {
+  translate: 0 calc(-2px - (2 - var(--k)) * 2px);
+  transition-delay: calc((2 - var(--k)) * 50ms);
+}
+.pk-tile--folder:hover .pk-folder__front path {
+  stroke: var(--rt-ink-faint);
+}
+.pk-tile--folder:focus-visible .pk-folder__front path {
+  stroke: var(--pp-accent);
+  stroke-width: 2px;
+}
+.pk-tile--folder.is-over .pk-folder__front path {
+  fill: var(--pp-accent-soft);
+  stroke: var(--pp-accent);
+  stroke-width: 2px;
+}
+
+/* In a folder: the way out, which also takes packs, and its name. */
+.pk-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 14px;
+}
+.rt-page.pp-page a.pk-crumbs__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: -8px;
+  padding: 6px 10px 6px 8px;
+  border: none;
+  border-radius: var(--pp-radius-sm);
+  background: none;
+  color: var(--rt-ink-soft);
+  font-size: 14px;
+  text-decoration: none;
+}
+.rt-page.pp-page a.pk-crumbs__back:hover {
+  color: var(--rt-ink);
+}
+.pk-crumbs__here {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pk-crumbs__here svg {
+  flex: none;
+  color: var(--pp-accent);
+}
+
+/* A pack being dragged (packDrag.ts): what takes it says so, and a small
+   picture of it is under the pointer. */
+.pk-tile {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+.pk-tile.is-dragged {
+  opacity: 0.4;
+}
+:root[data-dragging],
+:root[data-dragging] * {
+  cursor: grabbing !important;
+}
+:root[data-dragging] .rt-page.pp-page :is(a.pk-crumbs__back, .rt-btn)[data-drop] {
+  outline: 2px dashed color-mix(in srgb, var(--pp-accent) 55%, transparent);
+  outline-offset: -1px;
+}
+:root[data-dragging] .rt-page.pp-page :is(a.pk-crumbs__back, .rt-btn)[data-drop].is-over {
+  outline-color: var(--pp-accent);
+  background: var(--pp-accent-soft);
+  color: var(--pp-accent);
+}
+.pk-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  scale: 0.5;
+  transform-origin: 0 0;
+  color: var(--rt-ink);
+  pointer-events: none;
+}
+/* It hangs below the pointer (HANG in packDrag.ts, at half its size): what
+   takes it can be a small button, which stays in sight. */
+.pk-ghost .pk-stack {
+  margin: 0;
+  translate: -50% 48px;
+  rotate: -4deg;
+}
+
 /* Files held over the library: the whole window takes them. Shown at once,
    not stepped in like the rest of the page. */
 .rt-boot > .pk-dropveil {

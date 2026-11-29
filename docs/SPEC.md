@@ -58,7 +58,17 @@ be *opened* without Claude.
 - Grouped by subject, whatever its case (collapsible; the packs without one last). The group
   with the first pack comes first. Sort: exam date, recent (changed or practised), name.
   Both are kept.
+- Folders (one level, by name) come first, then the packs in none. A folder's tile shows how
+  many packs it has and the next exam. Opened (`/packs?folder=<id>`), it shows its packs,
+  "All packs", rename and remove (its packs stay). A single subject in it has no heading.
+  Back from another screen leads to the folder shown last.
+- A pack is dragged onto a folder, onto "New folder", or inside a folder onto "All packs"
+  (Escape cancels; near the window's edge the page scrolls). "Put in a folder…" in a pack's
+  ⋯ menu does the same from the keyboard. Folders only arrange the library: nothing moves on
+  disk, and a pack keeps its subject.
 - "New pack" button, and dropping files anywhere on the library opens New pack with them.
+  Started in a folder, the pack goes into it. Dropped `.preppack` files are added as packs
+  instead, also to the folder shown.
 
 ### New pack (`/packs/new`)
 One screen, top to bottom:
@@ -85,7 +95,7 @@ One screen, top to bottom:
 ### Pack view (`/packs/:id/…`)
 Header: title, subject, language stamp, exam date, status. Actions: **Practise in overlay**,
 **Export ▾** (PDF, HTML, both, Glossary → Flashcards), **Change…** (revise),
-**⋯** (Change language…, Make again…, Undo last change…, Open folder, Delete pack…). A pack
+**⋯** (Change language…, Make again…, Undo last change…, Put in a folder…, Open folder, Delete pack…). A pack
 that was never made has only the last two.
 
 While a run is going, a band under the header: checklist from Claude's task list, the current
@@ -277,7 +287,7 @@ packs folder: new folders with a `pack.json` are adopted, missing ones are marke
 
 **SQLite** (`prep.db` in the app data dir, rusqlite owned by Rust exactly like
 Flashcards' `db.rs`: `db_select` / `db_batch`, bound parameters only, schema files in
-`src-tauri/schema/`). The UI reads every table but writes only `attempts`, `practice` and `highlights`:
+`src-tauri/schema/`). The UI reads every table but writes only `attempts`, `practice`, `highlights`, `folders` and `filed`:
 `packs`, `runs` and `chats` hold folder names and sessions Rust acts on, so Rust alone writes them (and `chat_messages`):
 - `packs(id, slug, dir_name, title, subject, language, terms_language, exam_date, status, session_id, created_at, updated_at, last_opened_at)`
 - `runs(id, pack_id, kind, status, session_id, model, queued_at, started_at, finished_at, wait_until, round, duration_ms, num_turns, input_tokens, output_tokens, cost_usd, error, log_dir, tasks)`
@@ -290,6 +300,8 @@ Flashcards' `db.rs`: `db_select` / `db_batch`, bound parameters only, schema fil
 
 - `highlights(id, pack_id, color, anchor_json, at)` — its JSON is only in
   `src/lib/store/highlights.ts`.
+- `folders(id, name)` and `filed(pack_id, folder_id)` — the library's folders and which pack
+  is in which. An id is never used twice.
 - `chats(id, pack_id, title, session_id, created_at, updated_at)` — the session is only there
   after a finished answer (RUNNER §10).
 - `chat_messages(id, chat_id, role, text, context, status, error, wait_until, model, at)` —

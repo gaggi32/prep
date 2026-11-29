@@ -39,6 +39,7 @@ import {
   type Settings,
   type UpdateInfo,
 } from '@/lib/app/native';
+import { libraryHref } from '@/lib/app/library';
 import { useSettings } from '@/lib/app/settings';
 import { CHAT_EFFORTS, CHAT_MODELS, RUN_MODELS } from '@/lib/app/models';
 import { asApiError } from '@/lib/store/errors';
@@ -423,7 +424,7 @@ export function SettingsScreen() {
 
   return (
     <main className="rt-boot settings">
-      <Link href="/packs" className="rt-backlink">
+      <Link href={libraryHref()} className="rt-backlink">
         <IconChevronLeft />
         Packs
       </Link>

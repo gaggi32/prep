@@ -32,6 +32,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../schema/003_tasks.sql"),
     include_str!("../schema/004_chat.sql"),
     include_str!("../schema/005_highlights.sql"),
+    include_str!("../schema/006_folders.sql"),
 ];
 
 pub struct Db(pub Arc<Mutex<Connection>>);
@@ -99,7 +100,7 @@ pub fn check_sql(sql: &str) -> Result<(), String> {
 /// too. Schema changes, ATTACH, PRAGMA and anything else are
 /// refused by SQLite itself while it compiles the statement, so this holds no
 /// matter how the SQL text is spelled.
-const UI_WRITES: &[&str] = &["attempts", "practice", "highlights"];
+const UI_WRITES: &[&str] = &["attempts", "practice", "highlights", "folders", "filed"];
 
 fn ui_authorizer(ctx: AuthContext<'_>) -> Authorization {
     let own = |t: &str| UI_WRITES.contains(&t);
@@ -350,6 +351,24 @@ mod tests {
         .unwrap();
         assert_eq!(rows[0]["dir_name"], Json::from("p"));
         assert_eq!(rows[0]["status"], Json::from("queued"));
+    }
+
+    #[test]
+    fn the_ui_files_packs_and_removing_a_folder_keeps_them() {
+        let mut conn = mem();
+        add_pack(&conn, "p");
+        add_pack(&conn, "q");
+        run(&mut conn, "INSERT INTO folders (name) VALUES ('Term 1')").unwrap();
+        let file = "INSERT INTO filed (pack_id, folder_id) VALUES ('p', 1), ('q', 1)
+                    ON CONFLICT (pack_id) DO UPDATE SET folder_id = excluded.folder_id";
+        run(&mut conn, file).unwrap();
+        run(&mut conn, file).unwrap();
+        assert!(run(&mut conn, "INSERT INTO filed VALUES ('gone', 1)").is_err());
+        conn.execute("DELETE FROM packs WHERE id = 'q'", []).unwrap();
+        assert_eq!(count(&conn, "filed"), 1);
+        // The guard also lets through what follows from it.
+        run(&mut conn, "DELETE FROM folders WHERE id = 1").unwrap();
+        assert_eq!((count(&conn, "folders"), count(&conn, "filed"), count(&conn, "packs")), (0, 0, 1));
     }
 
     #[test]

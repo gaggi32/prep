@@ -331,6 +331,13 @@ DESIGN → Motion).
       with a stand-in for `claude`: it gets the new effort with the next question, in the same
       session; 300 px wide with exam mode. Released and checked as v0.1.0. On 404canvas.ch
       since then.
+- [x] v0.2.0: folders in the library, as in Flashcards, dragging packs into them and out, and
+      dropping `.preppack` files on the library (the owner, 2026-11-29). Dragging a pack out
+      of the window as a file, as Flashcards does, is not there.
+      In the hidden bundled build over CDP, with its own identifier and packs folder: every
+      way to drag and Escape, a click still opens, edge scrolling, the folder's buttons, the
+      ⋯ menu's question (cancelled), a restart, and a good, a broken and another file dropped
+      together. Not checked: a real mouse and real file drops, making a pack in a folder, macOS.
 - [ ] v0.1.0 installed, updating itself to v0.1.1.
 **Done when** v0.1.0 installs from GitHub on Windows and updates itself to v0.1.1.
 

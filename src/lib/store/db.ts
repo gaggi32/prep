@@ -3,7 +3,8 @@
 // Two calls: `select` for reads and `batch` for writes, where a batch runs in
 // one transaction. Answers and other text always go in as a bound `?`
 // parameter. The UI may read every table but only writes `attempts`,
-// `practice` and `highlights`: the others are Rust's (db.rs, UI_WRITES). Tests swap in a
+// `practice`, `highlights`, `folders` and `filed`: the others are Rust's (db.rs,
+// UI_WRITES). Tests swap in a
 // node:sqlite database with the same schema (testDb.ts).
 
 import { invoke } from '@tauri-apps/api/core';

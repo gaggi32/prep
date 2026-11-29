@@ -2,7 +2,7 @@
 // macOS does not reliably show. `ask.confirm()` / `ask.prompt()` return
 // promises; <DialogHost/> (mounted once per window) draws them.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { Presence } from './motion/Presence';
 
@@ -16,7 +16,7 @@ type ConfirmOptions = {
 
 type Request =
   | ({ kind: 'confirm'; message: string; resolve: (v: boolean) => void } & ConfirmOptions)
-  | { kind: 'prompt'; message: string; initial: string; resolve: (v: string | null) => void };
+  | { kind: 'prompt'; message: string; initial: string; options: string[]; resolve: (v: string | null) => void };
 
 let show: ((r: Request) => void) | null = null;
 
@@ -26,9 +26,10 @@ export const ask = {
       show ? show({ kind: 'confirm', message, ...opts, resolve }) : resolve(false),
     );
   },
-  prompt(message: string, initial = ''): Promise<string | null> {
+  /** `options` are suggested; anything else can be typed too. */
+  prompt(message: string, initial = '', options: string[] = []): Promise<string | null> {
     return new Promise((resolve) =>
-      show ? show({ kind: 'prompt', message, initial, resolve }) : resolve(null),
+      show ? show({ kind: 'prompt', message, initial, options, resolve }) : resolve(null),
     );
   },
 };
@@ -37,6 +38,7 @@ export function DialogHost() {
   /** null while there is none; the one answered last still shows while it goes. */
   const [req, setReq] = useState<Request | null>(null);
   const [text, setText] = useState('');
+  const optionsId = useId();
   const okRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -82,13 +84,22 @@ export function DialogHost() {
       <div className="dlg rt-panel" role="alertdialog" aria-modal="true" aria-label={shown.message}>
         <p className="dlg__msg">{shown.message}</p>
         {shown.kind === 'prompt' && (
-          <input
-            ref={inputRef}
-            className="rt-input"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && close(true)}
-          />
+          <>
+            <input
+              ref={inputRef}
+              className="rt-input"
+              aria-label={shown.message}
+              list={shown.options.length > 0 ? optionsId : undefined}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && close(true)}
+            />
+            <datalist id={optionsId}>
+              {shown.options.map((option) => (
+                <option key={option} value={option} />
+              ))}
+            </datalist>
+          </>
         )}
         <div className="rt-btnrow dlg__actions">
           <button ref={cancelRef} type="button" className="rt-btn rt-btn--sm" onClick={() => close(false)}>
