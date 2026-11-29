@@ -4,7 +4,7 @@ How Prep makes a pack: it runs the **Claude Code CLI** that is installed and sig
 this computer (`claude`, the user's Pro/Max subscription) headless in the pack folder,
 with Prep's own skill loaded as a plugin, then checks what came back.
 
-Verified against Claude Code **2.1.332** by running it on Michel's Windows install (M0,
+Verified against Claude Code **2.1.332** by running it on the owner's Windows install (M0,
 2026-11-28, and M3, 2026-11-29; results in §8). Re-check §8 when the minimum version
 changes. The code: `claude.rs` (the process), `progress.rs` (the stream and how a run
 ended), `runs.rs` (the queue), `runner.rs` (does the queue), `src/lib/runner/` (texts and

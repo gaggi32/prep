@@ -1,6 +1,6 @@
 # Build plan
 
-Milestones in order. Each ends with something Michel can run and a short "Done when".
+Milestones in order. Each ends with something the owner can run and a short "Done when".
 Tick the boxes as you go and keep this file true. Commit after every milestone
 (`feat: M3 runner`), and add the user-visible changes to `CHANGELOG.md` under
 `## [Unreleased]`.
@@ -42,7 +42,7 @@ no open questions.
       `plugins.updater.pubkey`, empty until then, and `install_update` refuses without it.
 - [x] CSP as Flashcards plus `worker-src 'self'` (pdf.js).
 - [x] `npm test` runs `src/lib/pack/pack.test.ts` green; `cargo test` green.
-- [ ] Michel looks at it once: the window, the hotkey and the overlay's animation, the
+- [ ] The owner looks at it once: the window, the hotkey and the overlay's animation, the
       tray's click and menu. (Checked so far: the hidden app over CDP, and headless
       screenshots of the pages.)
 **Done when** `npm run tauri:dev` shows an empty library and Settings with every section,
@@ -65,7 +65,7 @@ the hotkey opens an empty overlay frame, and the tray works.
       and PowerPoint files, a restart, renamed/copied/missing folders, deleting through the
       dialog into the real recycle bin, the library in dark and light. A real move from C:
       to D: (`packs_move_to_another_drive_for_real`, an ignored test).
-- [ ] Michel tries once what can't be automated: a drag from Explorer, Add files, Move…
+- [ ] The owner tries once what can't be automated: a drag from Explorer, Add files, Move…
       (its dialog), Open, Show in folder.
 
 **Done when** you can make a pack from three PDFs, see it in the library, restart, and
@@ -95,7 +95,7 @@ it is still there; the folder on disk matches SPEC → Data.
       minutes), Continue in the same session, Cancel (no process left).
 - [x] **The full real run in the app** (2026-11-29, Opus, de-CH with en-GB terms, on the
       subscription: `apiKeySource` "none"). example → ready, 0 errors, 3 warnings, no repair.
-      Not in one go: Prep exited 79 s into the run (Michel clicked Quit while trying the
+      Not in one go: Prep exited 79 s into the run (the owner clicked Quit while trying the
       tray, so as it should), and Continue finished it in the same session
       (31 turns, 602 s). An earlier try was stopped when the computer was low on memory.
 - [x] The checklist stayed empty after Continue: Claude updates the tasks of the run before
@@ -105,16 +105,16 @@ it is still there; the folder on disk matches SPEC → Data.
       through the same code.
 - [x] Quit asks in the main window: Enter, Esc and Keep going keep going (in the Windows
       dialog Enter quit). Checked with the stand-in; the tray's own click was not.
-- [x] Michel tried the test app and signed M3 off ("all good", 2026-11-29). Its data shows
+- [x] the owner tried the test app and signed M3 off ("all good", 2026-11-29). Its data shows
       the first Cancel (now Stop for now), Continue and Quit. It shows no notification run
       and no Choose… in the last two builds, so both are checked again in M7.
-- [x] Cancel completely (Michel, 2026-11-29): Cancel on a pack that was never made asks
+- [x] Cancel completely (the owner, 2026-11-29): Cancel on a pack that was never made asks
       once, stops Claude and puts the pack in the recycle bin (`discard_pack`); "Stop for
       now" keeps it. Pack screen, overlay, tray. A pack that has been made is refused in
       Rust too. Checked with the stand-in, except the tray's and the overlay's own clicks.
-- [x] The overlay's own opening animation, "the pack comes together" (Michel, 2026-11-29;
+- [x] The overlay's own opening animation, "the pack comes together" (the owner, 2026-11-29;
       it was Flashcards' flip). Checked frame by frame, light and dark: nothing past the
-      window. Michel found the first one (640 ms) a bit slow: now 400 ms, all of it done
+      window. The owner found the first one (640 ms) a bit slow: now 400 ms, all of it done
       by 580 ms, closing 160 ms. He called that good.
 - [x] Clicking a notification opens the pack: on Windows through
       `tauri-winrt-notification` (the plugin doesn't report clicks). Built; the click is
@@ -152,7 +152,7 @@ ends in a clear message.
       720 px wide. No console errors.
 - [ ] Not checked: a real run writing the guide, a real log opened from the Check tab, dark
       eye comfort, a JBIG2 scan, macOS.
-- [ ] Michel reads the guide and does a few exercises (the example pack is in the dev
+- [ ] The owner reads the guide and does a few exercises (the example pack is in the dev
       build, with nothing answered yet).
 **Done when** the example fixture pack is fully usable in the app: read the guide, do all 33
 exercises with correct grading, see coverage, browse every file.
@@ -167,7 +167,7 @@ exercises with correct grading, see coverage, browse every file.
 - [x] Glossary → Flashcards file.
 - [x] "Export automatically when ready" (not the PDF on macOS: its print panel would open
       by itself).
-- [x] Zoom (Michel, 2026-11-29: documents are hard to read on some screens): 50 to 300%
+- [x] Zoom (the owner, 2026-11-29: documents are hard to read on some screens): 50 to 300%
       and full width for every tab of a pack, with Ctrl and +, − or 0 and Ctrl with the
       wheel. Kept in `settings.json` (`docZoom`, `docWide`). PDF pages are drawn again
       at the new size.
@@ -184,13 +184,13 @@ exercises with correct grading, see coverage, browse every file.
 - [x] Found by it and fixed: a subject over 60 characters made Flashcards refuse the whole
       file (its folder names end there); a PDF preview at 100% had a scrollbar and lost its
       right edge.
-- [x] Checked in the visible app (Michel said yes, 2026-11-29): "open" starts Acrobat and
+- [x] Checked in the visible app (the owner said yes, 2026-11-29): "open" starts Acrobat and
       "open in browser" Chrome, both from the Files tab; the Flashcards save dialog,
       cancelled (no file, no error) and saved, and Flashcards' import code takes that file.
-      The guide at 175% at the size of Michel's screen (3440 px), normal and full width.
+      The guide at 175% at 3440 px, normal and full width.
 - [ ] Needs another device: a real phone, a real touchpad, macOS. Not clicked: "Open shared
-      set" in Flashcards itself (it would add to Michel's real sets; its code was run).
-- [ ] Michel says whether the zoom is comfortable to read with.
+      set" in Flashcards itself (it would add to the owner's real sets; its code was run).
+- [ ] The owner says whether the zoom is comfortable to read with.
 **Done when** the exported PDF looks like the hand-made study guide
 and the HTML works offline on a phone.
 
@@ -219,14 +219,14 @@ and the HTML works offline on a phone.
       when Explorer is clicked, Add files' dialog over the overlay, choosing from a list
       with Enter, a click on "practise in overlay", a real run started from Drop, eye
       comfort, macOS.
-- [ ] Michel: Ctrl+Alt+P over another app, answer 10 items, look at the score in the main
+- [ ] The owner: Ctrl+Alt+P over another app, answer 10 items, look at the score in the main
       window; in Drop, drag a PDF in from Explorer.
 - [ ] Runs: Export for a finished pack (SPEC) is not built. Open leads to the pack, where
       Export is. Build it, or take it out of the SPEC?
 **Done when** Ctrl+Alt+P over any app lets you answer 10 items from a pack and the main
 window's score reflects them.
 
-## M6b · Chat (Michel, 2026-11-29)
+## M6b · Chat (the owner, 2026-11-29)
 A chat beside a pack, to ask about the topic, a file or a section (SPEC → Chat, RUNNER §10).
 - [x] The flags tried first on the real CLI with haiku (RUNNER §10).
 - [x] `chat.rs`, tables `chats` and `chat_messages`, settings, commands for the main window
@@ -248,11 +248,11 @@ A chat beside a pack, to ask about the topic, a file or a section (SPEC → Chat
       answer stayed in the data folder after a crash.
 - [ ] Not checked: the real usage limit, a chat during a real run, moving the packs folder
       while answering, whether Claude keeps to exam mode, a scanned PDF page, very long
-      chats, copy (the clipboard is Michel's), macOS.
-- [ ] Michel: open a pack, Ctrl+L, ask about a section; mark a passage → "Ask about this";
+      chats, copy (the clipboard is the owner's), macOS.
+- [ ] The owner: open a pack, Ctrl+L, ask about a section; mark a passage → "Ask about this";
       check an exercise with a mistake → "Claude fragen" → "Why was I wrong?".
 
-## M6c · Highlights and motion (Michel, 2026-11-29)
+## M6c · Highlights and motion (the owner, 2026-11-29)
 Highlight a passage and ask about it; nothing "just closes" any more (SPEC → Highlights,
 DESIGN → Motion).
 - [x] Highlights: the CSS Custom Highlight API, so the guide's HTML stays untouched; anchors by
@@ -270,10 +270,10 @@ DESIGN → Motion).
 - [ ] Not checked: how it feels at full speed (only stopped frames were looked at), the run
       band, What's new and the drop veil going, the exported HTML's solutions, macOS (no
       highlights before 17.2).
-- [ ] Michel: highlight a sentence, then "Ask Claude"; open and close the chat, a menu, a
+- [ ] The owner: highlight a sentence, then "Ask Claude"; open and close the chat, a menu, a
       dialog and a solution. Too slow, too fast, too much?
 
-## M6d · The guide in the overlay (Michel, 2026-11-29)
+## M6d · The guide in the overlay (the owner, 2026-11-29)
 - [x] The Guide tab (SPEC → Overlay): sections, search, and from a question to what explains
       it and back. Practise stays while another tab is shown.
 - [x] `read_guide`: the overlay may now also read `guide.md` and `coverage.json`.
@@ -286,7 +286,7 @@ DESIGN → Motion).
 - [x] Found by it and fixed: a section without scrolling wasn't kept, and coming back to the
       tab would have jumped to the place an earlier question had asked for.
 - [ ] Not checked: the real hotkey and window, a real pack in another language, macOS.
-- [ ] Michel: in the overlay, Ctrl+2; search for a word; "guide" beside a question and back.
+- [ ] The owner: in the overlay, Ctrl+2; search for a word; "guide" beside a question and back.
 
 ## M7 · Change, polish, release (1–2 days)
 - [x] Change… (revise) with scope + language change, `.history` undo, Make again (SPEC →
@@ -313,11 +313,11 @@ DESIGN → Motion).
       pdf.js; folding and sorting, kept; the new pack's animation stopped halfway; what the
       overlay may not call.
 - [ ] Only in Rust tests, not clicked through in the app: undo and Make again (they remove
-      files, and a safety check left that to Michel), `.preppack` (its dialogs are native).
+      files, and a safety check left that to the owner), `.preppack` (its dialogs are native).
 - [ ] Not checked: a real change or translation by Claude, a change during the usage limit,
       scans (fax, JBIG2, JPEG 2000) with the new pdf.js, the tray icon on a real taskbar and
       when its mode changes, macOS.
-- [ ] Michel: in a pack he can spare, Change…, then Undo last change…, then Make again… and
+- [ ] The owner: in a pack they can spare, Change…, then Undo last change…, then Make again… and
       undo that; save a pack as a file and open it; look at the tray icon.
 - [x] The public repo with its `release` environment (only `v*` tags), the updater key, its
       two secrets and its public half. The public history starts with one commit: the one
@@ -327,6 +327,7 @@ DESIGN → Motion).
 - [x] First release: v0.1.0 (2026-11-29). All jobs passed, also the Rust tests on Linux. Of
       the published files, the sums and the updater signatures of all three systems were
       checked against the public key. Not installed yet, and no update from it yet.
+- [x] v0.1.1: the chat's effort, picked beside the model (the owner, 2026-11-29).
 **Done when** v0.1.0 installs from GitHub on Windows and updates itself to v0.1.1.
 
 ## Later (not now)

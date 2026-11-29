@@ -12,10 +12,9 @@ src-tauri/gen/schemas/
 dev.json
 
 # course materials are not ours to publish (textbook pages): keep them local
-fixtures/**/sources/*
-# invented ones are fine
-!fixtures/bicycles/sources/*
+/fixtures/*
+# an invented pack is fine
+!/fixtures/bicycles/
 
-# private, only on Michel's computer: never publish
-/fixtures/insurance-bm24a/
+# private, only on the owner's computer: never publish
 /docs/reference/

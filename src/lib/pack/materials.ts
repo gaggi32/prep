@@ -45,7 +45,7 @@ export function guessRole(name: string): SourceRole {
 /** Words in file names that say nothing about the subject. */
 const NOISE =
   /^(\d+|v\d+|final|neu|new|copy|kopie|kap|kapitel|chapter|teil|part|thema|prufung|exam|test|der|die|das|the|and|und|of|zu|for|fur|fuer|scan|dokument|document)$/;
-/** Class codes like "XY12b" or "WG23b", and dates like "2026" or "HS26". */
+/** Class codes like "XY12b" or "AB23b", and dates like "2026" or "HS26". */
 const CODE = /^([a-z]{1,4}\d{2}[a-z]?|\d{4})$/;
 
 /**

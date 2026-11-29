@@ -140,7 +140,7 @@ moves aside for it; in a smaller window it lies over the pack.
 - Enter sends, Shift+Enter is a new line, ↑ in the empty input changes the last question,
   Esc leaves what is open (the search, the list, changing), then the panel. Stop keeps what
   there is. Any question can be changed, which replaces all after it; the last one can get a
-  new answer. The model is picked under the input.
+  new answer. The model and the effort are picked under the input.
 - Several chats per pack (the title opens the list: open, rename, delete). The one used last
   opens again. Answers go on while the panel is closed or another screen is open; the button
   shows that, and then that there is a new one. What was typed stays until Prep ends.

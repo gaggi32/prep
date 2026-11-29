@@ -95,7 +95,7 @@ Overlay (Practise)
 
 ## The guide (screen and print)
 
-The reference is a study guide made by hand (`docs/reference/`, only on Michel's computer).
+The reference is a study guide made by hand (`docs/reference/`, only on the owner's computer).
 Match its feel with the tokens:
 
 - `##` sections: a full-width bar in `--pp-accent` with paper-coloured text (print: same).
@@ -118,7 +118,7 @@ a tiny inline rule for `{{…}}`, no pictures, links only to anchors in the guid
 
 ## Exercises
 
-The reference is `docs/reference/uebungen.html` (only on Michel's computer; open it in a
+The reference is `docs/reference/uebungen.html` (only on the owner's computer; open it in a
 browser and click through: this is the behaviour to keep). Build one engine in `src/engine/` as **plain TypeScript
 + DOM** (no React), so the same code runs in the app (mounted in a React wrapper that
 saves attempts) and inside the exported HTML. Grading is `src/lib/pack/grade.ts`.
@@ -164,7 +164,7 @@ accent underline, over whatever highlight it is in.
   sheets rise, fan out and square up, a plum pen line runs under the header, the body is
   written in. Closing, it comes apart and sinks. Calm: the panel rises by itself. Each
   sibling has its own (Dash liquid, Lingo ink, Flashcards a flip): never share one.
-- **Whatever comes with an animation goes with one** (Michel, 2026-11-29): `Presence`
+- **Whatever comes with an animation goes with one** (the owner, 2026-11-29): `Presence`
   (`components/motion/`) keeps it until its exit is over. Coming takes 180 to 300 ms, going 140
   to 260 ms: quicker, but long enough to be seen. "pop" for what floats, "fold" for what makes
   room for itself (notes, logs, hints). Nothing that goes can be used any more.

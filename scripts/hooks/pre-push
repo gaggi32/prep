@@ -13,7 +13,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     echo "Not pushed: $local_ref has the private history in it." >&2
     exit 1
   fi
-  if [ -n "$(git log --format=%h "$local_sha" -- fixtures/insurance-bm24a docs/reference | head -1)" ]; then
+  if [ -n "$(git log --format=%h "$local_sha" -- fixtures ':!fixtures/bicycles' docs/reference | head -1)" ]; then
     echo "Not pushed: $local_ref has private files in it." >&2
     exit 1
   fi

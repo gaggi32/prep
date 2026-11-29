@@ -40,7 +40,7 @@ import {
   type UpdateInfo,
 } from '@/lib/app/native';
 import { useSettings } from '@/lib/app/settings';
-import { CHAT_MODELS, RUN_MODELS } from '@/lib/app/models';
+import { CHAT_EFFORTS, CHAT_MODELS, RUN_MODELS } from '@/lib/app/models';
 import { asApiError } from '@/lib/store/errors';
 import { listPacks, type PackRow } from '@/lib/store/packs';
 
@@ -540,16 +540,12 @@ export function SettingsScreen() {
             onChange={(chatModel) => void patch({ chatModel })}
           />
         </Row>
-        <Row label="Effort" hint="How long Claude thinks before it answers. Low is the fastest.">
+        <Row label="Effort" hint="How long Claude thinks before it answers. You can change it there too. Low is the fastest.">
           <Choice
             label="Chat effort"
             value={s.chatEffort}
             onChange={(v) => void patch({ chatEffort: v })}
-            options={[
-              ['low', 'low'],
-              ['medium', 'medium'],
-              ['high', 'high'],
-            ]}
+            options={CHAT_EFFORTS.map((e) => [e, e])}
           />
         </Row>
       </Section>

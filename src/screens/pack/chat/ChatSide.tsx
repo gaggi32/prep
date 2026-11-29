@@ -10,8 +10,8 @@ import { IconChat, IconClose, IconPlus, IconSend, IconStop } from '@/components/
 import { leaveCopy, Presence, usePresence } from '@/components/motion/Presence';
 import { formatWhen } from '@/lib/app/format';
 import { isMacPlatform } from '@/lib/app/hotkey';
-import { CHAT_MODELS, CHAT_WIDTHS as WIDTHS } from '@/lib/app/models';
-import { readPackFile } from '@/lib/app/native';
+import { CHAT_EFFORTS, CHAT_MODELS, CHAT_WIDTHS as WIDTHS } from '@/lib/app/models';
+import { readPackFile, type ChatEffort, type Settings } from '@/lib/app/native';
 import { readPdfPage } from '@/lib/app/pdf';
 import { useSettings } from '@/lib/app/settings';
 import {
@@ -338,10 +338,11 @@ export function ChatSide({
     panel.setWidth(panel.width + step, true);
   }
 
-  function setModel(chatModel: string) {
+  /** For the next question; an answer being written keeps its own. */
+  function choose(changes: Partial<Pick<Settings, 'chatModel' | 'chatEffort'>>) {
     if (!settings) return;
     chat.setError(null);
-    save({ ...settings, chatModel }).catch((err) => chat.setError(asApiError(err).message));
+    save({ ...settings, ...changes }).catch((err) => chat.setError(asApiError(err).message));
   }
 
   if (!side) return null;
@@ -515,11 +516,24 @@ export function ChatSide({
               aria-label="Model"
               title="Who answers"
               value={model}
-              onChange={(e) => setModel(e.target.value)}
+              onChange={(e) => choose({ chatModel: e.target.value })}
             >
               {models.map(([value, name]) => (
                 <option key={value} value={value}>
                   {name}
+                </option>
+              ))}
+            </select>
+            <select
+              className="ct-select"
+              aria-label="Effort"
+              title="How long Claude thinks before it answers"
+              value={settings?.chatEffort ?? 'medium'}
+              onChange={(e) => choose({ chatEffort: e.target.value as ChatEffort })}
+            >
+              {CHAT_EFFORTS.map((effort) => (
+                <option key={effort} value={effort}>
+                  {effort} effort
                 </option>
               ))}
             </select>

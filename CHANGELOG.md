@@ -2,6 +2,11 @@
 
 All notable changes to Prep. Newest first. Each release: Added / Changed / Fixed / Removed, one line per change a user would notice.
 
+## [0.1.1] — 2026-11-29
+
+### Added
+- Choose in the chat how long Claude thinks before it answers: low, medium or high effort, beside the model. Low is the fastest.
+
 ## [0.1.0] — 2026-11-29
 
 ### Added

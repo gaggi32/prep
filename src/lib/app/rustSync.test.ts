@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { OPENABLE } from '@/lib/app/files';
 import { SORTS } from '@/lib/app/library';
-import { CHAT_WIDTHS } from '@/lib/app/models';
+import { CHAT_EFFORTS, CHAT_WIDTHS } from '@/lib/app/models';
 import { OVERLAY_MODES, RUN_KINDS } from '@/lib/app/native';
 import { ZOOMS } from '@/lib/app/zoom';
 import { AUTO, LANGUAGES } from '@/lib/pack/language';
@@ -49,6 +49,10 @@ describe('settings.rs', () => {
     // Its first value is the default; the tests' come later.
     const normal = /chat_width: (\d+),/.exec(rust);
     expect({ min: Number(limits?.[1]), normal: Number(normal?.[1]), max: Number(limits?.[2]) }).toEqual(CHAT_WIDTHS);
+  });
+
+  it('knows the same efforts for the chat', () => {
+    expect(listOf(/one_of\(&self\.chat_effort, &\[([^\]]+)\]/)).toEqual([...CHAT_EFFORTS]);
   });
 
   it('knows the same depths and exercise amounts', () => {

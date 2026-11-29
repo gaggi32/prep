@@ -4,6 +4,7 @@
 import { invoke } from '@tauri-apps/api/core';
 
 import type { Sort } from '@/lib/app/library';
+import type { CHAT_EFFORTS } from '@/lib/app/models';
 import type { SourceRole } from '@/lib/pack/materials';
 import type { AMOUNTS, DEPTHS, PackRequest } from '@/lib/pack/schema';
 import type { RawPack } from '@/lib/pack/validate';
@@ -26,7 +27,7 @@ export type MotionChoice = 'full' | 'calm' | 'off';
 export const OVERLAY_MODES = ['practise', 'guide', 'runs', 'drop'] as const;
 export type OverlayMode = (typeof OVERLAY_MODES)[number];
 export type Effort = 'medium' | 'high';
-export type ChatEffort = 'low' | Effort;
+export type ChatEffort = (typeof CHAT_EFFORTS)[number];
 
 /** settings.rs, field for field. */
 export type Settings = {
