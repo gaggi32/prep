@@ -77,6 +77,8 @@ Run dev builds under another identifier so they never use the real packs, settin
 ## Releasing
 As Flashcards: add the version's section to `CHANGELOG.md` (`## [X.Y.Z] — YYYY-MM-DD`, Added / Changed / Fixed / Removed, written for users, checked against `git log --no-merges <last tag>..HEAD`), bump the three versions, commit, tag `vX.Y.Z`, push the tag. `.github/workflows/release.yml` (copied from Flashcards) builds Windows x64 + macOS arm64/x64, signs for the updater, publishes. Updater key: `%USERPROFILE%\.tauri\prep-updater.key` and `.password` (create with `npx tauri signer generate -w %USERPROFILE%\.tauri\prep-updater.key`; never in the repo), repo secrets `TAURI_SIGNING_PRIVATE_KEY` / `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, public key in `plugins.updater.pubkey`.
 
+After it is published, point the download page (404canvas.ch/projects/prep) at it: in the 404canvas repo, `private/release-prep.json` (version, the three asset URLs, the SHA-256 from the release's `.sha256` files), run its tests, commit "release: Prep vX.Y.Z", push. Before every push here, look for anything private in what changed.
+
 ## Only the owner can do
 - Install and sign in to Claude Code on this computer (`claude`, then `/login`); Prep uses that login.
 - Create the GitHub repo `gaggi32/prep` and keep it public (update check and updater read its releases without a token).

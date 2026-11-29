@@ -327,7 +327,11 @@ DESIGN → Motion).
 - [x] First release: v0.1.0 (2026-11-29). All jobs passed, also the Rust tests on Linux. Of
       the published files, the sums and the updater signatures of all three systems were
       checked against the public key. Not installed yet, and no update from it yet.
-- [x] v0.1.1: the chat's effort, picked beside the model (the owner, 2026-11-29).
+- [x] v0.1.1: the chat's effort, picked beside the model (the owner, 2026-11-29). In the app
+      with a stand-in for `claude`: it gets the new effort with the next question, in the same
+      session; 300 px wide with exam mode. Released and checked as v0.1.0. On 404canvas.ch
+      since then.
+- [ ] v0.1.0 installed, updating itself to v0.1.1.
 **Done when** v0.1.0 installs from GitHub on Windows and updates itself to v0.1.1.
 
 ## Later (not now)
