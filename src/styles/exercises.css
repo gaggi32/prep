@@ -1,0 +1,613 @@
+/* The exercise engine (src/engine), in the app and in the exported HTML: see
+   docs/DESIGN.md, "Exercises". It uses only the tokens, nothing of the app's. */
+
+.ex {
+  font-family: var(--pp-font);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--rt-ink);
+  overflow-wrap: break-word;
+}
+.ex [hidden] {
+  display: none;
+}
+
+/* ---------- the bar: score and sections ---------- */
+.ex-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  margin: 0 -8px;
+  border-bottom: 1px solid var(--pp-line-strong);
+  background: var(--rt-paper);
+  padding: 10px 8px 8px;
+}
+.ex-bar__score {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.ex-score {
+  font-family: var(--pp-mono);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--rt-ink-soft);
+}
+.ex-meter {
+  flex: 1;
+  min-width: 60px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--pp-track);
+  overflow: hidden;
+}
+.ex-meter__fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--pp-accent);
+  transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ex-chips {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  /* Room for the focus ring, which scrolling would cut off. */
+  padding: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ex-chips::-webkit-scrollbar {
+  display: none;
+}
+.ex-chip {
+  flex: 1 0 84px;
+  max-width: 220px;
+  border: none;
+  border-radius: 999px;
+  background: var(--rt-panel-2);
+  color: var(--rt-ink-soft);
+  padding: 3px 11px;
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ex :is(.ex-chip, .ex-btn, .ex-input, .ex-opt, .ex-tf, .ex-tf__btn) {
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease,
+    opacity 0.18s ease;
+}
+.ex-chip:hover:not(:disabled) {
+  background: var(--pp-accent-soft);
+  color: var(--pp-accent);
+}
+.ex-chip:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ---------- cards ---------- */
+.ex-section > h2 {
+  margin: 26px 0 12px;
+  color: var(--pp-accent);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.ex-section,
+.ex-card {
+  scroll-margin-top: 88px;
+}
+.ex-card {
+  margin: 0 0 16px;
+  border: 1px solid var(--pp-line-strong);
+  border-radius: 12px;
+  background: var(--rt-panel);
+}
+.ex-card:focus-visible {
+  outline: 2px solid var(--pp-accent);
+  outline-offset: 2px;
+}
+.ex-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  border-bottom: 1px solid var(--pp-line);
+  padding: 11px 16px;
+}
+.ex-head h3 {
+  margin: 0;
+  min-width: 0;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.ex-id {
+  color: var(--pp-accent);
+}
+.ex-points {
+  flex: none;
+  color: var(--rt-ink-faint);
+  font-size: 12.5px;
+}
+.ex-body {
+  padding: 14px 16px;
+}
+.ex ul {
+  margin: 4px 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+.ex strong {
+  font-weight: 600;
+}
+.ex em {
+  font-style: italic;
+}
+
+.ex-lead,
+.ex-hint {
+  margin-bottom: 12px;
+  border-left: 3px solid var(--pp-accent);
+  border-radius: 0 4px 4px 0;
+  background: var(--pp-accent-soft);
+  padding: 9px 13px;
+  font-size: 14.5px;
+}
+.ex-hint {
+  border-left-color: var(--rt-rust);
+  background: var(--rt-note-err-bg);
+}
+
+/* ---------- fields ---------- */
+.ex-input {
+  max-width: 100%;
+  min-height: 34px;
+  border: 1.5px solid var(--pp-line-strong);
+  border-radius: 8px;
+  background: var(--rt-panel);
+  color: var(--rt-ink);
+  padding: 5px 9px;
+  font: inherit;
+  font-size: 14.5px;
+}
+select.ex-input {
+  min-width: 130px;
+  cursor: pointer;
+}
+.ex-input--number {
+  width: 130px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ex-input--text {
+  width: 250px;
+}
+.ex-input::placeholder {
+  color: var(--rt-ink-faint);
+}
+.ex-input:focus {
+  outline: none;
+  border-color: var(--pp-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pp-accent) 22%, transparent);
+}
+.ex-input[data-mark='right'] {
+  border-color: var(--rt-teal);
+  background: var(--rt-note-ok-bg);
+}
+.ex-input[data-mark='wrong'] {
+  border-color: var(--rt-rust);
+  background: var(--rt-note-err-bg);
+}
+
+/* Right beside its field, with the solution shown. */
+.ex-sol {
+  margin-left: 6px;
+  color: var(--rt-teal);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.ex-fix {
+  margin: 3px 0 0;
+  color: var(--rt-teal);
+  font-size: 13.5px;
+}
+.ex-card:not(.is-solved) :is(.ex-sol, .ex-fix, .ex-model, .ex-self),
+.ex-card:not(.is-solved) > .ex-explain {
+  display: none;
+}
+/* It opens, and closes again, where the web view can do that; elsewhere it is
+   just there. The height of what is under it changes with it. */
+.ex {
+  interpolate-size: allow-keywords;
+}
+.ex :is(.ex-fix, .ex-model, .ex-self, .ex-explain) {
+  height: auto;
+  overflow: clip;
+  /* Room for focus rings. */
+  overflow-clip-margin: 4px;
+  transition:
+    height 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    margin 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    padding 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.22s ease,
+    display 0.28s allow-discrete;
+}
+.ex .ex-sol {
+  transition:
+    opacity 0.2s ease,
+    translate 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+    display 0.2s allow-discrete;
+}
+.ex-card:not(.is-solved) :is(.ex-fix, .ex-model, .ex-self),
+.ex-card:not(.is-solved) > .ex-explain {
+  height: 0;
+  margin-block: 0;
+  padding-block: 0;
+  opacity: 0;
+}
+.ex-card:not(.is-solved) .ex-sol {
+  opacity: 0;
+  translate: -6px 0;
+}
+@starting-style {
+  .ex-card.is-solved :is(.ex-fix, .ex-model, .ex-self),
+  .ex-card.is-solved > .ex-explain {
+    height: 0;
+    margin-block: 0;
+    padding-block: 0;
+    opacity: 0;
+  }
+  .ex-card.is-solved .ex-sol {
+    opacity: 0;
+    translate: -6px 0;
+  }
+}
+
+/* multiple choice */
+.ex-q + .ex-q {
+  margin-top: 16px;
+}
+.ex-q__text {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.ex-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 2px 0;
+  border: 1.5px solid transparent;
+  border-radius: 8px;
+  padding: 6px 9px;
+  cursor: pointer;
+}
+.ex-opt:hover {
+  background: var(--rt-panel-2);
+}
+.ex-opt input {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 4px 0 0;
+  accent-color: var(--pp-accent);
+}
+.ex-q[data-mark='right'] .ex-opt:has(:checked) {
+  border-color: var(--rt-teal);
+  background: var(--rt-note-ok-bg);
+}
+.ex-q[data-mark='wrong'] .ex-opt:has(:checked) {
+  border-color: var(--rt-rust);
+  background: var(--rt-note-err-bg);
+}
+/* Nothing chosen. */
+.ex-q[data-mark='wrong']:not(:has(:checked)) .ex-q__text {
+  color: var(--rt-rust);
+}
+.ex-card.is-solved .is-solution {
+  outline: 2px dashed var(--rt-teal);
+  outline-offset: -1px;
+}
+
+/* Clear of the button, which can have the same colour. */
+.ex-card.is-solved .ex-tf__btn.is-solution {
+  outline-offset: 1.5px;
+}
+
+/* true or false */
+.ex-tf {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 14px;
+  border-radius: 8px;
+  border-bottom: 1px solid var(--pp-line);
+  padding: 9px 8px;
+}
+.ex-tf:last-child {
+  border-bottom: none;
+}
+.ex-tf[data-mark='right'] {
+  background: var(--rt-note-ok-bg);
+}
+.ex-tf[data-mark='wrong'] {
+  background: var(--rt-note-err-bg);
+}
+.ex-tf__pick {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.ex-tf__btn {
+  position: relative;
+  min-width: 32px;
+  border: 1.5px solid var(--pp-line-strong);
+  border-radius: 7px;
+  background: var(--rt-panel);
+  padding: 1px 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+.ex-tf__btn input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ex-tf__btn:has(:checked) {
+  border-color: var(--pp-accent);
+  background: var(--pp-accent);
+  color: var(--rt-hl);
+}
+.ex-tf[data-mark='right'] .ex-tf__btn:has(:checked) {
+  border-color: var(--rt-teal);
+  background: var(--rt-teal);
+}
+.ex-tf[data-mark='wrong'] .ex-tf__btn:has(:checked) {
+  border-color: var(--rt-rust);
+  background: var(--rt-rust);
+}
+.ex-opt:has(:focus-visible),
+.ex-tf__btn:has(:focus-visible) {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pp-accent) 35%, transparent);
+}
+
+/* table */
+.ex-table {
+  overflow-x: auto;
+}
+.ex-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+}
+.ex-table th,
+.ex-table td {
+  border: 1px solid var(--pp-line-strong);
+  padding: 6px 9px;
+  text-align: left;
+  vertical-align: middle;
+}
+.ex-table thead th {
+  background: var(--rt-panel-2);
+  font-weight: 600;
+}
+.ex-table tbody th {
+  min-width: 150px;
+  font-weight: 400;
+}
+
+/* form */
+.ex-field {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px 16px;
+  border-bottom: 1px dashed var(--pp-line-strong);
+  padding: 8px 0;
+}
+.ex-field:last-child {
+  border-bottom: none;
+}
+.ex-field__in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 400px;
+}
+/* Fields stay in line beside short solutions. */
+.ex-field .ex-sol {
+  min-width: 104px;
+}
+.ex-unit {
+  min-width: 34px;
+  color: var(--rt-ink-faint);
+  font-size: 13.5px;
+}
+
+/* cloze */
+.ex-cloze {
+  line-height: 2.5;
+}
+.ex-cloze .ex-input {
+  min-width: 110px;
+  min-height: 30px;
+  padding: 2px 6px;
+  font-weight: 400;
+}
+.ex-cloze .ex-sol {
+  margin: 0 3px;
+}
+
+/* open question */
+.ex-open {
+  display: block;
+  width: 100%;
+  resize: vertical;
+}
+.ex-model,
+.ex-explain {
+  border: 1px solid color-mix(in srgb, var(--rt-teal) 35%, transparent);
+  border-radius: 8px;
+  background: var(--rt-note-ok-bg);
+  padding: 10px 14px;
+  font-size: 14.5px;
+}
+.ex-model {
+  margin-top: 12px;
+}
+.ex-explain {
+  margin: 0 16px 14px;
+}
+.ex-explain__title {
+  display: block;
+  color: var(--rt-teal);
+}
+.ex-model ul + .ex-explain__title,
+.ex-model div + .ex-explain__title {
+  margin-top: 8px;
+}
+.ex-self {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+/* ---------- buttons ---------- */
+.ex-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--pp-line);
+  padding: 11px 16px;
+}
+.ex-btn {
+  border: 1px solid var(--pp-line-strong);
+  border-radius: 8px;
+  background: var(--rt-panel);
+  color: var(--rt-ink);
+  padding: 6px 13px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ex-btn:hover {
+  background: var(--rt-panel-2);
+}
+.ex-btn--main,
+.ex-btn[aria-pressed='true'] {
+  border-color: var(--pp-accent);
+  background: var(--pp-accent);
+  color: var(--rt-hl);
+}
+.ex-btn--main:hover,
+.ex-btn[aria-pressed='true']:hover {
+  background: var(--pp-accent);
+  opacity: 0.88;
+}
+.ex-btn--small {
+  padding: 4px 11px;
+}
+.ex-result {
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ex-card[data-tone='right'] .ex-result {
+  color: var(--rt-teal);
+}
+.ex-card[data-tone='partly'] .ex-result {
+  color: var(--rt-note-warn-ink);
+}
+.ex-card[data-tone='wrong'] .ex-result {
+  color: var(--rt-rust);
+}
+
+/* ---------- motion ---------- */
+/* How it went, once it was checked. */
+.ex-result:not(:empty) {
+  animation: ex-result 0.3s cubic-bezier(0.34, 1.45, 0.55, 1) backwards;
+}
+@keyframes ex-result {
+  from {
+    opacity: 0;
+    scale: 0.85;
+  }
+}
+/* The exported page has no setting, only the system's. */
+:root[data-motion='off'] .ex .ex-result {
+  animation: none;
+}
+/* A wrong field shakes its head once, at Check. */
+.ex .is-shaking {
+  animation: ex-shake 0.32s ease-in-out;
+}
+@keyframes ex-shake {
+  20%,
+  60% {
+    translate: -4px 0;
+  }
+  40%,
+  80% {
+    translate: 4px 0;
+  }
+}
+:root[data-motion='calm'] .ex .is-shaking,
+:root[data-motion='off'] .ex .is-shaking {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ex *,
+  .ex-result:not(:empty) {
+    transition-duration: 0.01ms !important;
+  }
+  .ex .is-shaking,
+  .ex-result:not(:empty) {
+    animation: none;
+  }
+  .ex-meter__fill {
+    transition: none;
+  }
+}
+
+/* ---------- phones ---------- */
+@media (max-width: 640px) {
+  /* iOS zooms in on fields with smaller text. */
+  .ex-input {
+    font-size: 16px;
+  }
+  .ex-field {
+    grid-template-columns: 1fr;
+  }
+  .ex-field__in {
+    justify-content: flex-start;
+    max-width: none;
+  }
+  .ex-chip {
+    flex: none;
+  }
+  .ex-body,
+  .ex-head,
+  .ex-foot {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}

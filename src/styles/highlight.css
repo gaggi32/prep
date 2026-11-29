@@ -1,0 +1,195 @@
+/* Highlights in the guide (src/screens/pack/highlight/). The colours are the
+   --pp-mark-… tokens; paint.ts says which text has which. */
+
+::highlight(pp-yellow) {
+  background-color: var(--pp-mark-yellow);
+}
+::highlight(pp-green) {
+  background-color: var(--pp-mark-green);
+}
+::highlight(pp-pink) {
+  background-color: var(--pp-mark-pink);
+}
+/* What the next question is about. */
+::highlight(pp-asked) {
+  background-color: var(--pp-accent-soft);
+  text-decoration: underline 2px var(--pp-accent);
+}
+.gd-page.is-over-highlight {
+  cursor: pointer;
+}
+
+/* A highlight on its way in or out. Like ink: the text stays as dark (or, in
+   the dark themes, as light) as it is. */
+:root[data-theme='dark'] .hl-strips {
+  mix-blend-mode: screen;
+}
+.hl-strips {
+  mix-blend-mode: multiply;
+  position: absolute;
+  z-index: 15;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.hl-strips > div {
+  position: absolute;
+  transform-origin: 0 50%;
+}
+
+/* ---------- the bar ---------- */
+.hl-bar {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  box-sizing: border-box;
+  border: 1px solid var(--pp-line-strong);
+  border-radius: 12px;
+  background: var(--rt-panel);
+  padding: 4px;
+  box-shadow: var(--lift-hi);
+  translate: -50% 0;
+  transform-origin: 50% 100%;
+}
+.hl-bar.is-below {
+  transform-origin: 50% 0;
+}
+.hl-bar[data-state='in'] {
+  animation: hl-in 0.2s var(--ease-spring) backwards;
+}
+.hl-bar[data-state='out'] {
+  animation: hl-out 0.14s ease-in forwards;
+}
+@keyframes hl-in {
+  from {
+    opacity: 0;
+    scale: 0.88;
+  }
+}
+@keyframes hl-out {
+  to {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+.hl-color {
+  position: relative;
+  width: 28px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  padding: 0;
+}
+.hl-color::before {
+  content: '';
+  position: absolute;
+  inset: 6px 5px;
+  border-radius: 50%;
+  background: var(--mark);
+  box-shadow: inset 0 0 0 1px var(--pp-line-strong);
+  transition:
+    scale 0.18s var(--ease-spring),
+    box-shadow 0.18s ease;
+}
+.hl-color:hover::before {
+  scale: 1.2;
+}
+.hl-color[aria-pressed='true']::before {
+  box-shadow: inset 0 0 0 2px var(--rt-ink);
+}
+.is-yellow {
+  --mark: var(--pp-mark-yellow);
+}
+.is-green {
+  --mark: var(--pp-mark-green);
+}
+.is-pink {
+  --mark: var(--pp-mark-pink);
+}
+.hl-ask,
+.hl-remove {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--rt-ink-soft);
+  padding: 0 8px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.hl-ask {
+  background: var(--pp-accent);
+  color: var(--rt-hl);
+  padding: 0 12px 0 10px;
+}
+.hl-ask:hover {
+  opacity: 0.9;
+}
+.hl-color + .hl-ask {
+  margin-left: 4px;
+}
+.hl-remove:hover {
+  background: var(--rt-panel-2);
+  color: var(--rt-rust);
+}
+
+/* ---------- the list beside the guide ---------- */
+.pp-page .gd-toc__label {
+  margin: 18px 0 4px;
+}
+.gd-hl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  animation: gd-hl 0.28s var(--ease-out) backwards;
+}
+/* From the left: from below, the list would scroll for a moment. */
+@keyframes gd-hl {
+  from {
+    opacity: 0;
+    translate: -10px 0;
+  }
+}
+.gd-hl__dot {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--mark);
+  box-shadow: inset 0 0 0 1px var(--pp-line-strong);
+  transition: background-color 0.2s ease;
+}
+.gd-hl__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gd-hl.is-lost {
+  color: var(--rt-ink-faint);
+  text-decoration: line-through;
+}
+/* The contents are one line there, and scroll. */
+@container tabs (max-width: 815.98px) {
+  .pp-page .gd-toc__label {
+    flex: none;
+    margin: 0 4px 0 14px;
+    align-self: center;
+  }
+  .gd-hl {
+    max-width: 190px;
+  }
+}

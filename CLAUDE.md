@@ -1,0 +1,85 @@
+# Prep (desktop)
+
+Tauri v2 desktop app for Windows and macOS: turns course materials (learning objectives,
+textbook solutions, handouts) into an exam prep pack — a concise study guide (PDF) and
+self-correcting exercises (in the app and as one offline HTML file) — by running the
+Claude Code CLI on the user's own subscription. Packs are folders on disk; Prep shows
+every file, lets you practise, and exports. A hotkey overlay practises and shows runs.
+It talks to the network only through the `claude` process it starts and GitHub (update
+check). Sibling apps with the same shape: `C:\dev\flashcards` (the reference for
+hardening, styles, overlay and release), `C:\dev\dash`, `C:\dev\lingo`.
+
+**Status: being built.** Read `docs/PLAN.md` first and work milestone by milestone; tick
+its boxes. The product is specified in `docs/SPEC.md`, the look in `docs/DESIGN.md`, the
+Claude integration in `docs/RUNNER.md`, the pack files in
+`resources/prep-plugin/skills/exam-prep-pack/formats.md`.
+
+## Commands
+- `npm install` — once.
+- `npm run tauri:dev` — run the app (Vite on :1450 + Rust debug build); see "Testing without touching real data" first. On Windows use `run-dev.cmd` if linking fails with LNK1104.
+- `npm test` — Vitest (`src/lib/**`, `src/engine/**`; the pack contract tests run against `fixtures/bicycles`).
+- `npm run engine` — builds the exercise engine for the exported HTML (`src/engine/dist/`, git-ignored). `dev`, `build` and `test` do it first; run it yourself before `npx vitest`.
+- `npm run typecheck` — tsc.
+- `cargo test --manifest-path src-tauri/Cargo.toml` — Rust unit tests (needs `dist/`; `mkdir dist` if missing).
+- `npm run tauri:build` — local installer in `src-tauri/target/release/bundle/`.
+- `npm run spike -- [--lang en-GB] [--terms none] [--repair]` — one real run of the CLI on the fixture's sources, outside the app (M0).
+- Icon: `node scripts/make-icon.mjs` (also the tray's, `src-tauri/tray.png`), `npx tauri icon app-icon.png`, then delete everything in `src-tauri/icons/` except the five files `tauri.conf.json` lists.
+
+## Layout
+- `src/lib/pack/` — **the contract** (done, tested): `schema.ts` zod schemas of every pack file, `grade.ts` grading/solutions/number parsing, `calc.ts` safe arithmetic for `calc` fields, `language.ts` languages, directives and the exercise UI words, `validate.ts` `checkPack()` (the check after each run; its errors go back to Claude).
+- `src/lib/pack/` also has `markdown.ts` (the only way pack text becomes HTML: `renderGuide`, `renderText`), `slug.ts` (anchors), `results.ts` (points and their colour), `coverage.ts` and `guidePages.ts` (the overlay's guide: search, what explains an exercise).
+- `src/engine/` — the exercise engine, plain TypeScript + DOM without React or Tauri, so the exported HTML can use it: `engine.ts` (bar, filters, score), `card.ts` (Check, solution, Reset), `fields.ts` (the inputs of each kind). `engine.test.ts` runs in happy-dom.
+- `src/engine/items.ts` (exercises in single items, what a round draws) and `item.ts` (one item on the screen) — for the overlay. Each item is a small exercise, so fields and grading are the engine's; `keys` are its slots in the whole one.
+- `src/engine/standalone.ts` — starts the engine in the exported HTML (`vite.engine.config.ts` builds it). `testFill.ts` fills cards in for tests.
+- `src/lib/export/` — `html.ts` the exported page (everything inline; pack text only as escaped JSON), `cards.ts` the Flashcards file, `export.ts` making the exports, also when a pack is ready.
+- `print.html`, `src/print.ts`, `styles/print.css` — the page a PDF is printed from. It is in a hidden window, which gets no animation frames: never wait for one there.
+- `src/lib/app/zoom.ts` — the size of a pack's documents: sets `--doc-zoom` and `data-doc` on `<html>` for `pack.css`.
+- `src/lib/runner/` — `prompts.ts` the texts of generate / repair / revise / continue runs (none may count on Claude remembering), `check.ts` the check after each run, `start.ts` starting runs.
+- `resources/prep-plugin/` — the Claude Code plugin passed with `--plugin-dir`: skill `prep:exam-prep-pack` (`SKILL.md`, `formats.md`). Bundled as a Tauri resource.
+- `fixtures/bicycles/` — a complete invented pack, also the dev build's example pack. **This repo is public: only invented content goes into it, also into tests, docs and `formats.md`.**
+- Only on Michel's computer, git-ignored and never published: `fixtures/insurance-bm24a/` (a real pack from a course) and `docs/reference/` (the hand-made Lerndoku and exercise page: the look and behaviour to match). The history before the first public commit has them too. It is the local branch `private-history`: never push or merge it (`scripts/hooks/pre-push` refuses).
+- `src-tauri/src/lib.rs` — windows (built in Rust with a navigation guard), tray, hotkey, overlay size, updates and every command. Change settings through `change_settings` (it holds the lock, stores, and tells both windows).
+- `src-tauri/src/settings.rs` — `settings.json`. `keep_own_fields` lists what the Settings screen can't change, above all `claude_path` and `packs_dir`: only a native dialog in Rust sets those.
+- `src-tauri/src/packs.rs` (pack folders, rescan, request.json, delete, move; change packs only through `change_packs` in lib.rs), `materials.rs` (picked and dropped files; the UI gets ids, never paths), `extract.rs` (DOCX/PPTX text).
+- `src-tauri/src/export.rs` (names and writes exports; the page only suggests a name, and only exported pages open in the browser), `print.rs` (one PDF at a time; only the window made for it gets the guide).
+- `src-tauri/src/claude.rs` (finding, starting and ending the CLI), `progress.rs` (its stream, how a run ended; pure and tested), `runs.rs` (the queue in `runs`), `runner.rs` (the thread that does it). Anything that changes runs or packs holds `packs_lock`; commands that touch a pack's folder call `runs::refuse_while_running`.
+- `src-tauri/src/history.rs` — changing a made pack (`change_pack`: revise or make again) and undoing that. Never queue such a run with `start_run`: nothing would be kept. `share.rs` — `.preppack` files; what it reads is untrusted.
+- `src-tauri/src/chat.rs` — the chat (RUNNER §10): one read-only start of the CLI per question, not in the queue. The messages in the database are the conversation; `session_id` is only there after a finished answer. Answering never takes `packs_lock`: deleting and moving packs hold it while they wait for answers to end (`Chats::end`).
+- `src/lib/chat/` — `context.ts` what a question is about (its saved JSON, the links in answers, ready questions), `prompts.ts` the texts. `src/screens/pack/chat/` — the panel, drawn into `#side` outside the screen (whose entrance animation would move it); `useChat.ts` its state. A tab reports what is looked at with `onView`; "Ask Claude" buttons set `askAbout` in `Pack.tsx`.
+- `src/lib/highlight/anchor.ts` (finding a highlight's text again), `src/screens/pack/highlight/` (`paint.ts` draws ranges with the CSS Custom Highlight API and never changes the guide's HTML, `MarkBar.tsx` the bar at a marked passage).
+- `src-tauri/src/db.rs` + `schema/` — the one SQLite connection.
+- `src/lib/app/` — wrappers for the commands (`native.ts`), settings, theme, hotkey, events, background jobs. `rustSync.test.ts` fails when a list kept in both Rust and TypeScript (languages, depths, port, version, schema steps) differs.
+- `src/lib/store/` — the UI's reads and writes; `practice.ts` alone knows the JSON in `practice` and what counts after a reset, so read and save answers only through it, with the exercises as they are now (`lib/pack/fingerprint.ts`: results of a changed exercise don't count; never change what it gives for the same exercise); `testDb.ts` is the test database. `lib/app/library.ts` sorts and groups the library.
+- `src/overlay/` — `Overlay.tsx` the frame, then a file per mode (`Practise`, `Read` for the guide, `Runs`, `Drop`). `Practise` stays mounted, hidden, so there can be two `.ov__body`. The overlay may call few commands (`main_only` in lib.rs says which); it never starts a run: after its `create_pack` Rust sends the main window "make-pack" (`background.ts`). Each window has its own list of materials, and hears its drops only with the window's own `listen`: a plain `listen()` also gets what Rust sends the other window.
+- `src/screens/` (a pack's tabs in `pack/`), `src/overlay/`, `src/components/` — the UI. `src/styles/` — from Flashcards, `fc-` renamed to `pp-`: `tokens.css` (every colour and font; nothing else defines a token), `base.css` (shared `rt-*`), `components.css`, `app.css`, `pack.css` (the tabs, by their own width: use `@container tabs`, not `@media`), `chat.css`, `motion.css`, `overlay.css`. `guide.css` (also for print) and `exercises.css` (also for the export) use only the tokens.
+- `vite.config.ts` also puts pdf.js's decoders for scanned pages into `pdfjs/` (`src/lib/app/pdf.ts`); without them such pages stay empty.
+
+## Conventions
+- **Output language.** Every pack has `language` (BCP 47, or `auto`) and an optional `termsLanguage`, chosen in New pack (default in Settings), stored in `request.json` and `pack.json`. The runner puts `languageDirective()` at the top of every prompt *and* in the appended system prompt; `checkPack` rejects a pack whose `result.json`/`exercises.json` language differs or whose texts read as another language (de-CH: also any «ß»), and the repair round fixes it. Exercise buttons and labels come from `uiWords(pack.language)`, never from Claude. The app's own UI is English, like its siblings. Never infer the language from the materials unless the pack says `auto`.
+- **Claude writes data, the app presents it.** Claude writes only Markdown + JSON in the formats.md shapes; rendering, grading, PDF and HTML are the app's. Change a format: schema.ts + formats.md + fixture + tests together, bump `version`, keep a reader for the old one.
+- **Running Claude**: only through `claude.rs` with the fixed flags of RUNNER.md §2 (`--restricted`, `--tools` file tools only, `--strict-mcp-config`, `--permission-prompts none`, cwd = the pack). The UI sends a pack id, a kind of run and its texts, never a path or a flag. Prompt on stdin, system text through a file — nothing with a newline goes through `cmd.exe`. `ANTHROPIC_API_KEY`/`ANTHROPIC_AUTH_TOKEN`/`ANTHROPIC_BASE_URL` are removed from the child's environment unless the setting says otherwise, so the subscription is used.
+- **The chat** has its own fixed flags (`ChatArgs`): `--tools "Read,Glob,Grep"` and never `acceptEdits`, which is why it may go on beside a run. The same rules hold for what the UI sends.
+- Pack text and answers are never put into `innerHTML` except through the Markdown renderer with `html: false`.
+- The UI never names a file path or URL for Rust to use: files through native dialogs, Tauri's drag-drop (in Rust) and pack-relative paths that Rust checks stay inside the pack; links through `open_link`'s allow-list.
+- User text only goes into SQL as a bound `?` parameter. `db.rs` refuses ATTACH/VACUUM/PRAGMA from the UI (as Flashcards), and lets the UI write only `attempts`, `practice` and `highlights` (`UI_WRITES`): a UI that could write `packs.dir_name` could name a path.
+- User settings live in `settings.rs` (`settings.json`, tmp + rename), never in localStorage.
+- Schema changes: add `src-tauri/schema/00N_*.sql`, list it in `db.rs` MIGRATIONS and `src/lib/store/testDb.ts`. Never edit a shipped step.
+- No `window.confirm/prompt`: use `ask` from `src/components/Dialogs.tsx`.
+- Motion: Settings → Motion full / calm / off (`data-motion` on `<html>`), as Flashcards. Never make input wait for an animation. What can appear and disappear goes through `Presence` (`src/components/motion/`), never `{open && …}`: React would take it away with no exit. Check motion in the app, stopped halfway (a wrong CSS rule turns an animation off without an error).
+- Identifier `com.gaggi32.prep`, publisher `gaggi32`: never change either without a carry-over like Flashcards' `adopt_old_folders`.
+- Hotkey default `CommandOrControl+Alt+P` (Dash, Lingo and Flashcards own Ctrl+Shift+Space, Ctrl+Shift+L and Ctrl+Alt+F; on Swiss keyboards AltGr = Ctrl+Alt, and AltGr+P types nothing).
+- Version lives in three places: `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`. The release job refuses a tag that does not match all three.
+
+## Testing without touching real data
+Run dev builds under another identifier so they never use the real packs, settings or database:
+`npx tauri dev --config '{"identifier":"com.gaggi32.prep.dev"}'` (debug builds use `Documents\Prep (dev)` unless `packsDir` is set). `PREP_DEV_DROP=<path;path>` makes a debug build treat those files as just dropped: emit `materials-dropped` over CDP and the library takes them (the overlay's Drop tab too: each has its own copy). A real run spends Michel's Claude usage: prefer the fixture pack for UI work and run the CLI only for runner work. WebView2 debugging: `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9336`. Never drive the GUI while Michel may be using the PC. His dev app may be open: it locks `target/debug/prep.exe`, and a second start only brings its window to the front. So build a test app with its own `CARGO_TARGET_DIR` and identifier, check that the build worked before starting it, and stop it by its path. To start without a window: `npx tauri dev --config … -- -- --hidden`, with `"lastRunVersion":"<this version>"` already in the dev `settings.json` (`%APPDATA%\com.gaggi32.prep.dev`), or a new version's first start shows it anyway. The CSP is only there when the pages are bundled, not from Vite: check it with `npx tauri build --debug --no-bundle --config …`.
+
+## Releasing
+As Flashcards: add the version's section to `CHANGELOG.md` (`## [X.Y.Z] — YYYY-MM-DD`, Added / Changed / Fixed / Removed, written for users, checked against `git log --no-merges <last tag>..HEAD`), bump the three versions, commit, tag `vX.Y.Z`, push the tag. `.github/workflows/release.yml` (copied from Flashcards) builds Windows x64 + macOS arm64/x64, signs for the updater, publishes. Updater key: `C:\Users\miche\.tauri\prep-updater.key` and `.password` (create with `npx tauri signer generate -w C:\Users\miche\.tauri\prep-updater.key`; never in the repo), repo secrets `TAURI_SIGNING_PRIVATE_KEY` / `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, public key in `plugins.updater.pubkey`.
+
+## Only Michel can do
+- Install and sign in to Claude Code on this computer (`claude`, then `/login`); Prep uses that login.
+- Create the GitHub repo `gaggi32/prep` and keep it public (update check and updater read its releases without a token).
+- Generate the updater key, keep a backup of it and its password, set the two repo secrets.
+- Copy the private files and `private-history` to a new machine (they are not on GitHub).
+- On a new clone: `git config core.hooksPath scripts/hooks`.

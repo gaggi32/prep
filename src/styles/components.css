@@ -1,0 +1,691 @@
+/* ---------------------------------------------------------------------------
+   Prep's components, from Flashcards' flashcards.css. Drawn to stay out of the
+   way while you read: hairline rules, soft corners, colour only where it means
+   something (see tokens.css). The shared `rt-*` classes these screens are
+   built from are restyled here; selectors carry `.rt-page.pp-page` so they
+   outrank base.css whatever order the stylesheets land in.
+   --------------------------------------------------------------------------- */
+
+/* ---------- app frame ---------- */
+.rt-page.pp-page {
+  padding: 0 0 56px;
+  background-image: none;
+  font-family: var(--pp-font);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  /* Something animating off the side must not widen the page and let
+     it scroll sideways. clip, not hidden: no new scroll container. */
+  overflow-x: clip;
+}
+.pp-app {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 10px 16px 0;
+}
+.pp-page ::selection {
+  background: var(--pp-accent-soft);
+  color: var(--rt-ink);
+}
+.pp-page svg {
+  display: block;
+  flex: none;
+}
+.pp-page :focus-visible {
+  outline: 2px solid var(--pp-accent);
+  outline-offset: 2px;
+}
+/* A field shows focus as its own border and glow (.rt-input, .pp-search),
+   so it gets no second ring around it. */
+.pp-page input:not([type='checkbox']):not([type='radio']):focus-visible,
+.pp-page textarea:focus-visible,
+.pp-page select:focus-visible {
+  outline: none;
+}
+/* Everything you can press says so. */
+.pp-page button:not(:disabled),
+.pp-page select:not(:disabled),
+.pp-page summary,
+.pp-page a[href],
+.pp-page [role='button'],
+.pp-page [role='tab'],
+.pp-page input[type='checkbox']:not(:disabled),
+.pp-page input[type='radio']:not(:disabled),
+.pp-page label:has(> input[type='checkbox'], > input[type='radio']) {
+  cursor: pointer;
+}
+.pp-page button:disabled,
+.pp-page select:disabled {
+  cursor: default;
+}
+
+/* Links inside running text. Anything with a class of its own — buttons,
+   tabs — is a component and styled below. */
+.rt-page.pp-page a:not([class]) {
+  color: var(--rt-ink);
+  border-bottom: none;
+  text-decoration: underline;
+  text-decoration-color: var(--pp-line-strong);
+  text-underline-offset: 3px;
+}
+.rt-page.pp-page a:not([class]):hover {
+  background: none;
+  color: var(--rt-ink);
+  text-decoration-color: currentColor;
+}
+
+/* The app's name, small: every screen below brings its own heading. */
+.pp-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-bottom: 14px;
+}
+.pp-bar__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--rt-ink-soft);
+  white-space: nowrap;
+}
+.pp-bar__title svg {
+  color: var(--pp-accent);
+}
+.pp-bar__spacer {
+  flex: 1;
+}
+/* The theme switch, reduced to a plain icon button. */
+
+/* ---------- shared pieces, restyled ---------- */
+.rt-page.pp-page .rt-backlink {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: -6px;
+  padding: 4px 8px 4px 2px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--rt-ink-soft);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.rt-page.pp-page .rt-backlink:hover {
+  background: var(--rt-panel-2);
+  color: var(--rt-ink);
+}
+
+.pp-page .rt-pagehead {
+  margin: 10px 0 6px;
+}
+.pp-page .rt-pagehead h1 {
+  font-family: inherit;
+  font-size: clamp(22px, 5vw, 27px);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+/* Only the app's own headings: a set's title is the user's text and is shown
+   as they typed it. */
+.pp-pagehead h1::first-letter {
+  text-transform: uppercase;
+}
+.pp-pagehead {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.pp-page .rt-metarow {
+  gap: 4px 14px;
+  padding-bottom: 0;
+  border-bottom: none;
+  font-size: 13.5px;
+  letter-spacing: 0;
+  color: var(--rt-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+.pp-gap-sm {
+  gap: 8px;
+}
+.pp-desc {
+  margin-top: 14px;
+  max-width: 62ch;
+  color: var(--rt-ink-soft);
+  white-space: pre-wrap;
+}
+
+.pp-page .rt-section {
+  margin-top: 30px;
+}
+.pp-page .rt-label {
+  display: block;
+  margin-bottom: 10px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rt-ink-soft);
+}
+.pp-page .rt-label::first-letter {
+  text-transform: uppercase;
+}
+.pp-page .rt-label::after {
+  content: none;
+}
+
+/* buttons */
+/* A block rather than a flex box when there is only text in it, so
+   ::first-letter can capitalise the label; one that carries an icon lays out
+   as a row and has its label written capitalised. */
+.rt-page.pp-page .rt-btn {
+  display: inline-block;
+  border: 1px solid var(--pp-line-strong);
+  border-radius: var(--pp-radius-sm);
+  background: var(--rt-panel);
+  color: var(--rt-ink);
+  box-shadow: none;
+  padding: 9px 16px;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-decoration: none;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    opacity 0.15s ease;
+}
+.rt-page.pp-page .rt-btn:has(> svg) {
+  display: inline-flex;
+  gap: 6px;
+}
+.rt-page.pp-page .rt-btn::first-letter {
+  text-transform: uppercase;
+}
+.rt-page.pp-page .rt-btn:hover:not(:disabled) {
+  background: var(--rt-panel-2);
+  color: var(--rt-ink);
+  transform: none;
+  box-shadow: none;
+}
+.rt-page.pp-page .rt-btn:active:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  opacity: 0.8;
+}
+.rt-page.pp-page .rt-btn:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+}
+.rt-page.pp-page .rt-btn--primary {
+  border-color: var(--pp-accent);
+  background: var(--pp-accent);
+  color: var(--rt-hl);
+}
+.rt-page.pp-page .rt-btn--primary:hover:not(:disabled) {
+  background: var(--pp-accent);
+  color: var(--rt-hl);
+  opacity: 0.88;
+}
+.rt-page.pp-page .rt-btn--danger {
+  color: var(--rt-rust);
+}
+.rt-page.pp-page .rt-btn--danger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--rt-rust) 40%, transparent);
+  background: var(--rt-note-err-bg);
+  color: var(--rt-rust);
+}
+.rt-page.pp-page .rt-btn--sm {
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 13.5px;
+}
+.pp-page .rt-btnrow {
+  gap: 10px;
+}
+
+.pp-page .rt-linkbtn {
+  border-radius: 4px;
+  color: var(--rt-ink-soft);
+  font-size: 13.5px;
+  text-decoration-color: var(--pp-line-strong);
+  text-underline-offset: 3px;
+}
+.pp-page .rt-linkbtn::first-letter {
+  text-transform: uppercase;
+}
+.pp-page .rt-linkbtn:hover:not(:disabled) {
+  background: none;
+  color: var(--rt-ink);
+  text-decoration-color: currentColor;
+}
+.pp-page .rt-linkbtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* forms */
+.pp-page .rt-field__label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--rt-ink-soft);
+}
+.pp-page .rt-field__label::first-letter {
+  text-transform: uppercase;
+}
+.pp-page .rt-field__label .rt-small {
+  margin-left: 6px;
+  font-weight: 400;
+}
+.pp-page .rt-input {
+  border: 1px solid var(--pp-line-strong);
+  border-radius: var(--pp-radius-sm);
+  background: var(--rt-panel);
+  box-shadow: none;
+  font-size: 15px;
+  padding: 9px 12px;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.pp-page .rt-input:focus {
+  outline: none;
+  border-color: var(--pp-accent);
+  box-shadow: 0 0 0 3px var(--pp-accent-soft);
+}
+.pp-page .rt-input:disabled {
+  opacity: 0.6;
+}
+
+/* notices */
+.pp-page .rt-note {
+  border: 1px solid var(--pp-line);
+  border-radius: var(--pp-radius-sm);
+  box-shadow: none;
+  padding: 11px 14px;
+  font-size: 13.5px;
+}
+.pp-page .rt-note__title {
+  margin-bottom: 3px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.pp-page .rt-note--ok {
+  border-color: color-mix(in srgb, var(--rt-teal) 30%, transparent);
+}
+.pp-page .rt-note--warn {
+  border-color: color-mix(in srgb, var(--rt-note-warn-line) 40%, transparent);
+}
+.pp-page .rt-note--err {
+  border-color: color-mix(in srgb, var(--rt-rust) 30%, transparent);
+}
+.pp-page .rt-empty {
+  border: 1px dashed var(--pp-line-strong);
+  border-radius: 12px;
+  padding: 26px 20px;
+  font-size: 14px;
+}
+
+/* small things */
+.pp-page .rt-ink-faint {
+  color: var(--rt-ink-faint);
+}
+.pp-page .rt-rust {
+  color: var(--rt-rust);
+}
+.pp-page .rt-gold {
+  color: var(--rt-gold);
+}
+.pp-page .rt-teal {
+  color: var(--rt-teal);
+}
+.pp-page .rt-small {
+  font-size: 12.5px;
+}
+.pp-page .rt-mono {
+  border: none;
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-family: var(--pp-mono);
+  font-size: 12px;
+}
+.pp-page .rt-chip {
+  border: none;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--rt-ink-soft);
+}
+.pp-page .rt-kbd {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  border: 1px solid var(--pp-line-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  box-shadow: none;
+  padding: 0 5px;
+  font-family: var(--pp-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  vertical-align: middle;
+  color: var(--rt-ink-soft);
+}
+.pp-page .rt-spec {
+  border-top: 1px solid var(--pp-line);
+  padding-top: 8px;
+  font-size: 13.5px;
+}
+.pp-page .rt-table {
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+.pp-page .rt-table th,
+.pp-page .rt-table td {
+  border-bottom: 1px solid var(--pp-line);
+}
+.pp-page .rt-table tr:last-child th,
+.pp-page .rt-table tr:last-child td {
+  border-bottom: none;
+}
+.pp-page .rt-table th::first-letter {
+  text-transform: uppercase;
+}
+
+/* ---------- loading ---------- */
+@keyframes pp-skel {
+  50% {
+    opacity: 0.5;
+  }
+}
+.pp-skel {
+  border-radius: var(--pp-radius-sm);
+  background: var(--pp-track);
+  animation: pp-skel 1.4s ease-in-out infinite;
+}
+.pp-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+/* ---------- panels ---------- */
+.pp-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border: 1px solid var(--pp-line);
+  border-radius: var(--pp-radius);
+  background: var(--rt-panel);
+  box-shadow: 0 1px 2px var(--rt-shadow-soft);
+  padding: 18px;
+  margin-bottom: 16px;
+}
+.pp-panel__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pp-panel__title {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.pp-panel__title::first-letter {
+  text-transform: uppercase;
+}
+.pp-fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+/* A segmented control: the track is the group, the raised piece is where you are. */
+.pp-tabs {
+  display: flex;
+  gap: 2px;
+  border-radius: var(--pp-radius-sm);
+  background: var(--rt-panel-2);
+  padding: 3px;
+}
+.rt-page.pp-page .pp-tab {
+  display: block;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--rt-ink-soft);
+  padding: 5px 13px;
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: color 0.15s ease;
+}
+.rt-page.pp-page .pp-tab::first-letter {
+  text-transform: uppercase;
+}
+.rt-page.pp-page .pp-tab:hover {
+  color: var(--rt-ink);
+}
+.rt-page.pp-page .pp-tab.is-active {
+  background: var(--rt-panel);
+  color: var(--rt-ink);
+  box-shadow: 0 1px 2px var(--rt-shadow);
+}
+
+/* ---------- progress ---------- */
+.pp-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.pp-progress__count {
+  flex: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--rt-ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pp-meter {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--pp-track);
+  overflow: hidden;
+}
+.pp-meter__fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--pp-accent);
+  transition: width 0.3s ease;
+}
+
+@keyframes pp-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* "What's new": after an update, and an update's notes in Settings */
+.pp-news {
+  --pp-tag-new: var(--rt-teal);
+  --pp-tag-improved: var(--pp-accent);
+  --pp-tag-fixed: var(--rt-gold);
+  --pp-tag-removed: var(--rt-rust);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border: 1px solid var(--pp-line);
+  border-radius: var(--pp-radius);
+  background: var(--rt-panel);
+  box-shadow: 0 1px 2px var(--rt-shadow-soft);
+  padding: 16px 18px 18px;
+  animation: pp-in 0.25s ease-out both;
+}
+.pp-page > .pp-app > .pp-news,
+.pp-app > .pp-news {
+  margin: 4px 0 18px;
+}
+.pp-news__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pp-news__title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.pp-news__sub {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--rt-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+.pp-news__versions {
+  display: flex;
+  flex-direction: column;
+}
+.pp-news__version + .pp-news__version {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--pp-line);
+}
+.pp-news__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  padding: 6px 6px 6px 2px;
+  color: var(--rt-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pp-news__toggle:hover {
+  background: var(--rt-panel-2);
+}
+.pp-news__toggle svg {
+  flex: none;
+  color: var(--rt-ink-faint);
+  transition: transform 0.15s ease;
+}
+.pp-news__toggle.is-open svg {
+  transform: rotate(90deg);
+}
+.pp-news__vnum {
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pp-news__date,
+.pp-news__count {
+  font-size: 12.5px;
+  color: var(--rt-ink-faint);
+}
+.pp-news__count {
+  margin-left: auto;
+}
+.pp-news__toggle + .pp-news__groups {
+  padding: 6px 0 4px 24px;
+}
+.pp-news__groups {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pp-news__group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.pp-news__tag {
+  --tone: var(--rt-ink-soft);
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  padding: 0 9px;
+  color: var(--tone);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.pp-news__tag--new { --tone: var(--pp-tag-new); }
+.pp-news__tag--improved { --tone: var(--pp-tag-improved); }
+.pp-news__tag--fixed { --tone: var(--pp-tag-fixed); }
+.pp-news__tag--removed { --tone: var(--pp-tag-removed); }
+.pp-news__list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pp-news__list li {
+  position: relative;
+  max-width: 72ch;
+  padding-left: 16px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--rt-ink);
+}
+.pp-news__list li::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 0.68em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--rt-ink-faint);
+}
+.pp-page .pp-news--update {
+  margin-top: 12px;
+  box-shadow: none;
+  background: var(--rt-panel-2);
+}
+.pp-news__foot {
+  margin: 0;
+}
+
+/* ---------- narrow windows ---------- */
+@media (max-width: 600px) {
+  .pp-panel {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-skel {
+    animation: none;
+  }
+  .pp-meter__fill {
+    transition: none;
+  }
+}

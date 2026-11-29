@@ -1,0 +1,487 @@
+/* Motion for the whole app: page and list entrances, hover lifts, pressed
+   buttons, dialogs, the switch. Everything here is decoration and turns off
+   for people who ask their system for less motion. */
+
+:root {
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.45, 0.55, 1);
+}
+
+@keyframes fx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes fx-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fx-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+}
+@keyframes fx-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* ---------- coming and going (components/motion/Presence.tsx) ----------
+   data-state: "in" comes, "still" is there, "out" goes. Going is a little
+   quicker than coming, but long enough to be seen. Nothing waits for it:
+   what goes can't be used any more. */
+@keyframes fx-pop-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--pop-from, -6px);
+    scale: 0.96;
+  }
+}
+@keyframes fx-pop-out {
+  to {
+    opacity: 0;
+    translate: 0 var(--pop-from, -6px);
+    scale: 0.97;
+  }
+}
+.fx-pop[data-state='in'] {
+  animation: fx-pop-in 0.2s var(--ease-out) backwards;
+}
+.fx-pop[data-state='out'] {
+  animation: fx-pop-out 0.15s ease-in forwards;
+}
+
+/* Makes room for itself. --fold-gap: the gap of a flex box it is in, which
+   would be left over until the end. */
+.fx-fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+}
+.fx-fold__in {
+  display: flow-root;
+  min-height: 0;
+}
+.fx-fold:not([data-state='still']) > .fx-fold__in {
+  overflow: hidden;
+}
+@keyframes fx-fold-in {
+  from {
+    grid-template-rows: 0fr;
+    margin-block-start: calc(-1 * var(--fold-gap, 0px));
+    opacity: 0;
+  }
+}
+@keyframes fx-fold-out {
+  to {
+    grid-template-rows: 0fr;
+    margin-block-start: calc(-1 * var(--fold-gap, 0px));
+    opacity: 0;
+  }
+}
+.fx-fold[data-state='in'] {
+  animation: fx-fold-in 0.26s var(--ease-out) backwards;
+}
+.fx-fold[data-state='out'] {
+  animation: fx-fold-out 0.22s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+}
+
+/* Where only coming in matters: what takes the place of something else. */
+@keyframes fx-appear {
+  from {
+    opacity: 0;
+    translate: 0 5px;
+  }
+}
+.fx-appear {
+  animation: fx-appear 0.24s var(--ease-out) backwards;
+}
+span.fx-appear {
+  display: inline-block;
+}
+
+/* The little arrow of what opens. */
+.fx-arrow {
+  display: inline-block;
+  transition: rotate 0.2s var(--ease-out);
+}
+[aria-expanded='true'] > .fx-arrow {
+  rotate: 180deg;
+}
+
+/* JSON that opens and closes, where the web view can. */
+:root {
+  interpolate-size: allow-keywords;
+}
+.js-node::details-content {
+  block-size: 0;
+  overflow: clip;
+  opacity: 0;
+  transition:
+    block-size 0.22s var(--ease-out),
+    opacity 0.18s ease,
+    content-visibility 0.22s allow-discrete;
+}
+.js-node[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
+
+/* Calm: no sliding, only fading. Folding stays: without it things jump. */
+:root[data-motion='calm'] :is(.fx-pop, .fx-appear) {
+  --pop-from: 0;
+}
+:root[data-motion='calm'] .fx-appear,
+:root[data-motion='calm'] .gd-hl {
+  animation-name: fx-fade;
+}
+
+/* ---------- pages ---------- */
+.fx-page {
+  animation: fx-rise 0.32s var(--ease-out) both;
+}
+.fx-rise {
+  animation: fx-rise 0.36s var(--ease-out) both;
+}
+
+.rt-page.pp-page .rt-btn {
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.14s var(--ease-out);
+}
+.rt-page.pp-page .rt-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.rt-page.pp-page .rt-input {
+  transition: border-color 0.15s ease, box-shadow 0.2s ease;
+}
+.rt-page.pp-page .rt-input:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pp-accent) 22%, transparent);
+}
+
+/* ---------- dialogs ---------- */
+.dlg-backdrop {
+  animation: fx-fade 0.18s ease both;
+  backdrop-filter: blur(3px);
+}
+.dlg {
+  animation: fx-pop 0.24s var(--ease-spring) both;
+}
+@keyframes fx-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes dlg-out {
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+.dlg-backdrop[data-state='out'] {
+  animation: fx-fade-out 0.18s ease-in forwards;
+}
+.dlg-backdrop[data-state='out'] > .dlg {
+  animation: dlg-out 0.16s ease-in forwards;
+}
+
+/* ---------- on/off switch ----------
+   A rounded track with a knob that slides across; replaces the pixel switch. */
+.rt-page.pp-page .rt-switch {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--pp-track, rgba(127, 127, 127, 0.25));
+  box-shadow: inset 0 0 0 1px var(--pp-line-strong);
+  cursor: pointer;
+  transition:
+    background-color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+.rt-page.pp-page .rt-switch::before {
+  content: none;
+}
+.rt-page.pp-page .rt-switch:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--pp-accent);
+}
+.rt-page.pp-page .rt-switch.is-on {
+  background: var(--pp-accent);
+  box-shadow: inset 0 0 0 1px var(--pp-accent);
+}
+.rt-page.pp-page .rt-switch:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.rt-page.pp-page .rt-switch__knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 0.26s var(--ease-spring),
+    width 0.16s ease;
+}
+.rt-page.pp-page .rt-switch.is-on .rt-switch__knob {
+  left: 3px;
+  transform: translateX(18px);
+  background: #fff;
+}
+/* A held knob stretches toward where it is going, like iOS. */
+.rt-page.pp-page .rt-switch:active:not(:disabled) .rt-switch__knob {
+  width: 22px;
+}
+.rt-page.pp-page .rt-switch.is-on:active:not(:disabled) .rt-switch__knob {
+  transform: translateX(14px);
+}
+.rt-page.pp-page .rt-switch__text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.rt-page.pp-page .rt-switch:focus-visible {
+  outline: 2px solid var(--pp-accent);
+  outline-offset: 3px;
+}
+
+/* ---------- choice pills (Term / Definition / Mixed and the like) ---------- */
+.set-choice .rt-btn {
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.14s var(--ease-out);
+}
+
+/* Settings → Motion. "off" stills everything, as the system's reduce-motion
+   does; "calm" keeps the feedback (a flip, a mark landing, a bar filling)
+   and drops what only celebrates or decorates: anything marked .fx-big,
+   and screens sliding into each other. JavaScript-driven effects ask
+   motionLevel() (src/lib/app/theme.ts) before they start. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+:root[data-motion='off'] *,
+:root[data-motion='off'] *::before,
+:root[data-motion='off'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  transition-duration: 0.01ms !important;
+}
+:root[data-motion='calm'] .fx-big,
+:root[data-motion='calm'] .fx-big * {
+  animation: none !important;
+}
+:root[data-motion='off']::view-transition-group(*),
+:root[data-motion='calm']::view-transition-group(*),
+:root[data-motion='off']::view-transition-old(*),
+:root[data-motion='calm']::view-transition-old(*),
+:root[data-motion='off']::view-transition-new(*),
+:root[data-motion='calm']::view-transition-new(*) {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* ---------- spacing ----------
+   Buttons holding a key badge and a label (or several parts) lay out as a
+   row with a real gap, rather than relying on a space between inline parts. */
+.rt-page.pp-page .rt-btn:has(> span) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* Counters roll to their new number; the mark beside them pops. */
+.fx-roll {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.fx-roll > * {
+  display: inline-block;
+  animation: fx-roll 0.34s var(--ease-spring) both;
+}
+@keyframes fx-roll {
+  from {
+    opacity: 0;
+    translate: 0 85%;
+  }
+}
+.fx-pop-icon {
+  display: inline-block;
+  animation: fx-pop-icon 0.36s var(--ease-spring);
+}
+@keyframes fx-pop-icon {
+  40% {
+    scale: 1.4;
+  }
+}
+
+/* Progress bars spring to their new length. */
+.pp-meter__fill {
+  transition: width 0.6s var(--ease-spring);
+}
+
+/* Confetti: pieces shoot up from the middle of the panel and fall away. */
+.fx-confetti {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.fx-confetti__bit {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 1px;
+  animation-name: fx-confetti;
+  animation-fill-mode: both;
+}
+@keyframes fx-confetti {
+  0% {
+    transform: translate(0, 0) rotate(0);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.1, 0.75, 0.3, 1);
+  }
+  28% {
+    transform: translate(calc(var(--dx) * 0.65), var(--dy)) rotate(calc(var(--r) * 0.35));
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.85, 0.6);
+  }
+  100% {
+    transform: translate(var(--dx), calc(var(--dy) + 560px)) rotate(var(--r));
+    opacity: 0;
+  }
+}
+
+/* ---------- moving between screens (view transitions) ----------
+   App.tsx wraps each screen in a <ViewTransition>; Link tags the move as
+   forward (deeper) or back. The old screen drifts off and fades, the new one
+   comes in from the side it lies on. The rest of the window (the app bar) stays put. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(*) {
+  animation-duration: 0.38s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes vt-off-left {
+  to {
+    opacity: 0;
+    transform: translateX(-36px);
+  }
+}
+@keyframes vt-off-right {
+  to {
+    opacity: 0;
+    transform: translateX(36px);
+  }
+}
+@keyframes vt-on-right {
+  from {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+@keyframes vt-on-left {
+  from {
+    opacity: 0;
+    transform: translateX(-48px);
+  }
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+::view-transition-old(.vt-out-forward) {
+  animation: vt-off-left 0.12s ease-in both;
+}
+::view-transition-new(.vt-in-forward) {
+  animation: vt-on-right 0.34s var(--ease-out) 0.1s both;
+}
+::view-transition-old(.vt-out-back) {
+  animation: vt-off-right 0.12s ease-in both;
+}
+::view-transition-new(.vt-in-back) {
+  animation: vt-on-left 0.34s var(--ease-out) 0.1s both;
+}
+::view-transition-old(.vt-out) {
+  animation: vt-fade-out 0.16s ease-in both;
+}
+::view-transition-new(.vt-in) {
+  animation: vt-fade-in 0.3s var(--ease-out) 0.04s both;
+}
+/* The title travelling between screens: a touch slower, and both snapshots
+   scale with the group rather than cross-fading as two different sizes. */
+::view-transition-group(.vt-morph) {
+  animation-duration: 0.44s;
+  z-index: 2;
+}
+::view-transition-old(.vt-morph),
+::view-transition-new(.vt-morph) {
+  height: 100%;
+  object-fit: fill;
+}
+/* With screens sliding, the old per-screen rise would be a second
+   entrance on top: only calm keeps it (calm has no slides). */
+@supports (view-transition-class: a) {
+  :root:not([data-motion]) .fx-page {
+    animation: none;
+  }
+}
+
+/* A loading placeholder only shows when the wait is long enough to notice:
+   local data usually lands first, and a grey block flashing for a frame
+   reads as a glitch. */
+@keyframes fx-late {
+  from {
+    opacity: 0;
+  }
+}
+.pp-loading {
+  animation: fx-late 0.2s ease 0.3s both;
+}

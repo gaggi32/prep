@@ -1,0 +1,127 @@
+---
+name: exam-prep-pack
+description: Build an exam prep pack for the Prep app - read the course materials in sources/, then write a concise study guide (out/guide.md) and self-correcting exercises (out/exercises.json) plus coverage, glossary and result files, in the language request.json names.
+---
+
+# Exam prep pack (Prep app)
+
+The Prep desktop app runs you headless in one pack folder and shows what you write. You
+have file tools (Read, Write, Edit, Glob, Grep) and a task list (TaskCreate, TaskUpdate):
+no shell, no web, and nothing outside the pack folder can be read or written. The app
+renders the guide, runs the exercises, makes the PDF and the standalone HTML, and checks
+your files afterwards. If a check fails it sends you the errors to fix.
+
+Read `work/formats.md` before writing any output. It is the contract. The app puts it there
+for every run (the copy next to this file is outside the pack folder, so you cannot open it).
+Never change it.
+
+## 0. Language: decide it first, keep it everywhere
+
+1. Read `request.json`. Its `language.code` / `language.name` is the output language of
+   **every** file you write: guide, exercise texts, options, labels, explanations, model
+   answers, glossary definitions, result summary. No exceptions.
+2. `language.code` is `"auto"` only when the user chose "same as the materials": then pick
+   the language most of the course material is written in (the learning objectives win a
+   tie) and write that code into `out/result.json` → `language`. Otherwise copy
+   `request.json`'s code into `result.json` unchanged.
+3. Sources in another language are **translated**, not quoted in their language. Keep
+   proper names, law abbreviations (KVG, VVG, OR) and book titles as they are.
+4. `termsLanguage` (may be null): add the technical term in that language after the main
+   term as `{{term}}` in the guide and in glossary `alt`. Use the term the course materials
+   use if they give one (e.g. the English handout's wording). Never write whole sentences
+   in it.
+5. Orthography by code:
+   - `de-CH`: Swiss spelling, always «ss», never «ß». Quotes «…». Numbers `1'000`,
+     `CHF 18'000`, decimals with a comma in text (`62,5 %`).
+   - `de-DE`/`de-AT`: «ß» where German needs it, „…" quotes, `1.000`, `62,5 %`.
+   - `en-GB` / `en-US`: that spelling; `1,000`; `62.5%`.
+   - `fr-CH`: guillemets « … », `1'000` (Swiss), `62,5 %`. `it-CH`: «…», `1'000`, `62,5 %`.
+   - Any other code: that language's normal conventions.
+   Write numbers in exercise *answers* (JSON numbers) plainly; the conventions above are
+   for text.
+6. Before finishing, re-read a few paragraphs of each file and check: one language only?
+   If a paragraph slipped into the source language, rewrite it.
+
+## 1. Read everything first
+
+- `request.json`: title, subject, language, depth (`compact` | `normal` | `thorough`),
+  exercise amount (`fewer` | `normal` | `more`), which outputs, the user's wishes (follow
+  them; they win over defaults here), exam date.
+- `sources/`: PDFs, images, `.txt`/`.md` (the app turned Word/PowerPoint files into
+  `.txt`). Read a PDF whole first: Read without `pages`. Only if Read answers that the PDF
+  has too many pages, read it in ranges of at most 20. If Read says `pdftoppm` is missing,
+  ranges do not work on this computer: read the whole file. A PDF you cannot read either way
+  goes into `result.json` → `warnings`; never invent what it says. Diagrams and board pictures carry content (formulas, overviews): look at pages that
+  have them.
+- The **learning objectives / term list is the master checklist**. If there is none, derive
+  objectives from the material's headings and assigned exercises and say so in
+  `result.json` → `warnings`.
+- Work assigned in the material ("solve exercise 7, 9 …") is exam-relevant.
+- Use the teacher's numbers, thresholds, formulas and example cases: the exam is based on
+  them. Add outside knowledge only where a listed term is not explained in the sources,
+  keep it short, and list it in `result.json` → `supplemented`.
+
+Write `work/objectives.md` (objective → where in the sources → planned guide section and
+exercises) and create one task per step with TaskCreate before writing outputs; set each to
+in_progress when you start it and completed when it is done (TaskUpdate). The app shows the
+tasks as progress, so name them for a student: "Read the sources", "Write the guide", "Write the
+exercises", "Check the files".
+
+## 2. out/guide.md – the study guide
+
+Concise, not over-detailed: what a student needs, as tables and short sentences.
+Length by depth: compact ≈ 4–6 printed pages, normal ≈ 6–10, thorough ≈ 10–14.
+
+- `# Title`, a one-line subtitle, then `## 1 …` sections in the order of the objectives.
+- Per topic: definitions as a table (term | meaning), each formula in a `::: formula` block
+  with one worked example from the class material, contrasts side by side (`::: columns`),
+  typical traps in a `::: tip` block.
+- A classification table when objectives ask to classify by characteristics.
+- A decision scheme plus a table of typical cases when objectives ask "which X applies".
+- Last section: `::: checklist` with one line per learning objective ("Can I …").
+- Syntax: `work/formats.md` → guide.md. No raw HTML.
+
+## 3. out/exercises.json – self-correcting exercises
+
+Every learning objective gets at least one exercise; every listed term appears somewhere.
+Mirror the exercise types of the book/handout, with **new numbers and new cases** (real
+practice, not memorising). Mark close copies in the title: "(like book no. 13)" in the
+output language.
+
+Amount: fewer ≈ 15–20 exercises, normal ≈ 25–35, more ≈ 40–55, in 5–9 sections.
+
+- Calculations: split into intermediate fields (coverage % → payout → own share) so partial
+  understanding scores. Include one multi-step or edge case per calculation topic (annual
+  maximum reached, payout capped, reverse calculation). Every derived number gets a `calc`
+  expression the app recomputes.
+- Classification / "who pays" tables: 8–13 rows, easy and trap cases mixed. Where two
+  answers are defensible, accept both and explain why.
+- Multiple choice: plausible distractors from typical mistakes; vary the correct position.
+- 2–4 `open` exercises for "explain" / "draw up a proposal" objectives, with a model
+  answer and a short rubric.
+- Every exercise has an `explain` (why the answer is right) unless each item carries its own.
+- Do not write UI words (Check, Show solution, points): the app adds them in the pack's
+  language.
+
+## 4. The other outputs
+
+- `out/coverage.json`: each objective → guide section anchors + exercise ids.
+- `out/glossary.json`: the key terms with a one-sentence definition (exported to the
+  Flashcards app).
+- `out/result.json`: language used, 2–3 sentence summary, supplemented items, questions to
+  ask the teacher (e.g. classifications where both answers are defensible), warnings.
+
+## 5. Check before you finish
+
+You cannot run code, so check by reading:
+- Re-read `out/exercises.json` once fully: valid JSON (no trailing commas, no comments),
+  every `answer` is one of its `options`, every cloze answer is in `bank`, every table
+  answer is in its column's options, every `calc` gives the `answer` (do the arithmetic
+  step by step).
+- Every objective in `coverage.json` has ≥1 guide section and ≥1 exercise.
+- Language check (section 0, step 6).
+- Then stop. Your final message: one short paragraph in the output language saying what
+  you made. The app reads the files, not your message.
+
+If the app sends you a list of errors afterwards, fix exactly those in place with Edit,
+re-check the same rules, and stop.

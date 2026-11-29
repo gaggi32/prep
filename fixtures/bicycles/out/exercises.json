@@ -1,0 +1,750 @@
+{
+  "format": "prep-exercises",
+  "version": 1,
+  "language": "de-CH",
+  "title": "Übungen Velo",
+  "sections": [
+    {
+      "id": "A",
+      "title": "Aufbau",
+      "exercises": [
+        {
+          "id": "A1",
+          "kind": "mc",
+          "title": "Die Teile eines Velos",
+          "objectives": [
+            "LZ2"
+          ],
+          "questions": [
+            {
+              "q": "Welches Teil verbindet Lenker, Sattel und Räder?",
+              "options": [
+                "Die Kurbel",
+                "Der Rahmen",
+                "Die Nabe"
+              ],
+              "answer": 1,
+              "explain": "Der Rahmen hält alles zusammen."
+            },
+            {
+              "q": "Was bringt die Kraft vom Kettenblatt zum Ritzel?",
+              "options": [
+                "Die Kette",
+                "Der Bremszug",
+                "Die Speichen"
+              ],
+              "answer": 0,
+              "explain": "Die Kette läuft über beide Zahnräder."
+            },
+            {
+              "q": "Was machen die Speichen?",
+              "options": [
+                "Sie bremsen das Rad.",
+                "Sie schalten die Gänge.",
+                "Sie verbinden Nabe und Felge."
+              ],
+              "answer": 2,
+              "explain": "So bleibt das Rad leicht und rund."
+            },
+            {
+              "q": "Wo sitzt das Ritzel?",
+              "options": [
+                "Am Hinterrad",
+                "Am Lenker",
+                "An der Kurbel"
+              ],
+              "answer": 0,
+              "explain": "Das Ritzel ist das hintere Zahnrad."
+            },
+            {
+              "q": "Wo sitzt das Kettenblatt?",
+              "options": [
+                "Am Sattel",
+                "An der Kurbel",
+                "Am Vorderrad"
+              ],
+              "answer": 1,
+              "explain": "Es dreht sich mit der Kurbel."
+            }
+          ]
+        },
+        {
+          "id": "A2",
+          "kind": "table",
+          "title": "Zu welcher Baugruppe gehört es?",
+          "objectives": [],
+          "rowHead": "Teil",
+          "columns": [
+            {
+              "head": "Baugruppe",
+              "options": [
+                "Antrieb",
+                "Bremsanlage",
+                "Laufrad"
+              ]
+            }
+          ],
+          "rows": [
+            {
+              "label": "Kette",
+              "answers": [
+                "Antrieb"
+              ]
+            },
+            {
+              "label": "Bremsbelag",
+              "answers": [
+                "Bremsanlage"
+              ]
+            },
+            {
+              "label": "Speiche",
+              "answers": [
+                "Laufrad"
+              ]
+            },
+            {
+              "label": "Pedal",
+              "answers": [
+                "Antrieb"
+              ]
+            },
+            {
+              "label": "Bremshebel",
+              "answers": [
+                "Bremsanlage"
+              ]
+            },
+            {
+              "label": "Reifen",
+              "answers": [
+                "Laufrad"
+              ]
+            }
+          ],
+          "explain": "Der Antrieb bewegt das Velo, die Bremsanlage hält es an, und auf den Laufrädern rollt es."
+        },
+        {
+          "id": "A3",
+          "kind": "tf",
+          "title": "Richtig oder falsch?",
+          "objectives": [
+            "LZ2"
+          ],
+          "items": [
+            {
+              "statement": "Die Kurbel wird mit den Pedalen gedreht.",
+              "answer": true
+            },
+            {
+              "statement": "Das Ritzel sitzt am Lenker.",
+              "answer": false,
+              "fix": "Falsch – es sitzt am Hinterrad."
+            },
+            {
+              "statement": "Die Nabe ist die Mitte des Rades.",
+              "answer": true
+            },
+            {
+              "statement": "Die Kette gehört zur Bremsanlage.",
+              "answer": false,
+              "fix": "Falsch – sie gehört zum Antrieb."
+            },
+            {
+              "statement": "Speichen verbinden die Nabe mit der Felge.",
+              "answer": true
+            },
+            {
+              "statement": "Das Kettenblatt ist das hintere Zahnrad.",
+              "answer": false,
+              "fix": "Falsch – es ist das vordere Zahnrad."
+            },
+            {
+              "statement": "Der Bremsbelag gehört zur Bremsanlage.",
+              "answer": true
+            },
+            {
+              "statement": "Die Kraft geht zuerst zum Ritzel und dann zur Kurbel.",
+              "answer": false,
+              "fix": "Falsch – sie geht von der Kurbel zum Ritzel."
+            }
+          ]
+        },
+        {
+          "id": "A4",
+          "kind": "cloze",
+          "title": "Der Weg der Kraft",
+          "objectives": [
+            "LZ2"
+          ],
+          "bank": [
+            "Pedale",
+            "Kettenblatt",
+            "Kette",
+            "Ritzel",
+            "Lenker",
+            "Sattel"
+          ],
+          "text": "Die Füsse drücken auf die [[Pedale]]. Mit der Kurbel dreht sich das [[Kettenblatt]]. Es zieht an der [[Kette]]. Diese dreht das [[Ritzel]] am Hinterrad.",
+          "explain": "Die Kraft geht immer von vorne nach hinten."
+        },
+        {
+          "id": "A5",
+          "kind": "open",
+          "title": "Ohne Kette",
+          "objectives": [
+            "LZ2"
+          ],
+          "question": "Bei einem Velo fehlt die Kette. Erkläre, was beim Treten passiert und warum.",
+          "model": "Die Kurbel und das Kettenblatt drehen sich, aber das Velo wird nicht angetrieben. Ohne Kette kommt die Kraft **nicht zum Ritzel** und damit nicht zum Hinterrad.",
+          "rubric": [
+            "Die Kurbel dreht sich ohne Wirkung",
+            "Die Aufgabe der Kette ist erklärt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "title": "Velotypen",
+      "exercises": [
+        {
+          "id": "B1",
+          "kind": "table",
+          "title": "Für welchen Untergrund?",
+          "objectives": [
+            "LZ3"
+          ],
+          "rowHead": "Reifen oder Velo",
+          "columns": [
+            {
+              "head": "Passt am besten zu",
+              "options": [
+                "glatter Strasse",
+                "Waldweg"
+              ]
+            }
+          ],
+          "rows": [
+            {
+              "label": "Schmale Reifen",
+              "answers": [
+                "glatter Strasse"
+              ]
+            },
+            {
+              "label": "Breite Reifen",
+              "answers": [
+                "Waldweg"
+              ]
+            },
+            {
+              "label": "Rennvelo",
+              "answers": [
+                "glatter Strasse"
+              ]
+            },
+            {
+              "label": "Mountainbike",
+              "answers": [
+                "Waldweg"
+              ]
+            }
+          ],
+          "explain": "Breite Reifen haben auf weichem Boden mehr Halt. Schmale rollen auf glatter Strasse leichter."
+        },
+        {
+          "id": "B2",
+          "kind": "table",
+          "title": "Welches Velo mit welchen Merkmalen?",
+          "objectives": [
+            "LZ3"
+          ],
+          "lead": "Es gelten die Merkmale aus der Tabelle in der Lerndoku.",
+          "rowHead": "Situation",
+          "columns": [
+            {
+              "head": "Typ",
+              "options": [
+                "Rennvelo",
+                "Mountainbike",
+                "Citybike",
+                "Cargobike",
+                "Faltvelo"
+              ]
+            },
+            {
+              "head": "Reifen",
+              "options": [
+                "schmal",
+                "mittel",
+                "breit"
+              ]
+            },
+            {
+              "head": "Lenker",
+              "options": [
+                "gebogen",
+                "gerade"
+              ]
+            },
+            {
+              "head": "Transport",
+              "options": [
+                "nichts",
+                "Gepäckträger",
+                "Ladefläche"
+              ]
+            }
+          ],
+          "rows": [
+            {
+              "label": "Schnelles Training auf der Strasse",
+              "answers": [
+                "Rennvelo",
+                "schmal",
+                "gebogen",
+                "nichts"
+              ]
+            },
+            {
+              "label": "Steinige Wege in den Bergen",
+              "answers": [
+                "Mountainbike",
+                "breit",
+                "gerade",
+                "nichts"
+              ]
+            },
+            {
+              "label": "Zur Arbeit in der Stadt, mit einer Tasche",
+              "answers": [
+                "Citybike",
+                "mittel",
+                "gerade",
+                "Gepäckträger"
+              ]
+            },
+            {
+              "label": "Zwei grosse Kisten zum Markt bringen",
+              "answers": [
+                "Cargobike",
+                "mittel",
+                "gerade",
+                "Ladefläche"
+              ]
+            },
+            {
+              "label": "Zusammengelegt in den Zug mitnehmen",
+              "answers": [
+                "Faltvelo",
+                "schmal",
+                "gerade",
+                "Gepäckträger"
+              ]
+            },
+            {
+              "label": "Ein Strassenrennen",
+              "answers": [
+                "Rennvelo",
+                "schmal",
+                "gebogen",
+                "nichts"
+              ]
+            },
+            {
+              "label": "Eine Abfahrt auf Wurzeln im Wald",
+              "answers": [
+                "Mountainbike",
+                "breit",
+                "gerade",
+                "nichts"
+              ]
+            },
+            {
+              "label": "Gemütlich einkaufen, ein Korb reicht",
+              "answers": [
+                "Citybike",
+                "mittel",
+                "gerade",
+                "Gepäckträger"
+              ]
+            },
+            {
+              "label": "Ein Sofa-Tischchen umziehen",
+              "answers": [
+                "Cargobike",
+                "mittel",
+                "gerade",
+                "Ladefläche"
+              ]
+            },
+            {
+              "label": "Klein verstaut in einem winzigen Lift",
+              "answers": [
+                "Faltvelo",
+                "schmal",
+                "gerade",
+                "Gepäckträger"
+              ]
+            },
+            {
+              "label": "Lange, schnelle Fahrt auf glattem Asphalt ohne Gepäck",
+              "answers": [
+                "Rennvelo",
+                "schmal",
+                "gebogen",
+                "nichts"
+              ]
+            }
+          ],
+          "explain": "Zuerst den Typ bestimmen. Die anderen drei Merkmale stehen dann in seiner Zeile."
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "title": "Pflege und Sicherheit",
+      "exercises": [
+        {
+          "id": "C1",
+          "kind": "form",
+          "title": "Das richtige Wort",
+          "objectives": [
+            "LZ4"
+          ],
+          "fields": [
+            {
+              "type": "text",
+              "label": "Damit bringst du Luft in den Reifen",
+              "accept": [
+                "Luftpumpe",
+                "Pumpe",
+                "Velopumpe"
+              ],
+              "show": "Luftpumpe"
+            },
+            {
+              "type": "text",
+              "label": "Dieses Antriebsteil wird nach dem Reinigen geölt",
+              "accept": [
+                "Kette",
+                "Velokette"
+              ],
+              "show": "Kette"
+            },
+            {
+              "type": "text",
+              "label": "Diese Bremse greift an einer Scheibe bei der Nabe",
+              "accept": [
+                "Scheibenbremse"
+              ],
+              "show": "Scheibenbremse"
+            },
+            {
+              "type": "text",
+              "label": "Diese Bremse greift an der Felge",
+              "accept": [
+                "Felgenbremse"
+              ],
+              "show": "Felgenbremse"
+            },
+            {
+              "type": "text",
+              "label": "Dieser Wert steht auf der Seite des Reifens",
+              "accept": [
+                "Reifendruck",
+                "Druck",
+                "Luftdruck"
+              ],
+              "show": "Reifendruck"
+            },
+            {
+              "type": "text",
+              "label": "Das brauchst du vorne und hinten, wenn es dunkel ist",
+              "accept": [
+                "Licht",
+                "Lichter",
+                "Beleuchtung"
+              ],
+              "show": "Licht"
+            }
+          ],
+          "explain": "Alle Wörter stehen im Kapitel über Pflege und Sicherheit."
+        },
+        {
+          "id": "C2",
+          "kind": "mc",
+          "title": "Vor der Fahrt",
+          "objectives": [
+            "LZ4"
+          ],
+          "questions": [
+            {
+              "q": "Wohin darf nie Öl kommen?",
+              "options": [
+                "Auf die Kette",
+                "Auf die Bremsflächen"
+              ],
+              "answer": 1,
+              "explain": "Mit Öl auf den Bremsflächen bremst das Velo schlecht."
+            },
+            {
+              "q": "Was kommt bei der Kettenpflege zuerst?",
+              "options": [
+                "Reinigen",
+                "Ölen",
+                "Losfahren"
+              ],
+              "answer": 0,
+              "explain": "Sonst bleibt der Schmutz unter dem Öl."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D",
+      "title": "Schaltung und Tempo",
+      "exercises": [
+        {
+          "id": "D1",
+          "kind": "form",
+          "title": "Vom Gang zum Tempo",
+          "objectives": [
+            "LZ5"
+          ],
+          "lead": "Kettenblatt **48 Zähne**, Ritzel **16 Zähne**, Radumfang **2 m**, Trittfrequenz **80** Umdrehungen pro Minute.",
+          "hint": "Übersetzung = Kettenblatt / Ritzel",
+          "fields": [
+            {
+              "type": "number",
+              "label": "Übersetzung",
+              "answer": 3,
+              "tolerance": 0.1,
+              "calc": "48/16"
+            },
+            {
+              "type": "number",
+              "label": "Entfaltung",
+              "answer": 6,
+              "unit": "m",
+              "tolerance": 0.1,
+              "calc": "48/16*2"
+            },
+            {
+              "type": "number",
+              "label": "Weg pro Minute",
+              "answer": 480,
+              "unit": "m",
+              "calc": "48/16*2*80"
+            },
+            {
+              "type": "number",
+              "label": "Tempo",
+              "answer": 28.8,
+              "unit": "km/h",
+              "tolerance": 0.1,
+              "calc": "48/16*2*80*60/1000"
+            }
+          ],
+          "explain": "48 / 16 = 3. Dann 3 × 2 = 6 m und 6 × 80 = 480 m pro Minute. Das sind 480 × 60 / 1000 = 28,8 km/h."
+        },
+        {
+          "id": "D2",
+          "kind": "form",
+          "title": "Ein leichter Gang",
+          "objectives": [
+            "LZ5"
+          ],
+          "lead": "Kettenblatt **25 Zähne**, Ritzel **40 Zähne**, Radumfang **2 m**.",
+          "fields": [
+            {
+              "type": "choice",
+              "label": "Was ergibt einen leichten Gang?",
+              "options": [
+                "Grosses Kettenblatt, kleines Ritzel",
+                "Kleines Kettenblatt, grosses Ritzel"
+              ],
+              "answer": "Kleines Kettenblatt, grosses Ritzel"
+            },
+            {
+              "type": "number",
+              "label": "Übersetzung in Prozent",
+              "answer": 62.5,
+              "unit": "%",
+              "tolerance": 0.1,
+              "calc": "25*100/40"
+            },
+            {
+              "type": "number",
+              "label": "Entfaltung",
+              "answer": 1.25,
+              "unit": "m",
+              "tolerance": 0.01,
+              "calc": "25/40*2"
+            },
+            {
+              "type": "keywords",
+              "label": "Zwei Situationen für diesen Gang",
+              "keywords": [
+                "bergauf",
+                "berg",
+                "steigung",
+                "gegenwind",
+                "anfahren",
+                "gepäck"
+              ],
+              "min": 2,
+              "show": "Steigung, Gegenwind"
+            }
+          ],
+          "explain": "25 / 40 = 0,625, also 62,5 %. Eine Kurbelumdrehung bringt 0,625 × 2 = 1,25 m."
+        },
+        {
+          "id": "D3",
+          "kind": "form",
+          "title": "Wie lange dauert die Fahrt?",
+          "objectives": [
+            "LZ5"
+          ],
+          "lead": "Eine Strecke von **45 km** mit **18 km/h**, dazu **30 Minuten** Pause.",
+          "fields": [
+            {
+              "type": "number",
+              "label": "Fahrzeit",
+              "answer": 2.5,
+              "unit": "h",
+              "tolerance": 0.05,
+              "calc": "45/18"
+            },
+            {
+              "type": "number",
+              "label": "Fahrzeit",
+              "answer": 150,
+              "unit": "min",
+              "calc": "45/18*60"
+            },
+            {
+              "type": "number",
+              "label": "Zeit mit Pause",
+              "answer": 180,
+              "unit": "min",
+              "calc": "45/18*60+30"
+            }
+          ],
+          "explain": "45 / 18 = 2,5 Stunden. Das sind 150 Minuten und mit der Pause 180 Minuten."
+        }
+      ]
+    },
+    {
+      "id": "E",
+      "title": "Das passende Velo",
+      "exercises": [
+        {
+          "id": "E1",
+          "kind": "form",
+          "title": "Kosten pro Jahr",
+          "objectives": [
+            "LZ6"
+          ],
+          "lead": "Ein Velo kostet **CHF 1'200**. Es gibt **10 %** Rabatt. Das Zubehör kostet **CHF 150**. Das Velo wird **5 Jahre** lang benutzt.",
+          "fields": [
+            {
+              "type": "number",
+              "label": "Rabatt",
+              "answer": 120,
+              "unit": "CHF",
+              "calc": "1200*10/100"
+            },
+            {
+              "type": "number",
+              "label": "Kaufpreis",
+              "answer": 1080,
+              "unit": "CHF",
+              "calc": "1200-1200*10/100"
+            },
+            {
+              "type": "number",
+              "label": "Mit Zubehör",
+              "answer": 1230,
+              "unit": "CHF",
+              "calc": "1200-1200*10/100+150"
+            },
+            {
+              "type": "number",
+              "label": "Kosten pro Jahr",
+              "answer": 246,
+              "unit": "CHF",
+              "calc": "(1200-1200*10/100+150)/5"
+            }
+          ],
+          "explain": "1'200 − 120 = 1'080. Mit dem Zubehör sind es 1'230, geteilt durch 5 also CHF 246."
+        },
+        {
+          "id": "E2",
+          "kind": "table",
+          "title": "Wer braucht welches Velo?",
+          "objectives": [
+            "LZ1"
+          ],
+          "rowHead": "Person",
+          "columns": [
+            {
+              "head": "Vorschlag",
+              "options": [
+                "Rennvelo",
+                "Mountainbike",
+                "Citybike",
+                "Cargobike",
+                "Faltvelo"
+              ]
+            }
+          ],
+          "rows": [
+            {
+              "label": "Ada fährt Rennen auf der Strasse.",
+              "answers": [
+                "Rennvelo"
+              ]
+            },
+            {
+              "label": "Ben fährt am liebsten über Wurzeln.",
+              "answers": [
+                "Mountainbike"
+              ]
+            },
+            {
+              "label": "Cleo liefert grosse Kisten aus.",
+              "answers": [
+                "Cargobike"
+              ]
+            },
+            {
+              "label": "Dario nimmt das Velo jeden Tag zusammengelegt in den Zug.",
+              "answers": [
+                "Faltvelo"
+              ]
+            }
+          ],
+          "explain": "Entscheidend ist, wo die Person fährt, was sie mitnimmt und wo sie das Velo abstellt."
+        },
+        {
+          "id": "E3",
+          "kind": "open",
+          "title": "Ein Vorschlag für Mia",
+          "objectives": [
+            "LZ1"
+          ],
+          "question": "Mia fährt jeden Tag 4 km durch die Stadt und nimmt eine Tasche mit. Daheim hat sie einen Veloraum. Schlage ihr ein Velo vor und begründe es.",
+          "model": "Ein **Citybike**: Es passt in die Stadt, und die Tasche kommt auf den Gepäckträger. Zusammenlegen muss sie es nicht, weil sie einen Veloraum hat. Vor dem Kauf sollte sie eine Probefahrt machen.",
+          "rubric": [
+            "Ein passendes Velo genannt",
+            "Mit dem Weg und der Tasche begründet",
+            "Den Veloraum beachtet"
+          ]
+        }
+      ]
+    }
+  ]
+}

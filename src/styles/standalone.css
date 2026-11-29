@@ -1,0 +1,35 @@
+/* The page around the exercises in the exported HTML. Their own look is
+   exercises.css, the same as in the app. */
+
+body {
+  background: var(--rt-paper);
+  color: var(--rt-ink);
+}
+.page {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 18px 18px 80px;
+}
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-bottom: 6px;
+}
+.page-head h1 {
+  margin: 0;
+  color: var(--pp-accent);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+@media (max-width: 640px) {
+  .page {
+    padding: 12px 12px 60px;
+  }
+  .page-head h1 {
+    font-size: 19px;
+  }
+}

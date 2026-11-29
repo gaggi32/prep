@@ -1,0 +1,76 @@
+/* The guide on paper (print.html), after guide.css: see docs/DESIGN.md, "The
+   guide". print.ts adds the footer to the page's margin. */
+
+@page {
+  size: A4;
+  margin: 15mm;
+}
+html,
+body {
+  background: #fff;
+}
+.guide {
+  font-size: 10pt;
+  line-height: 1.42;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.guide h1 {
+  font-size: 19pt;
+}
+.guide h1 + p {
+  margin-bottom: 10pt;
+}
+.guide h2 {
+  margin: 14pt 0 7pt;
+  padding: 4pt 8pt;
+  font-size: 12.5pt;
+}
+.guide h3 {
+  margin: 10pt 0 5pt;
+  font-size: 10.5pt;
+}
+.guide h4,
+.guide h5,
+.guide h6 {
+  break-after: avoid;
+}
+.guide p,
+.guide ul,
+.guide ol {
+  margin-bottom: 5pt;
+}
+.guide p,
+.guide li {
+  orphans: 2;
+  widows: 2;
+}
+.guide th,
+.guide td {
+  padding: 3pt 6pt;
+}
+.guide .g-table {
+  overflow: visible;
+}
+/* A table longer than a page has to break; its rows stay whole. */
+.guide tr {
+  break-inside: avoid;
+}
+.guide .g-formula,
+.guide .g-tip,
+.guide .g-box,
+.guide .g-columns {
+  margin-top: 5pt;
+  margin-bottom: 8pt;
+  break-inside: avoid;
+}
+.guide :is(.g-formula, .g-tip, .g-box) {
+  padding: 6pt 10pt;
+}
+.guide .g-checklist li {
+  padding-top: 4pt;
+  padding-bottom: 4pt;
+}
+.guide .g-checklist li::before {
+  top: calc(4pt + 0.71em - 6.5px);
+}

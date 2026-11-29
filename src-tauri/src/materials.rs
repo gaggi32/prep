@@ -1,0 +1,264 @@
+//! The files picked or dropped for a new pack, until it is made.
+//!
+//! Their paths come from the native dialog or from a drop and stay here. The
+//! page gets an id, the name and what it needs to guess a title and a
+//! language, and names files by that id only.
+
+use std::fs;
+use std::io::{BufReader, Read};
+use std::path::{Path, PathBuf};
+
+use serde::Serialize;
+
+use crate::extract::extract;
+use crate::packs::{extension, Import, NewSource, MAX_READ, MAX_SOURCES};
+
+/// What a pack can be made from. Claude reads all of them itself except Word
+/// and PowerPoint, which go in as text (extract.rs).
+pub const TYPES: &[&str] = &["pdf", "png", "jpg", "jpeg", "txt", "md", "docx", "pptx"];
+
+/// How much of a file's text the page gets to guess its language from.
+const SAMPLE_CHARS: usize = 4000;
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Material {
+    pub id: u64,
+    pub name: String,
+    /// The extension in lower case, one of [`TYPES`].
+    pub kind: String,
+    pub size: u64,
+    /// A presentation's slides. The page counts a PDF's pages itself.
+    pub pages: Option<usize>,
+    /// The start of its text; empty for PDFs and pictures.
+    pub sample: String,
+    #[serde(skip)]
+    path: PathBuf,
+}
+
+#[derive(Default)]
+pub struct Materials {
+    files: Vec<Material>,
+    /// What was dropped last, until the page takes it: only its screens for
+    /// that do.
+    dropped: Vec<PathBuf>,
+    last_id: u64,
+}
+
+impl Materials {
+    pub fn list(&self) -> Vec<Material> {
+        self.files.clone()
+    }
+
+    pub fn drop_files(&mut self, paths: Vec<PathBuf>) {
+        self.dropped = paths;
+    }
+
+    pub fn take_dropped(&mut self) -> Vec<PathBuf> {
+        std::mem::take(&mut self.dropped)
+    }
+
+    /// Add files [`look`] accepted. Returns why some were not.
+    pub fn add(&mut self, files: Vec<Material>) -> Vec<String> {
+        let mut problems = Vec::new();
+        for mut file in files {
+            if self.files.iter().any(|f| f.path == file.path) {
+                continue;
+            }
+            if self.files.len() >= MAX_SOURCES {
+                problems.push(format!("{} was not added: a pack takes {MAX_SOURCES} files at most.", file.name));
+                continue;
+            }
+            // Never used twice, so an old id can't name another file.
+            self.last_id += 1;
+            file.id = self.last_id;
+            self.files.push(file);
+        }
+        problems
+    }
+
+    pub fn remove(&mut self, id: u64) {
+        self.files.retain(|f| f.id != id);
+    }
+
+    /// The pack from these files is made: they are done with. Files added
+    /// meanwhile stay.
+    pub fn remove_all(&mut self, used: &[NewSource]) {
+        self.files.retain(|f| !used.iter().any(|s| s.id == f.id));
+    }
+
+    /// The files a new pack names, in its order, each once.
+    pub fn imports(&self, sources: &[NewSource]) -> Result<Vec<Import>, String> {
+        let mut seen = std::collections::HashSet::new();
+        sources
+            .iter()
+            .map(|s| {
+                let file = self.files.iter().find(|f| f.id == s.id).filter(|_| seen.insert(s.id));
+                let file = file.ok_or("One of the files is not in the list any more.")?;
+                Ok(Import { from: file.path.clone(), role: s.role.clone() })
+            })
+            .collect()
+    }
+
+    /// Where the PDF with this id is.
+    pub fn pdf(&self, id: u64) -> Result<PathBuf, String> {
+        let file = self.files.iter().find(|f| f.id == id && f.kind == "pdf");
+        file.map(|f| f.path.clone()).ok_or_else(|| "There is no such PDF.".into())
+    }
+}
+
+/// Look at files before they are added: the ones a pack can be made from, and
+/// what is wrong with the others. Reads them, so not on the main thread.
+pub fn look(paths: Vec<PathBuf>) -> (Vec<Material>, Vec<String>) {
+    let mut files = Vec::new();
+    let mut problems = Vec::new();
+    for path in paths {
+        let name = path.file_name().unwrap_or(path.as_os_str()).to_string_lossy().into_owned();
+        match look_at(&path, &name) {
+            Ok(file) => files.push(file),
+            Err(e) => problems.push(format!("{name} {e}")),
+        }
+    }
+    (files, problems)
+}
+
+fn look_at(path: &Path, name: &str) -> Result<Material, String> {
+    let meta = fs::metadata(path).map_err(|_| "can't be opened.")?;
+    if meta.is_dir() {
+        return Err("is a folder. Add the files in it instead.".into());
+    }
+    let kind = extension(path);
+    if !TYPES.contains(&kind.as_str()) {
+        return Err("is not a kind of file Prep can read. Save it as a PDF instead.".into());
+    }
+    if meta.len() == 0 {
+        return Err("is empty.".into());
+    }
+    if meta.len() > MAX_READ {
+        return Err(format!("is too large ({} MB at most).", MAX_READ / 1024 / 1024));
+    }
+    let file = fs::File::open(path).map_err(|_| "can't be opened.")?;
+    let (text, pages) = match kind.as_str() {
+        "docx" | "pptx" => {
+            let found = extract(&kind, BufReader::new(file))?;
+            (found.text, found.slides)
+        }
+        "txt" | "md" => {
+            let mut start = Vec::new();
+            let limit = SAMPLE_CHARS as u64 * 4;
+            file.take(limit).read_to_end(&mut start).map_err(|_| "can't be read.")?;
+            (String::from_utf8_lossy(&start).into_owned(), None)
+        }
+        _ => (String::new(), None),
+    };
+    Ok(Material {
+        id: 0,
+        name: name.into(),
+        kind,
+        size: meta.len(),
+        pages,
+        sample: text.chars().take(SAMPLE_CHARS).collect(),
+        path: path.into(),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::extract::tests::docx_with;
+
+    struct Folder(PathBuf);
+
+    impl Folder {
+        fn new() -> Self {
+            let dir = std::env::temp_dir().join(format!("prep-materials-{}", uuid::Uuid::new_v4()));
+            fs::create_dir_all(&dir).unwrap();
+            Self(dir)
+        }
+        fn file(&self, name: &str, bytes: &[u8]) -> PathBuf {
+            let path = self.0.join(name);
+            fs::write(&path, bytes).unwrap();
+            path
+        }
+    }
+
+    impl Drop for Folder {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn source(id: u64) -> NewSource {
+        NewSource { id, role: "notes".into() }
+    }
+
+    #[test]
+    fn good_files_are_taken_and_the_rest_say_why_not() {
+        let dir = Folder::new();
+        let (files, problems) = look(vec![
+            dir.file("Ziele.PDF", b"%PDF"),
+            dir.file("Notizen.docx", &docx_with("<w:p><w:t>Die Prämie</w:t></w:p>")),
+            dir.file("text.md", "ü".repeat(9000).as_bytes()),
+            dir.file("old.doc", b"x"),
+            dir.file("leer.txt", b""),
+            dir.file("kaputt.docx", b"x"),
+            dir.file("noext", b"x"),
+            dir.0.join("gone.pdf"),
+            dir.0.clone(),
+        ]);
+        let got: Vec<(&str, &str, usize)> =
+            files.iter().map(|f| (f.name.as_str(), f.kind.as_str(), f.sample.chars().count())).collect();
+        assert_eq!(got, [("Ziele.PDF", "pdf", 0), ("Notizen.docx", "docx", 10), ("text.md", "md", SAMPLE_CHARS)]);
+        assert_eq!(problems.len(), 6, "{problems:?}");
+        assert!(problems[0].starts_with("old.doc is not a kind"));
+        assert_eq!(problems[1], "leer.txt is empty.");
+        assert!(problems[5].ends_with("is a folder. Add the files in it instead."));
+    }
+
+    #[test]
+    fn the_page_never_gets_a_path() {
+        let dir = Folder::new();
+        let (files, _) = look(vec![dir.file("a.pdf", b"x")]);
+        let json = serde_json::to_string(&files).unwrap();
+        assert!(json.contains("a.pdf") && !json.contains("prep-materials") && !json.contains("path"), "{json}");
+    }
+
+    #[test]
+    fn files_are_named_by_ids_that_are_never_used_again() {
+        let dir = Folder::new();
+        let (a, b) = (dir.file("a.pdf", b"x"), dir.file("b.txt", b"x"));
+        let mut m = Materials::default();
+        assert!(m.add(look(vec![a.clone(), b.clone()]).0).is_empty());
+        m.add(look(vec![a.clone()]).0);
+        assert_eq!(m.list().iter().map(|f| f.id).collect::<Vec<_>>(), [1, 2]);
+        assert_eq!(m.pdf(1).unwrap(), a);
+        assert!(m.pdf(2).is_err() && m.pdf(9).is_err());
+
+        let imports = m.imports(&[source(2), source(1)]).unwrap();
+        assert_eq!(imports.iter().map(|i| &i.from).collect::<Vec<_>>(), [&b, &a]);
+        assert!(m.imports(&[source(1), source(1)]).is_err());
+        m.remove(1);
+        assert!(m.imports(&[source(1)]).is_err());
+        m.add(look(vec![a]).0);
+        assert_eq!(m.list()[1].id, 3);
+        m.remove_all(&[source(2)]);
+        assert_eq!(m.list().iter().map(|f| f.id).collect::<Vec<_>>(), [3]);
+    }
+
+    #[test]
+    fn a_pack_takes_a_limited_number_of_files() {
+        let dir = Folder::new();
+        let paths = (0..MAX_SOURCES + 2).map(|i| dir.file(&format!("{i}.txt"), b"x")).collect();
+        let mut m = Materials::default();
+        let problems = m.add(look(paths).0);
+        assert_eq!((m.list().len(), problems.len()), (MAX_SOURCES, 2));
+    }
+
+    #[test]
+    fn a_drop_is_taken_once() {
+        let mut m = Materials::default();
+        m.drop_files(vec!["old".into()]);
+        m.drop_files(vec!["new".into()]);
+        assert_eq!(m.take_dropped(), [PathBuf::from("new")]);
+        assert!(m.take_dropped().is_empty());
+    }
+}

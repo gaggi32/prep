@@ -1,0 +1,56 @@
+{
+  "format": "prep-glossary",
+  "version": 1,
+  "terms": [
+    {
+      "term": "Rahmen",
+      "alt": "frame",
+      "definition": "Der Teil des Velos, der Lenker, Sattel und Räder verbindet."
+    },
+    {
+      "term": "Kurbel",
+      "alt": "crank",
+      "definition": "Der Arm, der mit dem Pedal gedreht wird."
+    },
+    {
+      "term": "Kettenblatt",
+      "alt": "chainring",
+      "definition": "Das vordere Zahnrad an der Kurbel."
+    },
+    {
+      "term": "Ritzel",
+      "alt": "sprocket",
+      "definition": "Das hintere Zahnrad am Hinterrad."
+    },
+    {
+      "term": "Nabe",
+      "alt": "hub",
+      "definition": "Die Mitte des Rades, die sich um die Achse dreht."
+    },
+    {
+      "term": "Speichen",
+      "alt": "spokes",
+      "definition": "Dünne Stäbe, die Nabe und Felge verbinden."
+    },
+    {
+      "term": "Übersetzung",
+      "alt": "gear ratio",
+      "definition": "Zähne am Kettenblatt geteilt durch Zähne am Ritzel."
+    },
+    {
+      "term": "Entfaltung",
+      "alt": "development",
+      "definition": "Der Weg, den das Velo mit einer Kurbelumdrehung fährt."
+    },
+    {
+      "term": "Trittfrequenz",
+      "alt": "cadence",
+      "definition": "Wie oft sich die Kurbel in einer Minute dreht."
+    },
+    {
+      "term": "Scheibenbremse",
+      "alt": "disc brake",
+      "definition": "Eine Bremse, die an einer Scheibe bei der Nabe greift."
+    }
+  ]
+}

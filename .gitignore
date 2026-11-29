@@ -1,0 +1,21 @@
+node_modules/
+dist/
+src/engine/dist/
+src-tauri/target/
+src-tauri/gen/schemas/
+*.log
+.env
+.env.*
+.DS_Store
+
+# local dev-build identity override
+dev.json
+
+# course materials are not ours to publish (textbook pages): keep them local
+fixtures/**/sources/*
+# invented ones are fine
+!fixtures/bicycles/sources/*
+
+# private, only on Michel's computer: never publish
+/fixtures/insurance-bm24a/
+/docs/reference/

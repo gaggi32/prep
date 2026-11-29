@@ -1,0 +1,13 @@
+{
+  "format": "prep-result",
+  "version": 1,
+  "language": "de-CH",
+  "summary": "Lerndoku mit 6 Kapiteln und 15 Übungen zu allen 6 Lernzielen. Es ist ein erfundenes Beispiel.",
+  "supplemented": [
+    "Felgenbremse und Scheibenbremse: nicht in den Unterlagen, mit allgemeinem Wissen ergänzt."
+  ],
+  "teacherQuestions": [
+    "Zählen an der Prüfung auch Mischformen von Velotypen?"
+  ],
+  "warnings": []
+}

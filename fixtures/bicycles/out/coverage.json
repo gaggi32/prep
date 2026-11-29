@@ -1,0 +1,173 @@
+{
+  "format": "prep-coverage",
+  "version": 1,
+  "objectives": [
+    {
+      "id": "LZ1",
+      "text": "für eine Person ein passendes Velo vorschlagen und begründen",
+      "guide": [
+        "#5-das-passende-velo"
+      ],
+      "exercises": [
+        "E2",
+        "E3"
+      ]
+    },
+    {
+      "id": "LZ2",
+      "text": "die wichtigsten Teile eines Velos nennen und ihre Aufgabe erklären",
+      "guide": [
+        "#1-aufbau-des-velos"
+      ],
+      "exercises": [
+        "A1",
+        "A3",
+        "A4",
+        "A5"
+      ]
+    },
+    {
+      "id": "LZ3",
+      "text": "Velotypen an ihren Merkmalen unterscheiden",
+      "guide": [
+        "#2-velotypen"
+      ],
+      "exercises": [
+        "B1",
+        "B2"
+      ]
+    },
+    {
+      "id": "LZ4",
+      "text": "ein Velo pflegen und vor der Fahrt prüfen",
+      "guide": [
+        "#3-pflege-und-sicherheit"
+      ],
+      "exercises": [
+        "C1",
+        "C2"
+      ]
+    },
+    {
+      "id": "LZ5",
+      "text": "Übersetzung, Entfaltung und Tempo berechnen",
+      "guide": [
+        "#4-schaltung-und-tempo"
+      ],
+      "exercises": [
+        "D1",
+        "D2",
+        "D3"
+      ]
+    },
+    {
+      "id": "LZ6",
+      "text": "die Kosten eines Velos pro Jahr berechnen",
+      "guide": [
+        "#5-das-passende-velo"
+      ],
+      "exercises": [
+        "E1"
+      ]
+    }
+  ],
+  "terms": [
+    {
+      "term": "Rahmen",
+      "guide": "#1-aufbau-des-velos",
+      "exercises": [
+        "A1"
+      ]
+    },
+    {
+      "term": "Kettenblatt",
+      "guide": "#1-aufbau-des-velos",
+      "exercises": [
+        "A1",
+        "A3",
+        "A4",
+        "D1"
+      ]
+    },
+    {
+      "term": "Ritzel",
+      "guide": "#1-aufbau-des-velos",
+      "exercises": [
+        "A1",
+        "A3",
+        "A4",
+        "D1"
+      ]
+    },
+    {
+      "term": "Speichen",
+      "guide": "#1-aufbau-des-velos",
+      "exercises": [
+        "A1",
+        "A3"
+      ]
+    },
+    {
+      "term": "Rennvelo",
+      "guide": "#2-velotypen",
+      "exercises": [
+        "B1",
+        "B2",
+        "E2"
+      ]
+    },
+    {
+      "term": "Cargobike",
+      "guide": "#2-velotypen",
+      "exercises": [
+        "B2",
+        "E2"
+      ]
+    },
+    {
+      "term": "Reifen prüfen",
+      "guide": "#3-pflege-und-sicherheit",
+      "exercises": [
+        "B2",
+        "C1"
+      ]
+    },
+    {
+      "term": "Reifendruck",
+      "guide": "#3-pflege-und-sicherheit",
+      "exercises": [
+        "B2",
+        "C1"
+      ]
+    },
+    {
+      "term": "Scheibenbremse",
+      "guide": "#3-pflege-und-sicherheit",
+      "exercises": [
+        "C1"
+      ]
+    },
+    {
+      "term": "Entfaltung",
+      "guide": "#4-schaltung-und-tempo",
+      "exercises": [
+        "D1",
+        "D2"
+      ]
+    },
+    {
+      "term": "Trittfrequenz",
+      "guide": "#4-schaltung-und-tempo",
+      "exercises": [
+        "D1"
+      ]
+    },
+    {
+      "term": "Probefahrt",
+      "guide": "#5-das-passende-velo",
+      "exercises": [
+        "E3"
+      ]
+    }
+  ]
+}

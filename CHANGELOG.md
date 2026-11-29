@@ -1,0 +1,48 @@
+# Changelog
+
+All notable changes to Prep. Newest first. Each release: Added / Changed / Fixed / Removed, one line per change a user would notice.
+
+## [0.1.0] — 2026-11-29
+
+### Added
+- Exam prep packs from course materials: a study guide and self-correcting exercises, written by Claude Code on your subscription.
+- A language for every pack (Swiss German, German, English, French, Italian, Spanish, or the same as the materials) and an optional second language for technical terms.
+- The app itself: a main window, a tray icon, and an overlay on Ctrl+Alt+P (⌘⌥P on a Mac).
+- Settings for the overlay, Claude, new packs, practice, the look (light, dark, eye comfort, motion), backups and updates.
+- New pack: drop or add PDFs, pictures, text, Word and PowerPoint files, and choose the language, depth and exam date. Claude then makes the pack.
+- While Claude works, the pack shows its checklist, what it is doing, the time and a log. The tray and the overlay's Runs tab show it too, and you can end it from all three: Cancel throws the whole pack away (to the recycle bin), Stop for now keeps it so you can continue later. A pack that has been made is never thrown away by this.
+- Every pack is checked when Claude is done. Claude gets the problems back to fix; if some are left, they are listed and you can have it try once more.
+- Packs are made one after another. When your Claude limit is used up, Prep waits and continues by itself.
+- A run that was stopped or failed can be continued from where it was, and the message says what went wrong (not signed in, no internet and so on).
+- Notifications when a pack is ready, needs a look, failed or waits for your limit. On Windows, clicking one opens the pack.
+- The overlay opens with its own animation: loose sheets come together as a pack.
+- A setup card when Claude Code is missing or not signed in, and its status, a test and its location in Settings.
+- The library shows your packs as stacks of paper and notices folders you rename, copy, remove or put back.
+- The study guide in the app, with its contents beside it. It grows while Claude writes it.
+- Exercises that check themselves: multiple choice, true or false, tables, calculations (with or without the unit) and short answers, gaps, and open questions with a model answer. Your answers and score are kept. Show only what you haven't checked or got wrong, or turn on exam mode, which hides the solutions until you check and shows the time.
+- Coverage shows, for each learning objective and term, where the guide explains it, which exercises practise it and how they went. Anything missing is marked.
+- Files shows everything in a pack, with previews of PDFs (scans too), pictures, text, Markdown and JSON.
+- Check lists the problems and warnings, what Claude added from general knowledge, questions for your teacher, and every run with its log.
+- Export the study guide as a PDF and the exercises as one HTML file that works offline, also on a phone. Both can be made by themselves when a pack is ready (Settings; on a Mac only the HTML file).
+- Export the glossary as cards for Flashcards.
+- Zoom in a pack, from 50 to 300%, and a full-width view for large screens. Ctrl with +, − or 0 and Ctrl with the mouse wheel work too. Prep remembers both.
+- Practise in the overlay, one question at a time: your mistakes, mixed with what you haven't checked, so you get through everything. Enter checks and goes on, and your score in the main window follows. Start it from a pack too, with "practise in overlay".
+- Read the study guide in the overlay, section by section, and search all of it. "Guide" beside a question opens the part that explains it, and you come back to the same question and round.
+- Start a pack from the overlay: drop files in its Drop tab, check the title, language and depth, and Claude makes it. Drop stays open while you drag files in.
+- A ⋯ menu in the overlay: a new round, this exercise or the study guide in the main window, a new pack, and settings.
+- Ask Claude about what you are learning, in a chat beside every pack (Ctrl+L, or "Ask Claude"). It knows which section, exercise, or page of a file you are looking at, how your exercises went and when the exam is, and can read the whole pack but never change it. You can also pin or pick what a question is about.
+- Mark a passage anywhere in a pack or in an answer and choose "Ask Claude". It stays underlined until you have asked. Exercises and objectives have an Ask Claude button too.
+- Highlight passages of the study guide in yellow, green or pink, and ask Claude about them. They are listed beside the guide and stay on the right words when the guide changes.
+- Answers appear while Claude writes them, in the pack's language. Their links open the section, exercise or page they come from. You can stop an answer, get a new one, change an earlier question and copy answers.
+- Ready questions that fit what you are looking at, such as "Give me a hint", "Why was I wrong?" or "Quiz me". In exam mode, Claude is told to give hints instead of solutions.
+- Keep several chats per pack. Answers go on while the chat is closed. Drag its edge to change its width, and choose its model in the chat or in Settings.
+- Menus, dialogs, messages, the chat and solutions now close with an animation too, and tabs and questions move in. Settings has calm and off.
+- Change a finished pack: say what should be different in the guide, the exercises or both, or choose another language and Claude translates all of it. "Make again" starts over from your materials.
+- Undo the last changes to a pack, up to 10. A change that was stopped can be continued or undone.
+- When an exercise changes, its old result no longer counts. The other exercises keep theirs.
+- The library groups your packs by subject, which you can fold up, and sorts them by exam, recent use or name. Each pack shows its score and a dot for every learning objective. New packs drop onto the pile.
+- Save a pack as a .preppack file, to keep or pass on, and open one as a new pack (Settings → data).
+- A tray icon that fits light and dark taskbars.
+- A pack can be deleted to the recycle bin.
+- Settings: open the packs folder or move it somewhere else.
+- A daily backup of your scores and your list of packs.

@@ -1,0 +1,936 @@
+/* Desktop-only pieces: the app bar, settings, dialogs. */
+
+.rt-page.pp-page {
+  padding-bottom: 40px;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+/* Room for the guide beside its contents list; forms stay narrower. */
+.pp-app {
+  max-width: 1040px;
+  padding-top: 12px;
+}
+
+/* ---------- app bar ---------- */
+.rt-page.pp-page a.app-bar__home {
+  text-decoration: none;
+  border: none;
+  box-shadow: none;
+  background: none;
+  color: var(--rt-ink-soft);
+  border-radius: 8px;
+  padding: 4px 6px;
+  margin-left: -6px;
+}
+.rt-page.pp-page a.app-bar__home:hover {
+  background: var(--rt-panel-2);
+}
+.rt-page.pp-page a.app-bar__update {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--pp-accent);
+  text-decoration: none;
+  padding: 4px 10px;
+  border: 1px solid var(--pp-accent);
+  border-radius: 999px;
+}
+
+/* ---------- settings ---------- */
+.set-section {
+  scroll-margin-top: 12px;
+}
+.set-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.set-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--pp-line, rgba(0, 0, 0, 0.08));
+}
+.set-row:last-of-type {
+  border-bottom: none;
+}
+.set-row__text {
+  flex: 1;
+  min-width: 0;
+}
+.set-row__label {
+  font-weight: 500;
+}
+.set-row__control {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.set-num {
+  width: 84px;
+  text-align: right;
+}
+.set-time {
+  width: 120px;
+}
+.set-choice {
+  display: flex;
+  gap: 6px;
+}
+.set-model {
+  display: flex;
+  gap: 6px;
+}
+.set-model .rt-input {
+  width: 260px;
+  font-family: var(--font-mono), monospace;
+  font-size: 13px;
+}
+.set-path {
+  font-size: 12px;
+  word-break: break-all;
+}
+.set-foot {
+  margin-top: 6px;
+}
+.set-note {
+  margin-top: 8px;
+}
+.set-hotkey {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.set-hotkey__btn {
+  min-width: 150px;
+  justify-content: center;
+  font-family: var(--font-mono), monospace;
+}
+.set-hotkey__btn.is-recording {
+  outline: 2px solid var(--pp-accent);
+  outline-offset: 2px;
+}
+
+/* Phones: a control that leaves the words less than ~190px goes onto its own
+   line under them instead of squeezing them (the model field took the row's
+   whole width and left its label one letter per line). */
+@media (max-width: 600px) {
+  .set-row {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .set-row__text {
+    flex: 1 1 190px;
+  }
+  .set-row__control {
+    max-width: 100%;
+  }
+  .set-row__control:has(.set-model) {
+    flex: 1 1 100%;
+  }
+  .set-model {
+    width: 100%;
+  }
+  .set-model .rt-input {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    font-size: 16px;
+  }
+  .set-choice {
+    flex-wrap: wrap;
+  }
+}
+
+/* ---------- dialogs ---------- */
+.dlg-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(10, 8, 6, 0.45);
+}
+.dlg {
+  width: min(440px, 100%);
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--rt-panel);
+  color: var(--rt-ink);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.3);
+  font-family: var(--pp-font, var(--font-sans)), sans-serif;
+}
+.dlg__msg {
+  margin: 0 0 12px;
+  line-height: 1.5;
+}
+.dlg .rt-input {
+  width: 100%;
+  margin-bottom: 12px;
+}
+.dlg__actions {
+  justify-content: flex-end;
+}
+/* With fields in it. */
+.dlg--form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+}
+.dlg--form .rt-input {
+  margin-bottom: 0;
+}
+.dlg__title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+.dlg__info {
+  margin: 0;
+}
+
+/* Settings, as a cog in the top bar. */
+.rt-page.pp-page a.app-bar__settings {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: none;
+  color: var(--rt-ink-soft);
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.rt-page.pp-page a.app-bar__settings:hover {
+  background: var(--rt-panel-2);
+  color: var(--rt-ink);
+}
+/* The cog turns one tooth on hover (App.tsx starts it and lets it finish).
+   Six teeth, so 60deg ends where it began and the mouse leaving changes
+   nothing. The group inside the svg turns, not the svg: a transformed box
+   gets a layer of its own, placed on the pixel grid differently from the
+   page, and the cog visibly hopped when the turn began or ended. */
+.rt-page.pp-page a.app-bar__settings .app-bar__cog,
+.rt-page.pp-page a.app-bar__settings svg {
+  display: block;
+}
+.cog-g {
+  transform-box: view-box;
+  transform-origin: center;
+}
+.app-bar__cog.is-turning .cog-g {
+  animation: app-cog-turn 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes app-cog-turn {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(60deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-bar__cog.is-turning .cog-g { animation: none; }
+}
+
+/* ---------- prep's own ---------- */
+.settings {
+  max-width: 860px;
+  margin: 0 auto;
+}
+.set-select {
+  width: auto;
+  min-width: 210px;
+  max-width: 100%;
+}
+
+/* A title can be long, and the words beside it need their place. */
+.set-share .set-select {
+  width: 230px;
+  min-width: 0;
+}
+
+/* The language a pack is in, like a rubber stamp: DE, or DE·en with a
+   second language for the terms (components/LanguageStamp.tsx). */
+.pp-stamp {
+  display: inline-block;
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
+  padding: 1px 6px;
+  color: var(--rt-ink-soft);
+  font-family: var(--pp-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  rotate: -4deg;
+}
+.pp-stamp__terms {
+  position: relative;
+  top: -0.35em;
+  font-size: 0.78em;
+  font-weight: 500;
+}
+
+/* The library with nothing in it: two empty sheets and what to do. */
+.pp-emptylib {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 56px 20px;
+  text-align: center;
+}
+.pp-emptylib__sheets {
+  position: relative;
+  width: 112px;
+  height: 140px;
+  margin-bottom: 18px;
+}
+.pp-emptylib__sheet {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  border: 1px solid var(--pp-line-strong);
+  border-radius: 6px;
+  background: var(--rt-panel);
+  box-shadow: var(--lift);
+  padding: 10px 9px;
+}
+.pp-emptylib__sheet:first-child {
+  background: var(--rt-panel-2);
+  transform: translate(8px, 7px) rotate(3deg);
+}
+.pp-emptylib__title {
+  font-size: 18px;
+  font-weight: 600;
+}
+.pp-emptylib__text {
+  text-wrap: balance;
+  max-width: 46ch;
+  color: var(--rt-ink-soft);
+}
+
+/* ---------- the library ---------- */
+.pk-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(190px, calc(50% - 10px)), 1fr));
+  gap: 30px 22px;
+  margin-top: 18px;
+}
+.rt-page.pp-page a.pk-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  border: none;
+  background: none;
+  color: var(--rt-ink);
+  text-decoration: none;
+}
+.rt-page.pp-page a.pk-tile:hover {
+  background: none;
+  color: var(--rt-ink);
+}
+/* The ring goes round the paper, not round the whole tile. */
+.rt-page.pp-page a.pk-tile:focus-visible {
+  outline: none;
+}
+.pk-tile:focus-visible .pk-stack__top {
+  outline: 2px solid var(--pp-accent);
+  outline-offset: 2px;
+}
+/* Room on the right and below for the sheets underneath. */
+.pk-stack {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  margin: 0 9px 9px 0;
+}
+.pk-stack__top,
+.pk-stack__under {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--pp-line-strong);
+  border-radius: 6px;
+  background: var(--rt-panel);
+}
+.pk-stack__under {
+  background: var(--rt-panel-2);
+  translate: 7px 7px;
+  rotate: 2deg;
+}
+.pk-stack__under + .pk-stack__under {
+  translate: 3px 4px;
+  rotate: 0.9deg;
+}
+.pk-stack__top {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  overflow: hidden;
+  padding: 42px 15px 14px;
+  box-shadow: var(--lift);
+  transition: translate 0.2s var(--ease-out);
+}
+/* Hovering lifts the top sheet off the stack. */
+.pk-tile:hover .pk-stack__top {
+  translate: -2px -3px;
+}
+.pk-tile.is-empty .pk-stack__top {
+  border-style: dashed;
+  background: none;
+  box-shadow: none;
+}
+.pk-stack__title {
+  flex: none;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 4px;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.pk-tile.is-empty .pk-stack__title {
+  color: var(--rt-ink-faint);
+}
+.pk-stack__line {
+  flex: none;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--rt-ink-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pk-tile__stamp {
+  position: absolute;
+  top: 12px;
+  right: 21px;
+  line-height: 1;
+  transition: translate 0.2s var(--ease-out);
+}
+.pk-tile:hover .pk-tile__stamp {
+  translate: -2px -3px;
+}
+.pk-tile__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 0 2px;
+}
+.pk-tile__name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.pk-tile__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  font-size: 12.5px;
+  color: var(--rt-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+.pk-tile:is(.is-failed, .is-missing) .pk-stack__top {
+  border-top: 3px solid var(--rt-rust);
+}
+.pk-tile:is(.is-review, .is-waiting) .pk-stack__top {
+  border-top: 3px solid var(--rt-gold);
+}
+.pk-score {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 5px;
+  font-family: var(--font-mono), monospace;
+  font-size: 11.5px;
+  color: var(--rt-ink-soft);
+}
+.pk-score__bar {
+  flex: 1;
+  overflow: hidden;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--rt-panel-2);
+  box-shadow: inset 0 0 0 1px var(--pp-line);
+}
+.pk-score__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--pp-accent);
+  transition: width 0.4s var(--ease-out);
+}
+.pk-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.pk-dots .cv-dot {
+  width: 8px;
+  height: 8px;
+  margin: 0;
+}
+.pk-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  margin-top: 18px;
+}
+.pk-groups .pk-list {
+  margin-top: 0;
+  /* The sheets under a stack and one lifted by hovering stick out: folding
+     cuts off what does. */
+  padding: 14px 4px 6px;
+}
+.pk-group__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid var(--pp-line);
+  background: none;
+  color: var(--rt-ink-soft);
+  padding: 4px 0 7px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.pk-group__head:hover {
+  color: var(--rt-ink);
+}
+.pk-group__head:focus-visible {
+  outline: 2px solid var(--pp-accent);
+  outline-offset: 2px;
+}
+.pk-group__head svg {
+  flex: none;
+  transition: rotate 0.2s var(--ease-out);
+}
+.pk-group__head[aria-expanded='true'] svg {
+  rotate: 90deg;
+}
+.pk-group__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pk-group__count {
+  margin-left: auto;
+  font-weight: 400;
+  color: var(--rt-ink-faint);
+}
+
+/* Files held over the library: the whole window takes them. Shown at once,
+   not stepped in like the rest of the page. */
+.rt-boot > .pk-dropveil {
+  position: fixed;
+  inset: 10px;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--pp-accent);
+  border-radius: var(--pp-radius);
+  background: color-mix(in srgb, var(--pp-accent-soft) 88%, transparent);
+  color: var(--pp-accent);
+  font-size: 18px;
+  font-weight: 600;
+  pointer-events: none;
+  animation: fx-fade 0.15s ease both;
+}
+.pk-dropveil[data-state='out'] {
+  animation: fx-fade-out 0.18s ease-in forwards;
+}
+
+/* ---------- new pack ---------- */
+.np-file {
+  animation: fx-appear 0.24s var(--ease-out) backwards;
+}
+.np {
+  max-width: 760px;
+  margin: 0 auto;
+}
+.np-form {
+  margin-top: 18px;
+}
+.np-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.np-files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.np-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--pp-line);
+}
+.np-file:first-child {
+  padding-top: 0;
+}
+.np-file__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.np-file__name {
+  font-size: 14.5px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.np-file__facts {
+  font-size: 12.5px;
+  color: var(--rt-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+/* What the file is: a chip that is a list. */
+.np-role {
+  flex: none;
+  border: 1px solid var(--pp-line-strong);
+  border-radius: 999px;
+  background: var(--rt-panel-2);
+  color: var(--rt-ink);
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.np-remove {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--rt-ink-faint);
+  cursor: pointer;
+}
+.np-remove:hover:not(:disabled) {
+  background: var(--rt-note-err-bg);
+  color: var(--rt-rust);
+}
+.np-role:focus-visible,
+.np-remove:focus-visible,
+.np-check input:focus-visible {
+  outline: 2px solid var(--pp-accent);
+  outline-offset: 1px;
+}
+.np-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  border: 1.5px dashed var(--pp-line-strong);
+  border-radius: var(--pp-radius-sm);
+  padding: 30px 20px;
+  text-align: center;
+  color: var(--rt-ink-soft);
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+.np-drop.is-small {
+  padding: 16px 20px;
+}
+.np-drop.is-over {
+  border-color: var(--pp-accent);
+  background: var(--pp-accent-soft);
+  color: var(--pp-accent);
+}
+.np-problems {
+  max-width: none;
+  overflow-wrap: anywhere;
+}
+.np-hint {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--rt-note-warn-ink);
+}
+.np-checks,
+.np-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+}
+.np-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.np-check input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--pp-accent);
+}
+.pp-page .np-date {
+  width: auto;
+  padding: 4px 10px;
+  font-size: 14px;
+}
+.np-wishes {
+  resize: vertical;
+}
+.np-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  margin-top: 16px;
+}
+@media (max-width: 560px) {
+  .np-two {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- a pack ---------- */
+.pk-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.pk-head .pp-stamp {
+  flex: none;
+}
+.pk-actions,
+.pk-note {
+  margin-top: 16px;
+}
+.pk-note__do {
+  margin-top: 10px;
+}
+.set-path--below {
+  display: block;
+}
+
+/* A new pack drops onto its pile (calm: fades in). */
+.pk-tile.is-new .pk-stack__top {
+  animation: pk-drop 0.46s var(--ease-out) backwards;
+}
+@keyframes pk-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-26px) rotate(-3deg);
+  }
+}
+:root[data-motion='calm'] .pk-tile.is-new .pk-stack__top {
+  animation-name: fx-fade;
+}
+
+/* A pack being made: a slow sheen on its sheet, under the text. */
+.pk-tile.is-making .pk-stack__top {
+  isolation: isolate;
+}
+.pk-tile.is-making .pk-stack__top::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(100deg, transparent 30%, var(--pp-accent-soft) 50%, transparent 70%);
+  translate: -100% 0;
+  animation: pk-sheen 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes pk-sheen {
+  to {
+    translate: 100% 0;
+  }
+}
+
+/* ---------- a run ---------- */
+.run-band {
+  margin-top: 16px;
+}
+.run-band__cols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 32px;
+}
+.run-band__now {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.run-band__title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-weight: 600;
+}
+.run-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--rt-ink-faint);
+}
+.run-dot.is-live {
+  background: var(--pp-accent);
+  animation: run-pulse 1.8s ease-in-out infinite;
+}
+@keyframes run-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+.run-time {
+  margin-left: 6px;
+  font-family: var(--pp-mono);
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--rt-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+.run-band__step,
+.run-band__said {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+.run-band__said {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12.5px;
+  color: var(--rt-ink-faint);
+}
+.run-tasks {
+  flex: 0 1 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+}
+.run-task {
+  display: flex;
+  gap: 9px;
+  overflow-wrap: anywhere;
+}
+.run-task[data-status='pending'] {
+  color: var(--rt-ink-faint);
+}
+.run-task__mark {
+  flex: none;
+  margin-top: 2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.run-task[data-status='in_progress'] .run-task__mark {
+  color: var(--pp-accent);
+}
+.run-task[data-status='completed'] .run-task__mark {
+  color: var(--rt-teal);
+}
+.run-task__half {
+  fill: currentColor;
+  stroke: none;
+}
+/* Drawn in one short stroke. */
+.run-task__tick {
+  stroke-dasharray: 1;
+  animation: run-tick 0.35s var(--ease-out) backwards;
+}
+@keyframes run-tick {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.run-log {
+  max-height: 240px;
+  margin: 0;
+  padding: 10px 12px;
+  overflow-y: auto;
+  border: 1px solid var(--pp-line);
+  border-radius: 6px;
+  background: var(--rt-panel-2);
+  font-family: var(--pp-mono);
+  font-size: 12px;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.run-log__at {
+  display: inline-block;
+  min-width: 52px;
+  color: var(--rt-ink-faint);
+}
+
+/* ---------- the first-run card ---------- */
+.setup {
+  margin: 18px 0;
+}
+.setup__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.setup__text {
+  margin: 0;
+  color: var(--rt-ink-soft);
+}
+.setup-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.setup-step {
+  display: flex;
+  gap: 12px;
+}
+.setup-step__text {
+  min-width: 0;
+}
+.setup-step__title {
+  margin: 0;
+  font-weight: 600;
+}
+.setup-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 6px;
+  border: 1.5px solid var(--rt-gold);
+  border-radius: 50%;
+}
+.setup-dot.is-ok {
+  border-color: var(--rt-teal);
+  background: var(--rt-teal);
+}

@@ -1,0 +1,62 @@
+[package]
+name = "prep"
+version = "0.1.0"
+description = "Prep — exam prep packs from your course materials"
+authors = ["gaggi32"]
+edition = "2021"
+rust-version = "1.77.2"
+
+[lib]
+name = "prep_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["macos-private-api", "tray-icon", "image-png"] }
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-opener = "2"
+# Not its default gtk3 (a Linux dialog): that needs an older gtk than Tauri 2.13,
+# so cargo would quietly take Tauri back to 2.12.
+tauri-plugin-dialog = { version = "2", default-features = false, features = ["xdg-portal"] }
+tauri-plugin-updater = "2"
+# One connection owned by Rust, shared by both windows, with real transactions.
+rusqlite = { version = "0.32", features = ["bundled", "hooks"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "charset", "http2"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4"] }
+# A deleted pack goes to the recycle bin.
+trash = "5"
+# DOCX and PPTX are zip files of XML; only their text is read (extract.rs).
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+quick-xml = "0.42"
+
+[target.'cfg(not(windows))'.dependencies]
+tauri-plugin-notification = "2"
+
+[target.'cfg(windows)'.dependencies]
+# WebView2's PrintToPdf (print.rs): the versions wry uses.
+webview2-com = "0.39"
+windows-core = "0.62"
+# What the notification plugin uses too, but the plugin doesn't say when a
+# notification is clicked.
+tauri-winrt-notification = "0.8"
+# Reads the login item, to tell "turned off in Task Manager" from "deleted".
+windows-registry = "0.6"
+# A run's whole process tree in a job object, so it can be ended as one.
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp"] }
+
+[target.'cfg(unix)'.dependencies]
+# The same with a process group.
+libc = "0.2"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

@@ -1,0 +1,663 @@
+/* The chat beside a pack (src/screens/pack/chat/). usePanel.ts sets data-chat
+   and --chat-w on <html>. Answers look like the guide, smaller (.ct-answer). */
+
+/* ---------- room for it ---------- */
+.ct {
+  --w: min(var(--chat-w, 380px), calc(100vw - 48px));
+  position: fixed;
+  z-index: 40;
+  inset: 0 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: var(--w);
+  border-left: 1px solid var(--pp-line-strong);
+  background: var(--rt-panel);
+  box-shadow: var(--lift-hi);
+  font-size: 14px;
+  /* All the way from the edge. usePanel.ts moves the page as long. */
+  animation: ct-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.ct[data-state='out'] {
+  animation: ct-out 0.26s cubic-bezier(0.4, 0, 0.7, 0.4) forwards;
+}
+@keyframes ct-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes ct-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+:root[data-motion='calm'] .ct {
+  animation-name: fx-fade;
+}
+:root[data-motion='calm'] .ct[data-state='out'] {
+  animation-name: fx-fade-out;
+}
+/* Beside the pack when both fit, else over it. */
+@media (min-width: 980px) {
+  .ct {
+    --w: min(var(--chat-w, 380px), calc(100vw - 600px));
+    box-shadow: none;
+  }
+  :root[data-chat='open'] .rt-page.pp-page {
+    padding-right: min(var(--chat-w, 380px), calc(100vw - 600px));
+  }
+}
+
+/* The edge to drag. */
+.ct-grip {
+  position: absolute;
+  z-index: 2;
+  inset: 0 auto 0 -4px;
+  width: 8px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.ct-grip::after {
+  content: '';
+  position: absolute;
+  inset: 0 3px;
+  background: transparent;
+  transition: background-color 0.15s ease;
+}
+.ct-grip:hover::after,
+.ct-grip:focus-visible::after {
+  background: var(--pp-accent);
+}
+.pp-page .ct-grip:focus-visible {
+  outline: none;
+}
+
+/* ---------- its button while it is closed ---------- */
+.ct-launch {
+  position: fixed;
+  z-index: 30;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--pp-accent);
+  border-radius: 999px;
+  background: var(--rt-panel);
+  color: var(--pp-accent);
+  padding: 8px 15px 8px 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: var(--lift-hi);
+  transition: background-color 0.15s ease;
+}
+.ct-launch:hover {
+  background: var(--pp-accent-soft);
+}
+/* Comes once the panel is about gone, and goes before it. */
+.ct-launch[data-state='in'] {
+  animation: ct-launch-in 0.26s var(--ease-spring) 0.12s backwards;
+}
+.ct-launch[data-state='out'] {
+  animation: ct-launch-out 0.16s ease-in forwards;
+}
+@keyframes ct-launch-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+    scale: 0.9;
+  }
+}
+@keyframes ct-launch-out {
+  to {
+    opacity: 0;
+    translate: 0 8px;
+    scale: 0.94;
+  }
+}
+:root[data-motion='calm'] .ct-launch[data-state='in'] {
+  animation-name: fx-fade;
+}
+:root[data-motion='calm'] .ct-launch[data-state='out'] {
+  animation-name: fx-fade-out;
+}
+/* So it never hides the end of the page. */
+.rt-page.pp-page:has(.ct-launch) {
+  padding-bottom: 76px;
+}
+
+/* ---------- head ---------- */
+.ct-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-bottom: 1px solid var(--pp-line);
+  padding: 8px 8px 8px 10px;
+}
+.ct-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--rt-ink);
+  padding: 5px 7px;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+}
+.ct-title:hover,
+.ct-icon:hover {
+  background: var(--rt-panel-2);
+}
+.ct-title__text {
+  animation: fx-fade 0.2s ease backwards;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ct-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--rt-ink-soft);
+  padding: 0;
+}
+
+.ct-rest {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.ct-under {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* ---------- the list of chats ---------- */
+.ct-list {
+  position: absolute;
+  z-index: 10;
+  inset: 0;
+  box-sizing: border-box;
+  overflow-y: auto;
+  background: var(--rt-panel);
+  padding: 8px;
+}
+/* Drawn down from under the title like a blind, and up again. */
+.ct-list[data-state='in'] {
+  animation: ct-blind-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.ct-list[data-state='out'] {
+  animation: ct-blind-out 0.2s cubic-bezier(0.4, 0, 0.7, 1) forwards;
+}
+@keyframes ct-blind-in {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes ct-blind-out {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+.ct-chat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 8px;
+  padding-right: 8px;
+}
+.ct-chat:hover {
+  background: var(--rt-panel-2);
+}
+.ct-chat.is-current {
+  background: var(--pp-accent-soft);
+}
+.ct-chat__open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border: none;
+  background: none;
+  color: var(--rt-ink);
+  padding: 8px;
+  font: inherit;
+  text-align: left;
+}
+.ct-chat__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ct-chat__when {
+  color: var(--rt-ink-faint);
+  font-size: 12px;
+}
+
+/* ---------- messages ---------- */
+.ct-main {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.ct-thread {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Messages rise in from below, which must not bring a scrollbar. */
+  scrollbar-gutter: stable;
+  padding: 14px;
+}
+.pp-page .ct-thread:focus-visible {
+  outline-offset: -2px;
+}
+/* With the pack's zoom, as far as there is room for it. */
+.ct-zoom {
+  zoom: clamp(0.8, var(--doc-zoom, 1), 1.6);
+  /* Another chat. */
+  animation: fx-appear 0.24s var(--ease-out) backwards;
+}
+:root[data-motion='calm'] .ct-zoom {
+  animation-name: fx-fade;
+}
+/* What comes while the chat is shown: a question flies up from where it was
+   written, the answer follows. */
+.ct-msg.is-fresh {
+  animation: ct-answer 0.3s var(--ease-out) backwards;
+}
+.ct-msg--user.is-fresh {
+  transform-origin: 100% 100%;
+  animation: ct-question 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+}
+@keyframes ct-question {
+  from {
+    opacity: 0;
+    translate: 0 26px;
+    scale: 0.94;
+  }
+}
+@keyframes ct-answer {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+:root[data-motion='calm'] .ct-msg.is-fresh {
+  animation-name: fx-fade;
+}
+.ct-msg {
+  margin-bottom: 18px;
+}
+.ct-msg--user {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.ct-bubble {
+  box-sizing: border-box;
+  max-width: 92%;
+  border-radius: 12px 12px 3px 12px;
+  background: var(--pp-accent-soft);
+  padding: 8px 12px;
+}
+.ct-about {
+  display: block;
+  max-width: 100%;
+  border: none;
+  background: none;
+  color: var(--pp-accent);
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+button.ct-about:hover {
+  text-decoration: underline;
+}
+.ct-text {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.ct-quote {
+  display: -webkit-box;
+  min-width: 0;
+  margin: 5px 0;
+  border-left: 3px solid var(--pp-accent);
+  color: var(--rt-ink-soft);
+  padding-left: 9px;
+  font-size: 13px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.ct-do {
+  animation: fx-fade 0.3s ease backwards;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 22px;
+  margin-top: 3px;
+  opacity: 0.75;
+  font-size: 12.5px;
+}
+.ct-do:hover,
+.ct-do:focus-within {
+  opacity: 1;
+}
+.pp-page .ct-do .rt-linkbtn {
+  font-size: 12.5px;
+}
+.ct-model {
+  color: var(--rt-ink-faint);
+  font-family: var(--pp-mono);
+  font-size: 11px;
+}
+.ct-note {
+  margin: 0 0 8px;
+  color: var(--rt-ink-faint);
+  font-size: 13px;
+}
+.pp-page .ct-problem {
+  margin: 4px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.ct-error {
+  flex: none;
+  padding: 0 12px;
+}
+.ct-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0;
+  color: var(--rt-ink-soft);
+  font-size: 13px;
+}
+.ct-step > [role='status'] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The whole width, so it can be in the middle and still move. */
+.ct-latest {
+  --pop-from: 8px;
+  position: absolute;
+  right: 0;
+  bottom: 10px;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.rt-page.pp-page .ct-latest > .rt-btn {
+  box-shadow: var(--lift-hi);
+  pointer-events: auto;
+}
+.ct-empty {
+  padding: 28px 10px 0;
+  color: var(--rt-ink-soft);
+  text-align: center;
+  text-wrap: balance;
+}
+.ct-empty p {
+  margin: 0 0 12px;
+}
+.ct-empty .ct-empty__title {
+  color: var(--rt-ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* ---------- an answer ---------- */
+.ct-answer.guide {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.ct-answer.guide :is(h1, h2, h3, h4, h5, h6) {
+  margin: 14px 0 6px;
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: var(--rt-ink);
+  padding: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.ct-answer.guide > :first-child {
+  margin-top: 0;
+}
+.ct-answer.guide > :last-child {
+  margin-bottom: 0;
+}
+/* Short words stay whole: a wide table scrolls. */
+.ct-answer.guide .g-table {
+  overflow-wrap: normal;
+}
+.ct-answer.guide .g-columns {
+  grid-auto-flow: row;
+}
+
+/* ---------- writing ---------- */
+.ct-form {
+  --fold-gap: 7px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  border-top: 1px solid var(--pp-line);
+  padding: 10px 12px 12px;
+}
+.ct-ready {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ct-chip {
+  animation: fx-fade 0.24s ease backwards;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
+  border: 1px solid var(--pp-line-strong);
+  border-radius: 999px;
+  background: none;
+  color: var(--rt-ink-soft);
+  padding: 3px 10px;
+  font: inherit;
+  font-size: 12.5px;
+}
+.ct-chip:hover {
+  border-color: var(--pp-accent);
+  color: var(--pp-accent);
+}
+.ct-editing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 0;
+}
+.ct-focus {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ct-focus__btn {
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px dashed var(--pp-line-strong);
+  border-radius: 7px;
+  background: none;
+  color: var(--rt-ink-soft);
+  padding: 3px 8px;
+  font: inherit;
+  font-size: 12.5px;
+}
+.ct-focus__btn:hover {
+  border-color: var(--pp-accent);
+}
+.ct-focus__btn.is-fixed {
+  border-style: solid;
+  border-color: var(--pp-accent);
+  background: var(--pp-accent-soft);
+}
+.ct-focus__about {
+  color: var(--rt-ink-faint);
+}
+.ct-focus__label {
+  overflow: hidden;
+  color: var(--pp-accent);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pp-page .ct-focus__pin {
+  flex: none;
+  font-size: 12.5px;
+}
+.ct-pick {
+  --pop-from: 8px;
+  transform-origin: 20% 100%;
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  bottom: calc(100% + 6px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--pp-line-strong);
+  border-radius: var(--pp-radius-sm);
+  background: var(--rt-panel);
+  padding: 8px;
+  box-shadow: var(--lift-hi);
+}
+.ct-pick__list {
+  max-height: min(380px, 45vh);
+  overflow-y: auto;
+}
+.pp-page .ct-pick__title {
+  margin: 10px 8px 3px;
+}
+.ct-pick__item {
+  display: block;
+  width: 100%;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--rt-ink);
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 13px;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ct-pick__item:hover,
+.ct-pick__item:focus-visible {
+  background: var(--rt-panel-2);
+}
+.pp-page .ct-pick__item:focus-visible {
+  outline-offset: -2px;
+}
+.ct-pick__item.is-current {
+  color: var(--pp-accent);
+  font-weight: 500;
+}
+.ct-quoted {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+.rt-page.pp-page .ct-input {
+  width: 100%;
+  min-height: 58px;
+  max-height: 34vh;
+  font-size: 14px;
+  resize: none;
+}
+.ct-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ct-select {
+  border: none;
+  border-radius: 6px;
+  background: var(--rt-panel);
+  color: var(--rt-ink-soft);
+  padding: 3px 2px;
+  font: inherit;
+  font-size: 12.5px;
+}
+.ct-select:hover,
+.ct-select:focus-visible {
+  background: var(--rt-panel-2);
+}
+.ct-exam {
+  color: var(--rt-note-warn-ink);
+  font-size: 12px;
+}
+/* Send and Stop take turns. */
+.ct-send > svg {
+  animation: fx-pop-in 0.22s var(--ease-spring) backwards;
+  --pop-from: 0;
+}
+.rt-page.pp-page .ct-send {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 32px;
+  padding: 0;
+}
+
+/* Beside the page's own scrollbar, full ones look like a double edge. */
+.ct-thread,
+.ct-list,
+.ct-pick__list,
+.ct-input {
+  scrollbar-color: var(--rt-scroll-thumb) transparent;
+  scrollbar-width: thin;
+}
+/* Its links lead to the pack: the sources of the answer. */
+.rt-page.pp-page .ct-answer a:not([class]) {
+  color: var(--pp-accent);
+  font-weight: 500;
+}

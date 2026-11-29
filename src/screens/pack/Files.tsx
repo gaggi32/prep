@@ -1,0 +1,193 @@
+// Every file of a pack, by folder, and a look into the one picked.
+
+import { useEffect, useMemo, useState } from 'react';
+
+import { JsonTree } from '@/components/JsonTree';
+import { PdfView } from '@/components/PdfView';
+import { decodeText, groupFiles, imageType, isExportedPage, isOpenable, MAX_TEXT, previewOf, shownFile } from '@/lib/app/files';
+import { formatSize, formatWhen } from '@/lib/app/format';
+import { openExport, openFile, readPackFile, revealInFolder, type PackEntry } from '@/lib/app/native';
+import { renderGuide } from '@/lib/pack/markdown';
+import { asApiError } from '@/lib/store/errors';
+
+import { followAnchor } from './Guide';
+
+function Picture({ data, path }: { data: ArrayBuffer; path: string }) {
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    const made = URL.createObjectURL(new Blob([data], { type: imageType(path) }));
+    setUrl(made);
+    return () => URL.revokeObjectURL(made);
+  }, [data, path]);
+  return url && <img className="fl-image" src={url} alt="" />;
+}
+
+function Markdown({ text, language }: { text: string; language: string }) {
+  const html = useMemo(() => ({ __html: renderGuide(text, language).map((s) => s.html).join('') }), [text, language]);
+  return <div className="guide" onClick={followAnchor} dangerouslySetInnerHTML={html} />;
+}
+
+function Json({ text }: { text: string }) {
+  const parsed = useMemo(() => {
+    try {
+      return { value: JSON.parse(text) as unknown };
+    } catch {
+      return null;
+    }
+  }, [text]);
+  // Half written, or with a mistake: as it is.
+  return parsed ? <JsonTree value={parsed.value} /> : <pre className="fl-text">{text}</pre>;
+}
+
+/** Of a PDF. */
+type PageProps = { page: number; onPage: (page: number) => void };
+
+type ContentProps = PageProps & { path: string; data: ArrayBuffer; language: string; zoom: number };
+
+function Content({ path, data, language, zoom, page, onPage }: ContentProps) {
+  const kind = previewOf(path);
+  const text = useMemo(() => (kind === 'pdf' || kind === 'image' ? '' : decodeText(data)), [kind, data]);
+  switch (kind) {
+    case 'pdf':
+      return <PdfView data={data} zoom={zoom} page={page} onPage={onPage} />;
+    case 'image':
+      return <Picture data={data} path={path} />;
+    case 'markdown':
+      return <Markdown text={text} language={language} />;
+    case 'json':
+      return <Json text={text} />;
+    default:
+      return <pre className="fl-text">{text}</pre>;
+  }
+}
+
+type PreviewProps = PageProps & {
+  packId: string;
+  file: PackEntry;
+  language: string;
+  zoom: number;
+  onError: (message: string | null) => void;
+};
+
+function Preview({ packId, file, language, zoom, page, onPage, onError }: PreviewProps) {
+  const { path, size, modified } = file;
+  const kind = previewOf(path);
+  const tooLong = kind !== 'pdf' && kind !== 'image' && size > MAX_TEXT;
+  const readable = kind !== null && !tooLong;
+  const [data, setData] = useState<ArrayBuffer | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    setProblem(null);
+    if (!readable) return;
+    readPackFile(packId, path)
+      .then((bytes) => current && setData(bytes))
+      .catch((err) => current && setProblem(asApiError(err, 'Could not read this file.').message));
+    return () => {
+      current = false;
+    };
+    // `modified`: it was written again.
+  }, [packId, path, modified, readable]);
+
+  const perform = (action: Promise<void>) => {
+    onError(null);
+    action.catch((err) => onError(asApiError(err).message));
+  };
+
+  return (
+    <section className="pp-panel fl-preview" aria-label={path}>
+      <div className="fl-head">
+        <div className="fl-head__text">
+          <h2 className="fl-head__name">{path}</h2>
+          <div className="fl-facts">
+            {formatSize(size)} · {formatWhen(new Date(modified))}
+          </div>
+        </div>
+        {isExportedPage(path) && (
+          <button type="button" className="rt-btn rt-btn--sm" onClick={() => perform(openExport(packId, path))}>
+            open in browser
+          </button>
+        )}
+        {isOpenable(path) && (
+          <button type="button" className="rt-btn rt-btn--sm" onClick={() => perform(openFile(packId, path))}>
+            open
+          </button>
+        )}
+        <button type="button" className="rt-btn rt-btn--sm" onClick={() => perform(revealInFolder(packId, path))}>
+          show in folder
+        </button>
+      </div>
+      {problem ? (
+        <div className="rt-empty">{problem}</div>
+      ) : !readable ? (
+        <div className="rt-empty">
+          {tooLong ? 'This file is too large to show here.' : 'Prep can’t show this kind of file.'}
+        </div>
+      ) : data ? (
+        <div className={`fl-content${kind === 'pdf' ? '' : ' is-zoomed'}`}>
+          <Content path={path} data={data} language={language} zoom={zoom} page={page} onPage={onPage} />
+        </div>
+      ) : (
+        <div className="pp-skel pp-loading" style={{ height: 200 }} />
+      )}
+    </section>
+  );
+}
+
+type Props = PageProps & {
+  packId: string;
+  files: PackEntry[];
+  language: string;
+  /** Percent. */
+  zoom: number;
+  /** When the run going on started, in milliseconds: files written since get a dot. */
+  since: number | null;
+  picked: string | null;
+  onPick: (path: string) => void;
+  onError: (message: string | null) => void;
+};
+
+export function Files({ packId, files, language, zoom, since, picked, onPick, page, onPage, onError }: Props) {
+  const groups = groupFiles(files);
+  const file = shownFile(files, picked);
+  if (!file) return <div className="rt-empty">This pack has no files.</div>;
+  return (
+    <div className="fl">
+      <nav className="fl-list" aria-label="Files">
+        {groups.map((group) => (
+          <div key={group.title} className="fl-group">
+            <div className="rt-label">{group.title}</div>
+            {group.files.map((f) => {
+              const fresh = since !== null && f.modified >= since;
+              return (
+                <button
+                  key={f.path}
+                  type="button"
+                  className={`fl-file${f.path === file.path ? ' is-current' : ''}`}
+                  aria-current={f.path === file.path ? 'true' : undefined}
+                  title={f.path}
+                  onClick={() => onPick(f.path)}
+                >
+                  <span className="fl-file__name">{f.name}</span>
+                  {fresh && <span className="fl-dot" role="img" aria-label="new" title="Written in this run" />}
+                  <span className="fl-file__size">{formatSize(f.size)}</span>
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </nav>
+      <Preview
+        key={file.path}
+        packId={packId}
+        file={file}
+        language={language}
+        zoom={zoom}
+        page={page}
+        onPage={onPage}
+        onError={onError}
+      />
+    </div>
+  );
+}

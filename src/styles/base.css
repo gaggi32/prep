@@ -1,0 +1,501 @@
+/* ---------------------------------------------------------------------------
+   Shared base kept from the website's retro theme: the page frame, links,
+   buttons, fields, notices, chips, keycaps and the switch the study screens
+   are built from. components.css restyles most of it. Tokens: tokens.css.
+   --------------------------------------------------------------------------- */
+
+/* ======== from retro.css ======== */
+.rt-page {
+  position: relative;
+  min-height: 100vh;
+  background-color: var(--rt-paper);
+  background-image: radial-gradient(rgba(var(--rt-ink-rgb), 0.075) 1px, transparent 1px);
+  background-size: 4px 4px;
+  color: var(--rt-ink);
+  font-family: var(--font-mono), ui-monospace, Menlo, Consolas, monospace;
+  font-size: 14.5px;
+  line-height: 1.75;
+  font-feature-settings: normal;
+  padding: 28px 16px 64px;
+}
+
+.rt-page ::selection {
+  background: var(--rt-gold);
+  color: var(--rt-on-gold);
+}
+
+.rt-page a {
+  color: var(--rt-rust);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--rt-rust) 40%, transparent);
+}
+.rt-page a:hover {
+  background: var(--rt-ink);
+  color: var(--rt-hl);
+  border-bottom-color: var(--rt-ink);
+}
+
+/* ---------- section labels ---------- */
+.rt-label {
+  font-family: var(--font-pixel), var(--font-mono), monospace;
+  font-size: 12px;
+  color: var(--rt-ink-soft);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rt-label::after {
+  content: '';
+  flex: 1;
+  height: 0;
+  border-top: 2px dotted rgba(var(--rt-ink-rgb), 0.35);
+}
+
+/* ---------- project entry ---------- */
+
+/* key/value spec rows */
+.rt-spec {
+  margin-top: 12px;
+  font-size: 12.5px;
+  border-top: 2px dotted rgba(var(--rt-ink-rgb), 0.3);
+}
+.rt-spec > div {
+  display: flex;
+  gap: 12px;
+  padding: 3px 0;
+}
+.rt-spec dt {
+  flex: none;
+  width: 82px;
+  color: var(--rt-ink-faint);
+}
+.rt-spec dd {
+  color: var(--rt-ink);
+}
+.rt-quiet {
+  color: var(--rt-ink-faint);
+}
+
+/* ---------- footer ---------- */
+
+@media (max-width: 520px) {
+  /* The theme chip goes to the end of the row and drops its word. */
+  /* iOS zooms in on any field under 16px when it is tapped, and stays there. */
+  .rt-page .rt-input {
+    font-size: 16px;
+  }
+  .rt-spec dt {
+    width: 70px;
+  }
+}
+
+/* Eye comfort, beyond colour: a flat ground instead of the dot texture, and
+   none of the decorative motion (blinking cursor, marching title-bar stripes,
+   twitching icons). The study and food apps already draw flat and still. */
+:root[data-eye='on'] .rt-page {
+  background-image: none;
+}
+
+/* ======== from retro-ui.css ======== */
+.rt-page a.rt-backlink {
+  font-size: 12px;
+  color: var(--rt-ink-soft);
+  border-bottom: none;
+  letter-spacing: 0.02em;
+}
+.rt-page a.rt-backlink:hover {
+  background: var(--rt-ink);
+  color: var(--rt-hl);
+}
+
+.rt-pagehead {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 22px 0 12px;
+}
+.rt-pagehead h1 {
+  font-family: var(--font-pixel), var(--font-mono), monospace;
+  font-size: clamp(17px, 4vw, 21px);
+  font-weight: 400;
+  line-height: 1.4;
+}
+.rt-metarow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--rt-ink);
+  font-size: 11.5px;
+  color: var(--rt-ink-faint);
+  letter-spacing: 0.02em;
+}
+.rt-metarow__status {
+  margin-left: auto;
+}
+
+/* ---------- section ---------- */
+.rt-section {
+  margin-top: 34px;
+}
+.rt-section > p {
+  max-width: 62ch;
+}
+
+/* ---------- code ---------- */
+.rt-mono {
+  background: var(--rt-panel-2);
+  border: 1px solid rgba(var(--rt-ink-rgb), 0.25);
+  padding: 0 4px;
+  font-size: 12.5px;
+}
+
+/* ---------- keycaps ---------- */
+.rt-kbd {
+  display: inline-block;
+  border: 2px solid var(--rt-ink);
+  background: var(--rt-panel);
+  box-shadow: 2px 2px 0 var(--rt-shadow-soft);
+  padding: 0 6px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* ---------- buttons ---------- */
+.rt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 2px solid var(--rt-ink);
+  background: var(--rt-panel);
+  color: var(--rt-ink);
+  box-shadow: 3px 3px 0 var(--rt-shadow);
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: center;
+}
+/* `.rt-page a` (0,1,1) out-ranks `.rt-btn` (0,1,0), so a button rendered as a
+   link would take the link colour and vanish into its own background. These
+   selectors carry the same weight and put the button colours back. */
+.rt-page a.rt-btn {
+  border-bottom: 2px solid var(--rt-ink);
+  color: var(--rt-ink);
+}
+.rt-page a.rt-btn--primary {
+  color: var(--rt-hl);
+}
+.rt-btn:hover:not(:disabled),
+.rt-page a.rt-btn:hover {
+  background: var(--rt-ink);
+  color: var(--rt-hl);
+  transform: translate(1px, 1px);
+  box-shadow: 2px 2px 0 var(--rt-shadow);
+}
+.rt-btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--rt-shadow);
+}
+.rt-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+  box-shadow: 3px 3px 0 var(--rt-shadow-soft);
+}
+.rt-btn--primary {
+  background: var(--rt-rust);
+  color: var(--rt-hl);
+}
+.rt-btn--primary:hover:not(:disabled) {
+  background: var(--rt-ink);
+  color: var(--rt-hl);
+}
+.rt-btn--danger {
+  color: var(--rt-rust);
+}
+.rt-btn--sm {
+  font-size: 11.5px;
+  padding: 3px 9px;
+  box-shadow: 2px 2px 0 var(--rt-shadow);
+}
+/* A pressed button slides 3px into its shadow (the theme chip 2px). A click
+   only counts when the press and the release land on the same element, so a
+   press near an edge would end beside the moved button and be dropped — the
+   "had to click twice" button. This invisible margin travels with it and
+   keeps the release inside. */
+.rt-btn {
+  position: relative;
+}
+.rt-btn::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+.rt-btnrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+/* ---------- forms ---------- */
+.rt-field {
+  display: block;
+}
+.rt-field__label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 5px;
+  font-size: 12px;
+  color: var(--rt-ink-soft);
+}
+.rt-input {
+  width: 100%;
+  border: 2px solid var(--rt-ink);
+  background: var(--rt-hl);
+  color: var(--rt-ink);
+  font: inherit;
+  font-size: 13.5px;
+  padding: 7px 10px;
+  box-shadow: inset -3px -3px 0 var(--rt-inset);
+}
+.rt-input:focus {
+  outline: 2px solid var(--rt-rust);
+  outline-offset: 1px;
+}
+.rt-input::placeholder {
+  color: var(--rt-ink-faint);
+}
+.rt-linkbtn {
+  font: inherit;
+  font-size: 11.5px;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--rt-rust);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.rt-linkbtn:hover {
+  background: var(--rt-ink);
+  color: var(--rt-hl);
+}
+
+/* ---------- notices ---------- */
+.rt-note {
+  border: 2px solid var(--rt-ink);
+  background: var(--rt-panel-2);
+  box-shadow: 3px 3px 0 var(--rt-shadow-soft);
+  padding: 10px 12px;
+  font-size: 12.5px;
+  max-width: 62ch;
+}
+.rt-note__title {
+  font-family: var(--font-pixel), var(--font-mono), monospace;
+  font-size: 10.5px;
+  margin-bottom: 4px;
+}
+.rt-note--ok {
+  border-color: var(--rt-teal);
+  background: var(--rt-note-ok-bg);
+}
+.rt-note--ok .rt-note__title {
+  color: var(--rt-teal);
+}
+.rt-note--warn {
+  border-color: var(--rt-note-warn-line);
+  background: var(--rt-note-warn-bg);
+}
+.rt-note--warn .rt-note__title {
+  color: var(--rt-note-warn-ink);
+}
+.rt-note--err {
+  border-color: var(--rt-rust);
+  background: var(--rt-note-err-bg);
+}
+.rt-note--err .rt-note__title {
+  color: var(--rt-rust);
+}
+
+/* ---------- chips ---------- */
+.rt-chip {
+  display: inline-block;
+  border: 2px solid var(--rt-ink);
+  background: var(--rt-panel-2);
+  padding: 0 6px;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ---------- key/value table ---------- */
+.rt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.rt-table th,
+.rt-table td {
+  text-align: left;
+  padding: 6px 10px;
+  border-bottom: 1px dotted rgba(var(--rt-ink-rgb), 0.3);
+  vertical-align: top;
+}
+.rt-table th {
+  width: 108px;
+  font-weight: 400;
+  color: var(--rt-ink-faint);
+}
+.rt-table tr:last-child th,
+.rt-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* ---------- rows (accounts, requests) ---------- */
+.rt-empty {
+  border: 2px dotted rgba(var(--rt-ink-rgb), 0.4);
+  padding: 20px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--rt-ink-faint);
+}
+
+/* ---------- misc ---------- */
+.rt-small {
+  font-size: 11.5px;
+  color: var(--rt-ink-faint);
+}
+
+/* ---------- account page: display settings ---------- */
+/* The form label spreads label and helper link apart; here the glyph and
+   the words belong together. */
+
+/* Three-way theme picker: the header chip's states laid out side by side. */
+.rt-switch:focus-visible {
+  outline: 2px solid var(--rt-rust);
+  outline-offset: 2px;
+}
+
+/* On/off switch: a pixel track with a square knob. */
+.rt-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--rt-ink);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.rt-switch::before {
+  content: '';
+  order: 0;
+  width: 36px;
+  height: 18px;
+  border: 2px solid var(--rt-ink);
+  background: var(--rt-panel-2);
+  box-shadow: 2px 2px 0 var(--rt-shadow);
+}
+.rt-switch.is-on::before {
+  background: var(--rt-teal);
+}
+.rt-switch {
+  position: relative;
+}
+.rt-switch__knob {
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  background: var(--rt-ink);
+}
+.rt-switch.is-on .rt-switch__knob {
+  left: 22px;
+  background: var(--rt-hl);
+}
+.rt-switch__text {
+  order: 1;
+  min-width: 2ch;
+  font-family: var(--font-pixel), var(--font-mono), monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+/* ======== from retro-extra.css ======== */
+/* Title bars: stripes march while the window is hovered. */
+
+/* Windows and panels lift on hover — snapped to whole pixels, no easing. */
+
+/* Pixel icons twitch one pixel on hover — a two-frame sprite. */
+
+/* Blinking status light, for "available" style chips. */
+
+/* Marching dots along section labels. */
+@keyframes rt-march {
+  to {
+    background-position: 8px 0;
+  }
+}
+.rt-label::after {
+  border-top: none;
+  height: 2px;
+  background-image: repeating-linear-gradient(
+    to right,
+    rgba(var(--rt-ink-rgb), 0.4) 0 2px,
+    transparent 2px 4px
+  );
+  animation: rt-march 1.6s linear infinite;
+}
+
+/* Numbered step markers flick to gold as you pass them. */
+
+/* The caret in the pixel art overlay. */
+
+@media (prefers-reduced-motion: reduce) {
+  .rt-boot > *,
+  .rt-label::after {
+    animation: none;
+  }
+}
+
+/* ===========================  LAYOUT  =================================== */
+
+/* Card grid — replaces long bulleted prose lists. */
+
+/* Pixel-art figure frame. */
+
+/* Two-up: art beside text. */
+
+/* Shortcut grid — keycaps in columns instead of a long table. */
+
+/* Step content sitting in its own panel. */
+
+/* Notes normally hold a single run of text. When one carries more than a
+   paragraph, Tailwind's preflight has already zeroed the margins, so space them
+   here rather than letting the lines run together. */
+.rt-note p + p {
+  margin-top: 8px;
+}
+
+/* ===========================  PAGE LOADING  ============================== */
+/* app/loading.tsx: a stepped progress bar under the header while the next
+   page renders. It only appears if the wait is long enough to notice. */
+@keyframes rt-pageload {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "name": "prep",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Prep — exam prep packs from course materials, written by Claude Code on your subscription (Tauri v2 + React).",
+  "scripts": {
+    "engine": "vite build --config vite.engine.config.ts",
+    "dev": "npm run engine && vite",
+    "build": "npm run engine && tsc --noEmit && vite build",
+    "test": "npm run engine && vitest run",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build",
+    "spike": "tsx scripts/spike-runner.ts"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.1.0",
+    "@fontsource/ibm-plex-sans": "^5.1.0",
+    "@tauri-apps/api": "^2.11.1",
+    "@tauri-apps/plugin-autostart": "^2.2.0",
+    "markdown-it": "^14.1.0",
+    "markdown-it-container": "^4.0.0",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "react-router": "^7.1.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.11.4",
+    "@types/markdown-it": "^14.1.0",
+    "@types/markdown-it-container": "^2.0.10",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "happy-dom": "^21.0.4",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.3",
+    "vite": "^6.0.3",
+    "vitest": "^4.0.0"
+  }
+}

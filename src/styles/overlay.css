@@ -1,0 +1,872 @@
+/* The overlay window: transparent, so the panel's rounded corners and shadow
+   float over whatever is underneath. */
+html.overlay,
+html.overlay body {
+  background: transparent !important;
+  overflow: hidden;
+  min-height: 0;
+}
+.rt-page.pp-page.ov {
+  background: transparent;
+  padding: 6px;
+  min-height: 0;
+  height: 100vh;
+  box-sizing: border-box;
+  font-family: var(--pp-font);
+}
+.ov__panel {
+  position: relative;
+  /* As tall as its content; the window is sized to match (Overlay.tsx). */
+  max-height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: var(--rt-paper);
+  border: 1px solid var(--pp-line-strong, rgba(0, 0, 0, 0.18));
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+
+/* ---------- show and hide ----------
+   data-phase on .ov: "gone" (nothing drawn, the window may be hidden), "in",
+   "out". Prep's own: the pack comes together. The panel and two loose sheets
+   rise as a small stack, fan out, and square up with the panel on top; then a
+   pen draws a line under the header and the body is written in below it.
+   Going, the pack comes apart again as it sinks. While they are turned, all
+   three are small enough to stay inside the window. Overlay.tsx waits for
+   ov-out to end before the window hides, so it must end invisible. */
+.ov__stack {
+  position: relative;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+/* Exactly as big as the panel, whatever the window is at that moment. */
+.ov__stack > .ov__panel {
+  min-height: 0;
+}
+.ov__sheet {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--pp-line-strong, rgba(0, 0, 0, 0.18));
+  border-radius: 12px;
+  background: var(--pp-accent-soft);
+  opacity: 0;
+  pointer-events: none;
+}
+.ov__sheet + .ov__sheet {
+  background: var(--rt-panel);
+}
+.ov__panel,
+.ov__sheet {
+  transform-origin: 50% 75%;
+}
+/* The stack fades as one. Each sheet by itself would show the ones below. */
+.ov[data-phase='gone'] .ov__stack {
+  opacity: 0;
+}
+.ov[data-phase='in'] .ov__stack {
+  animation: ov-stack-in 60ms ease-out backwards;
+}
+.ov[data-phase='out'] .ov__stack {
+  animation: ov-stack-out 160ms both;
+}
+@keyframes ov-stack-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ov-stack-out {
+  55% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.ov[data-phase='in'] .ov__panel {
+  animation: ov-in 400ms backwards;
+}
+.ov[data-phase='in'] .ov__sheet {
+  --turn: -4deg;
+  --aside: -8px;
+  animation: ov-sheet-in 400ms;
+}
+.ov[data-phase='in'] .ov__sheet + .ov__sheet {
+  --turn: 4deg;
+  --aside: 8px;
+}
+.ov[data-phase='out'] .ov__panel {
+  animation: ov-out 160ms cubic-bezier(0.5, 0, 0.9, 0.6) both;
+}
+.ov[data-phase='out'] .ov__sheet {
+  --turn: -3deg;
+  --aside: -4px;
+  animation: ov-sheet-out 160ms;
+}
+.ov[data-phase='out'] .ov__sheet + .ov__sheet {
+  --turn: 3deg;
+  --aside: 4px;
+}
+/* Two beats: out into the fan, then one smooth pull together. */
+@keyframes ov-in {
+  0% {
+    transform: translateY(24px) scale(0.78);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  42% {
+    transform: translateY(2px) scale(0.84);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.1, 1);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes ov-sheet-in {
+  0% {
+    opacity: 1;
+    transform: translateY(24px) scale(0.78);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  42% {
+    transform: translate(var(--aside), 2px) rotate(var(--turn)) scale(0.84);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.1, 1);
+  }
+  /* Exactly under the panel: nothing to see when it goes. */
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ov-out {
+  to {
+    transform: translateY(8px) scale(0.8);
+  }
+}
+/* No fill: before and after, a sheet is not drawn. The last frame is invisible. */
+@keyframes ov-sheet-out {
+  0% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  /* Turned before they get smaller: a smaller sheet is hidden by the panel. */
+  45% {
+    transform: translate(var(--aside), 0) rotate(var(--turn)) scale(0.93);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    opacity: 1;
+    transform: translate(var(--aside), 4px) rotate(var(--turn)) scale(0.8);
+  }
+}
+
+/* The pen line, over the header's own hairline, which is what stays. */
+.ov__head {
+  position: relative;
+}
+.ov__head::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--pp-accent);
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 0 50%;
+}
+.ov[data-phase='in'] .ov__head::after {
+  animation: ov-pen 360ms 220ms;
+}
+@keyframes ov-pen {
+  0% {
+    opacity: 1;
+    transform: scaleX(0);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  62% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+/* Written in from the top, as the pen passes. */
+.ov[data-phase='in'] .ov__body {
+  animation: ov-body 240ms 160ms cubic-bezier(0.3, 0, 0.2, 1) backwards;
+}
+@keyframes ov-body {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+}
+
+/* Another mode or pack while it is up: the body is new, the overlay isn't.
+   No delay, so there is never an empty panel. */
+.ov[data-phase='in'][data-changed] .ov__body {
+  animation: fx-appear 0.22s var(--ease-out) backwards;
+}
+
+/* Calm: the panel rises by itself, without the sheets and the pen. */
+:root[data-motion='calm'] .ov__sheet,
+:root[data-motion='calm'] .ov__head::after {
+  display: none;
+}
+:root[data-motion='calm'] .ov[data-phase='in'] .ov__stack {
+  animation: none;
+}
+:root[data-motion='calm'] .ov[data-phase='in'] .ov__panel {
+  animation: ov-in-calm 260ms var(--ease-out) backwards;
+}
+:root[data-motion='calm'] .ov[data-phase='in'] .ov__body {
+  animation: none;
+}
+@keyframes ov-in-calm {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* Less motion asked for: a plain fade both ways, still from an empty frame. */
+@media (prefers-reduced-motion: reduce) {
+  .ov__sheet,
+  .ov__head::after {
+    display: none;
+  }
+  .ov .ov__stack {
+    animation: none !important;
+  }
+  .ov[data-phase='in'] .ov__panel {
+    animation: fx-fade 140ms ease-out backwards !important;
+  }
+  .ov[data-phase='out'] .ov__panel {
+    animation: ov-fade-out 110ms ease-in both !important;
+  }
+}
+@keyframes ov-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------- header ----------
+   The modes as plain tabs on the left; on the right the pack (a quiet
+   button), "⋯" and close. The empty middle drags the window. */
+.ov__panel {
+  position: relative;
+}
+.ov__head {
+  /* A long body scrolls; it never squeezes the header. */
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 40px;
+  padding: 0 6px 0 6px;
+  border-bottom: 1px solid var(--pp-line);
+  user-select: none;
+  cursor: grab;
+}
+.ov__tabs {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  cursor: default;
+}
+.ov__tab {
+  position: relative;
+  padding: 0 9px;
+  border: none;
+  background: none;
+  color: var(--rt-ink-faint);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+.ov__tab:hover {
+  color: var(--rt-ink);
+}
+.ov__tab.is-on {
+  color: var(--rt-ink);
+  font-weight: 600;
+}
+/* The current mode is underlined, sitting on the header's bottom line. */
+.ov__tab::after {
+  content: '';
+  position: absolute;
+  left: 9px;
+  right: 9px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--pp-accent);
+  scale: 0 1;
+  transition: scale 0.22s var(--ease-out);
+}
+.ov__tab.is-on::after {
+  scale: 1 1;
+}
+.ov__spacer {
+  flex: 1;
+  align-self: stretch;
+}
+.ov__setbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 170px;
+  height: 28px;
+  padding: 0 8px 0 10px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--rt-ink-soft);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.ov__setbtn:hover,
+.ov__setbtn.is-open {
+  background: var(--rt-panel-2);
+  color: var(--rt-ink);
+}
+.ov__setbtn-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ov__setbtn svg {
+  flex: none;
+  color: var(--rt-ink-faint);
+  transition: rotate 0.2s var(--ease-out);
+}
+.ov__setbtn.is-open svg {
+  rotate: 180deg;
+}
+.ov__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--rt-ink-faint);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.ov__icon:hover,
+.ov__icon.is-on {
+  background: var(--rt-panel-2);
+  color: var(--rt-ink);
+}
+
+/* ---------- the header's menus ----------
+   Small popovers under the header's right end. They float over the
+   body, so nothing under them moves; they never reach past the window. */
+@keyframes ov-pop {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+    scale: 0.98;
+  }
+}
+.ov__pop {
+  position: absolute;
+  z-index: 20;
+  top: 42px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 248px;
+  max-height: 340px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  box-sizing: border-box;
+  padding: 5px;
+  border: 1px solid var(--pp-line-strong);
+  border-radius: 10px;
+  background: var(--rt-panel);
+  box-shadow: var(--lift-hi);
+  transform-origin: top right;
+  animation: ov-pop 0.16s var(--ease-out) both;
+}
+.ov__pop[hidden] {
+  display: none;
+}
+.ov__pop[data-state='out'] {
+  animation: ov-pop-out 0.14s ease-in forwards;
+}
+@keyframes ov-pop-out {
+  to {
+    opacity: 0;
+    translate: 0 -4px;
+    scale: 0.98;
+  }
+}
+.ov__poplabel {
+  padding: 7px 9px 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--rt-ink-faint);
+}
+.ov__popgroup + .ov__popgroup {
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px solid var(--pp-line);
+}
+.ov__popitem {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  box-sizing: border-box;
+  padding: 0 9px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  box-shadow: none;
+  color: var(--rt-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ov__popitem:hover {
+  background: var(--rt-panel-2);
+  color: var(--rt-ink);
+}
+.ov__popitem.is-on {
+  font-weight: 600;
+}
+/* The pack you are practising carries a dot. */
+.ov__popitem.is-on::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-left: -1px;
+  border-radius: 50%;
+  background: var(--pp-accent);
+}
+.ov__popitem-main {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ov__popitem-side {
+  flex: none;
+  font-size: 11.5px;
+  color: var(--rt-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+/* What the mode adds to "⋯", above the rest. */
+.ov__popslot:not(:empty) {
+  margin-bottom: 3px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--pp-line);
+}
+/* ---------- body ---------- */
+/* At least this tall, so the window is 480 x 400 at normal size: 400 less the
+   frame (12), the header (40), the panel's borders (2) and the px Overlay.tsx
+   adds. A longer body grows the window, and scrolls once the screen is full. */
+.ov__body {
+  flex: 1 1 auto;
+  min-height: 345px;
+  /* The next question comes in from the side. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  box-sizing: border-box;
+  padding: 10px 12px;
+}
+.ov__center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+.ov__big {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+.ov__text {
+  text-wrap: balance;
+  max-width: 40ch;
+  margin: 0;
+  color: var(--rt-ink-soft);
+  font-size: 13px;
+}
+
+/* ---------- practise ----------
+   The exercise engine's fields (exercises.css), one item, without its card. */
+.ov-practise {
+  display: flex;
+  flex-direction: column;
+}
+.ov-item__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.ov-item__head h2 {
+  margin: 0;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+/* The next question comes in from the right, where Next is. */
+.ov-item > .ex-card {
+  animation: ov-item 0.26s var(--ease-out) backwards;
+}
+@keyframes ov-item {
+  from {
+    opacity: 0;
+    translate: 18px 0;
+  }
+}
+:root[data-motion='calm'] .ov-item > .ex-card {
+  animation-name: fx-fade;
+}
+/* The end of a round. */
+.ov-practise > :is(.ov__big, .rt-btn) {
+  animation: fx-appear 0.3s var(--ease-out) backwards;
+}
+.ov-practise > .rt-btn {
+  animation-delay: 0.08s;
+}
+.ov-item__at {
+  flex: none;
+  color: var(--rt-ink-faint);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.ov-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+}
+.ov-item[hidden] {
+  display: none;
+}
+.ov-item .ex-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+}
+.ov-item .ex-body {
+  padding: 0 0 12px;
+}
+.ov-item .ex-explain {
+  margin: 0 0 12px;
+}
+/* The buttons stay at the bottom, whatever the question's length. */
+.ov-item .ex-foot {
+  margin-top: auto;
+  justify-content: flex-end;
+  padding: 10px 0 0;
+}
+/* Only holds the focus until one of its grades is picked. */
+.ov-item .ex-self:focus {
+  outline: none;
+}
+.ov-item .ex-result {
+  margin: 0 auto 0 0;
+}
+/* Not a phone, whatever exercises.css takes this width for. */
+.ov-item .ex-input {
+  font-size: 14px;
+}
+/* Checked: still to be read, so not greyed out. Not the radio buttons: those
+   of true or false are invisible, over their letters. */
+.ov-item :is(.ex-input, .ex-btn):disabled {
+  opacity: 1;
+  color: inherit;
+  cursor: default;
+}
+.ov-item .ex-btn[aria-pressed='true']:disabled {
+  color: var(--rt-hl);
+}
+
+.ov__body[hidden] {
+  display: none;
+}
+.ov-item__head h2 {
+  flex: 1;
+}
+.pp-page .ov-item__read {
+  flex: none;
+  font-size: 12px;
+}
+
+/* ---------- the guide ----------
+   Always as high, so the window doesn't change with every section. */
+.ov-read {
+  flex: 0 1 470px;
+  display: flex;
+  flex-direction: column;
+  height: 470px;
+  overflow: hidden;
+  padding: 0;
+}
+.ov-read__bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-bottom: 1px solid var(--pp-line);
+  padding: 6px 8px;
+}
+.pp-page .ov-read__back {
+  flex: none;
+  margin: 0 4px;
+  font-size: 12px;
+}
+.ov-read__bar .ov__icon:disabled {
+  opacity: 0.35;
+}
+.ov-read__pages {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  border: none;
+  border-radius: 8px;
+  background: var(--rt-paper);
+  color: var(--rt-ink);
+  padding: 0 2px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.ov-read__pages:hover,
+.ov-read__pages:focus-visible {
+  background: var(--rt-panel-2);
+}
+.ov-read__search {
+  position: relative;
+  flex: none;
+  width: 112px;
+  margin-left: 6px;
+  transition: width 0.22s var(--ease-out);
+}
+.ov-read__search:focus-within {
+  width: 170px;
+}
+.rt-page.pp-page .ov-read__search > .rt-input {
+  width: 100%;
+  height: 28px;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 2px 24px 2px 9px;
+  font-size: 12.5px;
+}
+.ov-read__clear {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--rt-ink-faint);
+  padding: 0;
+}
+.ov-read__clear:hover {
+  background: var(--rt-panel-2);
+  color: var(--rt-ink);
+}
+.ov-read__page {
+  flex: 1;
+  min-height: 0;
+  /* Sections come in from the side. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  padding: 12px;
+}
+/* It has the focus whenever nothing else here does, for the arrow keys. A ring
+   would be a frame round the text all the time. */
+.pp-page .ov-read__page:focus-visible {
+  outline: none;
+}
+.ov-read__text.guide {
+  font-size: 13.5px;
+}
+.ov-read__text.guide > :first-child {
+  margin-top: 0;
+}
+.ov-read__text.guide h2 {
+  padding: 5px 10px;
+  font-size: 15px;
+}
+.ov-read__text.guide h3 {
+  font-size: 14px;
+}
+.ov-read__text.guide .g-columns {
+  grid-auto-flow: row;
+}
+.ov-read__text {
+  --from: 0px;
+  animation: ov-read 0.24s var(--ease-out) backwards;
+}
+.ov-read__text[data-way='1'] {
+  --from: 20px;
+}
+.ov-read__text[data-way='-1'] {
+  --from: -20px;
+}
+@keyframes ov-read {
+  from {
+    opacity: 0;
+    translate: var(--from) 0;
+  }
+}
+:root[data-motion='calm'] .ov-read__text {
+  animation-name: fx-fade;
+}
+.ov-read__hits {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ov-read__hit {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--rt-ink);
+  padding: 7px 9px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  overflow-wrap: anywhere;
+  animation: fx-fade 0.16s ease backwards;
+}
+.ov-read__hit:hover {
+  background: var(--rt-panel-2);
+}
+.pp-page .ov-read__hit:focus-visible {
+  outline-offset: -2px;
+}
+.ov-read__hit mark {
+  border-radius: 2px;
+  background: var(--pp-mark-yellow);
+  color: inherit;
+}
+.ov-read__where {
+  color: var(--pp-accent);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* ---------- drop ---------- */
+.ov-drop {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ov-drop .np-file {
+  padding: 3px 0;
+}
+.ov-drop .np-file__name {
+  font-size: 13px;
+}
+/* Nothing in it yet: the whole body is the place to drop. */
+.ov-drop > .np-drop:only-child {
+  flex: 1;
+  justify-content: center;
+}
+
+/* ---------- runs ---------- */
+.ov-runs {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ov-run {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--pp-line);
+}
+.ov-run p {
+  margin: 0;
+}
+.ov-run__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ov-run__name {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  background: none;
+  color: var(--rt-ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ov-run__name:hover {
+  color: var(--pp-accent);
+}
+.ov-recent {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

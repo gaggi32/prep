@@ -1,0 +1,8 @@
+Velo: das Wichtigste (erfundenes Beispiel)
+
+Übersetzung = Zähne am Kettenblatt / Zähne am Ritzel
+Entfaltung = Übersetzung × Radumfang
+Tempo = Entfaltung × Trittfrequenz
+
+Velotypen: Rennvelo, Mountainbike, Citybike, Cargobike, Faltvelo
+Vor der Fahrt prüfen: Luft, Bremsen, Kette, Licht

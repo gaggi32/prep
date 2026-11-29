@@ -1,0 +1,177 @@
+/* ---------------------------------------------------------------------------
+   Every colour, font and size the app is drawn with, in its four themes:
+   light, dark, and an "eye comfort" variant of each (`data-eye='on'`), which
+   sends almost no blue light. `data-theme` / `data-eye` are stamped on <html>
+   by src/lib/app/theme.ts. Nothing else defines a token.
+
+   Colour is kept for things that mean something:
+     --pp-accent  the main action, progress, what is selected
+     --rt-teal    got it right
+     --rt-rust    got it wrong, removing things, a gap in coverage
+     --rt-gold    needs review, an exam tip
+   The accent is deliberately not the green: "do this next" and "that was
+   correct" sit side by side on every question and must not look alike.
+
+   Two rules keep the dark sets honest:
+     - `--rt-ink` is the foreground, not "a dark colour": in the dark sets it
+       is cream, so borders and text invert together.
+     - `--rt-hl` is always the opposite of `--rt-ink`: the bright surface and
+       the text colour on ink-filled backgrounds.
+   --------------------------------------------------------------------------- */
+
+:root {
+  color-scheme: light;
+
+  /* The faces ship with the app (@fontsource). */
+  --font-mono: 'IBM Plex Mono';
+  --font-sans: 'IBM Plex Sans';
+  --font-pixel: 'Silkscreen';
+  --pp-font: var(--font-sans), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --pp-mono: var(--font-mono), ui-monospace, Menlo, Consolas, monospace;
+
+  --rt-paper: #f6f4ef;
+  --rt-panel: #fffefb;
+  --rt-panel-2: #f0ede6;
+  --rt-ink: #1c1a17;
+  /* Same colour as --rt-ink, as channels, for rgba(ink, alpha) hairlines. */
+  --rt-ink-rgb: 28, 26, 23;
+  --rt-ink-soft: #5d5850;
+  --rt-ink-faint: #8a8378;
+  --rt-rust: #b5482b;
+  --rt-teal: #4f7458;
+  --rt-gold: #b4872e;
+  --rt-hl: #fffefb;
+  --rt-on-gold: #1c1a17;
+  --rt-shadow: rgba(28, 26, 23, 0.08);
+  --rt-shadow-soft: rgba(28, 26, 23, 0.05);
+  --rt-inset: rgba(28, 26, 23, 0.04);
+  --rt-stripe: transparent;
+  --rt-note-ok-bg: #ebf0e8;
+  --rt-note-warn-bg: #f6efdf;
+  --rt-note-warn-line: #c9a35a;
+  --rt-note-warn-ink: #7a5813;
+  --rt-note-err-bg: #f7e9e3;
+  --rt-scroll-track: #f6f4ef;
+  --rt-scroll-thumb: #d6d1c7;
+
+  --pp-accent: #6b4a7a;
+  --pp-accent-soft: #efe7f2;
+  /* The marker, see-through: text is read on it. No meaning of their own. */
+  --pp-mark-yellow: rgba(250, 208, 44, 0.45);
+  --pp-mark-green: rgba(126, 200, 110, 0.4);
+  --pp-mark-pink: rgba(240, 130, 170, 0.36);
+  --pp-line: rgba(var(--rt-ink-rgb), 0.09);
+  --pp-line-strong: rgba(var(--rt-ink-rgb), 0.17);
+  --pp-track: rgba(var(--rt-ink-rgb), 0.08);
+  --pp-radius: 14px;
+  --pp-radius-sm: 10px;
+
+  /* The lift under a card and a stronger one for menus floating on top. */
+  --lift: 0 1px 2px var(--rt-shadow-soft), 0 10px 28px var(--rt-shadow-soft);
+  --lift-hi: 0 2px 4px var(--rt-shadow), 0 18px 40px -12px var(--rt-shadow);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --rt-paper: #131210;
+  --rt-panel: #1b1a17;
+  --rt-panel-2: #25231f;
+  --rt-ink: #ece7dd;
+  --rt-ink-rgb: 236, 231, 221;
+  --rt-ink-soft: #aba498;
+  --rt-ink-faint: #827c73;
+  --rt-rust: #e07b59;
+  --rt-teal: #8fb594;
+  --rt-gold: #d6a64c;
+  --rt-hl: #131210;
+  --rt-on-gold: #131210;
+  --rt-shadow: rgba(0, 0, 0, 0.35);
+  --rt-shadow-soft: rgba(0, 0, 0, 0.2);
+  --rt-inset: rgba(0, 0, 0, 0.25);
+  --rt-note-ok-bg: #1b2419;
+  --rt-note-warn-bg: #272114;
+  --rt-note-warn-line: #a8843d;
+  --rt-note-warn-ink: #e2bd70;
+  --rt-note-err-bg: #2b1a14;
+  --rt-scroll-track: #131210;
+  --rt-scroll-thumb: #34312b;
+
+  --pp-accent: #c3a6d3;
+  --pp-accent-soft: #2a2230;
+  --pp-mark-yellow: rgba(236, 196, 60, 0.34);
+  --pp-mark-green: rgba(110, 190, 110, 0.34);
+  --pp-mark-pink: rgba(235, 110, 155, 0.36);
+}
+
+:root[data-theme='light'][data-eye='on'] {
+  /* Eye comfort: warm paper, brown ink, and a bronze accent instead of the
+     plum, which keeps the main action apart from the olive "correct"
+     without adding blue light. */
+  color-scheme: light;
+
+  --rt-paper: #f2e8d3;
+  --rt-panel: #f7eedb;
+  --rt-panel-2: #ece1c9;
+  --rt-ink: #3d352b;
+  --rt-ink-rgb: 61, 53, 43;
+  --rt-ink-soft: #605446;
+  --rt-ink-faint: #7a6d5c;
+  --rt-rust: #9e5034;
+  --rt-teal: #4a6a50;
+  --rt-gold: #a07a32;
+  --rt-hl: #f7eedb;
+  --rt-on-gold: #2f281f;
+  --rt-shadow: rgba(61, 53, 43, 0.08);
+  --rt-shadow-soft: rgba(61, 53, 43, 0.05);
+  --rt-inset: rgba(61, 53, 43, 0.04);
+  --rt-stripe: transparent;
+  --rt-note-ok-bg: #e4e7d4;
+  --rt-note-warn-bg: #efe2c3;
+  --rt-note-warn-line: #a8843d;
+  --rt-note-warn-ink: #6e5420;
+  --rt-note-err-bg: #f0dccd;
+  --rt-scroll-track: #f2e8d3;
+  --rt-scroll-thumb: #cdbfa5;
+
+  --pp-accent: #7f5a2c;
+  --pp-accent-soft: #eadbbd;
+  --pp-mark-yellow: rgba(228, 176, 30, 0.42);
+  --pp-mark-green: rgba(128, 160, 72, 0.38);
+  --pp-mark-pink: rgba(214, 112, 84, 0.34);
+}
+
+:root[data-theme='dark'][data-eye='on'] {
+  /* Eye comfort, night: the dark set pulled warm, dimmer cream ink. */
+  color-scheme: dark;
+
+  --rt-paper: #17140f;
+  --rt-panel: #1f1b16;
+  --rt-panel-2: #28231c;
+  --rt-ink: #dccfb8;
+  --rt-ink-rgb: 220, 207, 184;
+  --rt-ink-soft: #a99c87;
+  --rt-ink-faint: #857a69;
+  --rt-rust: #d68a63;
+  --rt-teal: #9cb48e;
+  --rt-gold: #cfa555;
+  --rt-hl: #17140f;
+  --rt-on-gold: #17140f;
+  --rt-shadow: rgba(0, 0, 0, 0.35);
+  --rt-shadow-soft: rgba(0, 0, 0, 0.2);
+  --rt-inset: rgba(0, 0, 0, 0.25);
+  --rt-stripe: transparent;
+  --rt-note-ok-bg: #1d2319;
+  --rt-note-warn-bg: #282012;
+  --rt-note-warn-line: #a8843d;
+  --rt-note-warn-ink: #d9b469;
+  --rt-note-err-bg: #2a1b14;
+  --rt-scroll-track: #17140f;
+  --rt-scroll-thumb: #3a332a;
+
+  --pp-accent: #cf9d5c;
+  --pp-accent-soft: #2d2519;
+  --pp-mark-yellow: rgba(220, 170, 50, 0.34);
+  --pp-mark-green: rgba(130, 160, 80, 0.36);
+  --pp-mark-pink: rgba(210, 105, 75, 0.36);
+}

@@ -1,0 +1,32 @@
+{
+  "format": "prep-request",
+  "version": 1,
+  "title": "Velo",
+  "subject": "Beispiel",
+  "language": {
+    "code": "de-CH",
+    "name": "Deutsch (Schweiz)"
+  },
+  "termsLanguage": {
+    "code": "en-GB",
+    "name": "English (UK)"
+  },
+  "depth": "compact",
+  "exerciseAmount": "fewer",
+  "outputs": {
+    "guide": true,
+    "exercises": true
+  },
+  "wishes": "Kurz, mit ein paar Rechenaufgaben.",
+  "examDate": null,
+  "sources": [
+    {
+      "file": "sources/Lernziele.txt",
+      "role": "objectives"
+    },
+    {
+      "file": "sources/Handout Velo.txt",
+      "role": "handout"
+    }
+  ]
+}
