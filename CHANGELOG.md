@@ -2,6 +2,13 @@
 
 All notable changes to Prep. Newest first. Each release: Added / Changed / Fixed / Removed, one line per change a user would notice.
 
+## [Unreleased]
+
+### Added
+- Browser extension for Chrome and Edge (not published yet): choose pages and files on websites where you are signed in, and send them to Prep. Settings → browser extension has a step-by-step guide, and also updates, repairs and removes it.
+- Web imports: files from the extension wait here until you add them to a new pack or delete them. Each shows where it is from.
+- Drop folders and ZIP files on New pack, then choose which files to add.
+
 ## [0.3.0] — 2026-11-30
 
 ### Added

@@ -214,15 +214,20 @@ total, all counted as data comes out. Name checks are `share::check_name`.
 - [ ] Not clicked yet: scanning a part of a page, a changed path, the whole site
 
 ### M4 · Setup and updates
-- [ ] The guide, detection, register, pairing, test transfer, repair, disconnect, remove
-- [ ] Signed direct-install updates, restore, moving to the store, diagnostics
+- [x] The guide, detection, register, pairing, test transfer, repair, disconnect, remove. Tested:
+      register, pairing, test transfer, disconnect and remove (their commands). The guide itself was only looked
+      at (its first step): nobody has clicked through it
+- [x] Signed direct-install updates, restore, diagnostics. Rust tests with throwaway keys; a
+      release signed by the real minisign is accepted. Not tested: a download from GitHub
+      (there is none yet), and "Reload to update" in the panel
+- [ ] Moving to the store: only a text so far. A store button comes with a real listing
 
 ### M5 · Folder and ZIP import, finishing
 - [ ] Folder and ZIP in New pack; overlay drops still work
 - [ ] Accessibility, every error's message
 
 ### M6 · Release preparation
-- [ ] Docs of both repos, CI, release workflow, store texts and pictures
+- [x] Docs of both repos, CI, release workflow, store texts and pictures. The workflows haven't run
 - [ ] Security and privacy review, packages looked through, all tests
 
 ## 9. Spike results

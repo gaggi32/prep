@@ -13,7 +13,11 @@ reference: when in doubt, do what Flashcards does.
 ## Principles
 
 - **Local.** Packs are folders on disk the user can open in Explorer. Prep talks to the
-  network only through the `claude` process it runs and GitHub (update check).
+  network only through the `claude` process it runs and GitHub (its own updates, and the
+  browser extension's releases when the user looks for or installs them). It never opens a
+  website itself and opens no port. The optional extension makes its requests in the browser,
+  on sites the user allowed, and passes chosen files to Prep over a local connection for this
+  user only. Claude's no-network flags stay as they are.
 - **The language is chosen, not guessed.** Every pack has an output language, picked when
   it is made (default from Settings), written into `request.json`, put into the prompt
   and the system prompt, checked after the run, and repaired if wrong. The app UI is
@@ -84,7 +88,9 @@ be *opened* without Claude.
 One screen, top to bottom:
 1. **Materials**: drop zone, pasting + "Add files" (native dialog, Rust). Pasted can be copied
    files and pictures such as screenshots, also while a text field has the focus, unless
-   there is text to paste too. Accepted: PDF, PNG/JPG,
+   there is text to paste too. Dropped folders and ZIP files are shown as a list by folder:
+   the user chooses, files that can't be used say why, and more than fit can't be added. (The overlay
+   says to use New pack for them.) Files from websites: Web imports (below). Accepted: PDF, PNG/JPG,
    TXT/MD, DOCX/PPTX (Prep extracts their text to `.txt`). Each file gets a role chip
    (objectives / solutions / handout / notes / other), guessed from the name ("Lernziele",
    "Learning objectives", "Lösungen", "solution" …) and changeable. Size and page count shown.
@@ -103,6 +109,18 @@ One screen, top to bottom:
    too detailed, focus on calculations, exam is in English".
 6. "Make pack" → creates the folder, copies sources, writes `request.json`, queues a
    `generate` run, goes to the pack's guide tab (which shows the run).
+
+### Web imports (`/packs/imports`)
+Files sent by the browser extension, until they are deleted, also after a restart. Each shows its
+size, date, page title and site (the link is kept without secrets). Shown on top: the space they
+use, of 2 GB. Chosen files are added to New pack and stay here; more than still fit in a pack
+(40) can't be added, and it says how many to deselect. Only the user starts Claude.
+
+### Browser extension (`/settings/browser`)
+From Settings and New pack: a guide that goes on where it was left, then connected browsers, check,
+repair, disconnect, diagnostics and remove. A step is done only when Prep can see it. "Connected"
+needs a test file from the browser. Before that, Prep asks whether the browser may connect (Enter
+says no). Design: `docs/EXTENSION.md`.
 
 ### Pack view (`/packs/:id/…`)
 Header: title, subject, language stamp, exam date, status. Actions: **Practise in overlay**,
@@ -217,6 +235,7 @@ answer starts over. Until then, undoing brings them back.
   with pack.json, request.json, `sources/`, `work/` and `out/`; no history, exports, session,
   scores, highlights or chats). An opened one is always a new pack; daily backup of the
   database (on, keep 2).
+- **browser extension**: opens its page.
 - **system**: start with the computer, check for updates, version + What's new.
 
 ## Overlay (hotkey, 480×400 at normal size)
@@ -314,6 +333,8 @@ Flashcards' `db.rs`: `db_select` / `db_batch`, bound parameters only, schema fil
   `src/lib/store/highlights.ts`.
 - `folders(id, name)` and `filed(pack_id, folder_id)` — the library's folders and which pack
   is in which. An id is never used twice.
+- `imports`, `import_transfers` and `pairings` (only a hash of each browser's secret): the browser
+  extension's, written by Rust alone. The files are in `imports/` in the app data dir.
 - `chats(id, pack_id, title, session_id, created_at, updated_at)` — the session is only there
   after a finished answer (RUNNER §10).
 - `chat_messages(id, chat_id, role, text, context, status, error, wait_until, model, at)` —
@@ -344,4 +365,9 @@ Flashcards' `db.rs`: `db_select` / `db_batch`, bound parameters only, schema fil
   files, streams or devices); links and names that differ only in case are refused. At most
   2000 files and 1 GB, counted as they come out. The two JSON files are checked and written
   anew. `export/` is never imported: Prep opens its own exported pages in the browser.
+- Dropped folders and ZIP files (`tree.rs`): the page gets ids and names to show. Links are never
+  followed. At most 2000 files and 8 levels. ZIPs: names as in a `.preppack`, no doubles, encrypted files or ZIPs
+  in ZIPs. Only chosen files are unpacked, 100 MB each and 1 GB in all, counted as they come out.
+- The browser extension (`docs/EXTENSION.md`): exact ids, a question in Prep, and only messages to
+  send files, cancel its own and show Web imports. Its releases are checked with a key of their own.
 - A change sends Rust the languages at most, never a whole request.
