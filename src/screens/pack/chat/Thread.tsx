@@ -10,6 +10,9 @@ import type { LiveChat } from '@/lib/app/native';
 import { renderAnswer } from '@/lib/pack/markdown';
 import type { ChatMessage } from '@/lib/store/chats';
 
+import { splitAnswer } from '@/lib/chat/files';
+
+import { FileCard } from './FileCard';
 import type { Chat } from './useChat';
 
 /** An answer that isn't saved yet. */
@@ -111,6 +114,7 @@ function Question({ text, context, parts, onOpen, fresh, children }: QuestionPro
 }
 
 type ReplyProps = {
+  packId: string;
   /** Once it is saved. */
   message: ChatMessage | null;
   live: LiveChat | null;
@@ -122,12 +126,20 @@ type ReplyProps = {
 };
 
 /** An answer: being waited for, being written, or saved. One element all along. */
-function Reply({ message, live, language, parts, onOpen, onError, fresh }: ReplyProps) {
+function Reply({ packId, message, live, language, parts, onOpen, onError, fresh }: ReplyProps) {
   const [rises] = useState(fresh);
   const text = message ? message.text : (live?.text ?? '');
+  const pieces = useMemo(() => splitAnswer(text), [text]);
   return (
     <div className={`ct-msg${rises ? ' is-fresh' : ''}`}>
-      {text && <Answer text={text} language={language} parts={parts} onOpen={onOpen} />}
+      {/* By their place: each stays one element while it is written. */}
+      {pieces.map((piece, i) =>
+        piece.kind === 'text' ? (
+          <Answer key={i} text={piece.text} language={language} parts={parts} onOpen={onOpen} />
+        ) : (
+          <FileCard key={i} file={piece} packId={packId} language={language} ready={message !== null} />
+        ),
+      )}
       <Presence when={!message && { step: live?.step, text, since: live?.startedAt }} motion="fold">
         {(now) => (
           <p className="ct-step">
@@ -155,6 +167,7 @@ function Reply({ message, live, language, parts, onOpen, onError, fresh }: Reply
 }
 
 type Props = {
+  packId: string;
   chat: Chat;
   language: string;
   parts: Parts;
@@ -165,7 +178,7 @@ type Props = {
   empty: ReactNode;
 };
 
-export function Thread({ chat, language, parts, onOpen, onEdit, onAgain, empty }: Props) {
+export function Thread({ packId, chat, language, parts, onOpen, onEdit, onAgain, empty }: Props) {
   const { chatId, messages, live, asking, shows } = chat;
   const box = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
@@ -214,7 +227,7 @@ export function Thread({ chat, language, parts, onOpen, onEdit, onAgain, empty }
   useEffect(() => setSettled(shows), [shows]);
   const fresh = settled === shows;
 
-  const reply = { language, parts, onOpen, onError: chat.setError, fresh };
+  const reply = { packId, language, parts, onOpen, onError: chat.setError, fresh };
   const all: (ChatMessage | typeof WAITING)[] = [...before];
   if (asking && !saved) all.push({ ...NEW_QUESTION, text: asking.text, context: asking.context });
   const end = all.at(-1);

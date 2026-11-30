@@ -58,6 +58,7 @@ export function decodeText(data: ArrayBuffer): string {
 /** The folders of a pack, in the order they matter to the user. */
 const GROUPS: [folder: string, title: string][] = [
   ['out', 'study guide and exercises'],
+  ['files', 'your files'],
   ['export', 'exports'],
   ['sources', 'materials'],
   ['work', "Claude's notes"],

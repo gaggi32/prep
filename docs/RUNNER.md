@@ -295,6 +295,10 @@ Each question in a pack's chat is one start of `claude`, in the pack's folder
   the question, not the system text, which stays the same for a pack. Context that only
   followed the screen says so from the second question on: without that, "where is that?"
   was answered about whatever section was open (seen with Opus, 2026-11-29).
+- **Files**: the chat can't write, so a file is a block in the answer (`````file: Name.md``, with four
+  backticks or more; `src/lib/chat/files.ts`). Only a click saves it, and Rust checks its type,
+  name and size (`export.rs`). So text hidden in a PDF can't make files by itself. Not yet
+  tried with the real Claude.
 - **Exam mode** is only an instruction to Claude: it can still read `exercises.json`.
 - The stream: `text_delta` events are the block being written, the `assistant` event has it
   whole. `message_start` throws away what was being written (Claude Code asked again).

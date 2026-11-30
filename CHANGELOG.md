@@ -2,6 +2,12 @@
 
 All notable changes to Prep. Newest first. Each release: Added / Changed / Fixed / Removed, one line per change a user would notice.
 
+## [Unreleased]
+
+### Added
+- Edit a pack's title, subject and exam date: ⋯ → Edit details. Your scores, guide and exercises stay as they are.
+- Ask for a file in the chat, such as a summary or a word list. You can look at it, save it to the pack or somewhere else, and save Markdown files as PDF. Nothing is saved until you click.
+
 ## [0.4.1] — 2026-11-30
 
 ### Added

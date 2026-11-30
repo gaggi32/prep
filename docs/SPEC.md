@@ -125,7 +125,7 @@ says no). Design: `docs/EXTENSION.md`.
 ### Pack view (`/packs/:id/…`)
 Header: title, subject, language stamp, exam date, status. Actions: **Practise in overlay**,
 **Export ▾** (PDF, HTML, both, Glossary → Flashcards), **Change…** (revise),
-**⋯** (Change language…, Make again…, Undo last change…, Put in a folder…, Open folder, Delete pack…). A pack
+**⋯** (Edit details… (title, subject, exam date; without Claude, and its folder keeps its name), Change language…, Make again…, Undo last change…, Put in a folder…, Open folder, Delete pack…). A pack
 that was never made has only the last two.
 
 While a run is going, a band under the header: checklist from Claude's task list, the current
@@ -177,6 +177,9 @@ moves aside for it; in a smaller window it lies over the pack.
   look like the guide. Links open the section, exercise, or file at its page; links to
   anything the pack doesn't have are plain text. Copy, and the model that answered.
 - **Ready questions** fit what the question is about ("Why was I wrong?" after mistakes).
+- **Files**: asked for one, Claude writes a file (.md, .txt or .csv) in its answer. It is a card with a
+  preview, "save to pack" (in `files/`, never over another file), "save as…" and, for Markdown,
+  "save as PDF". Nothing is saved before a click, and the chat itself still only reads.
 - Enter sends, Shift+Enter is a new line, ↑ in the empty input changes the last question,
   Esc leaves what is open (the search, the list, changing), then the panel. Stop keeps what
   there is. Any question can be changed, which replaces all after it; the last one can get a
@@ -232,7 +235,7 @@ answer starts over. Until then, undoing brings them back.
   questions per round (10).
 - **look**: theme (system/light/dark), eye comfort, motion (full/calm/off).
 - **data**: drag packs out as (PDF + HTML, or pack file); packs folder (Open, Move…); save a pack as a `.preppack` file and open one (a zip
-  with pack.json, request.json, `sources/`, `work/` and `out/`; no history, exports, session,
+  with pack.json, request.json, `sources/`, `work/`, `out/` and `files/`; no history, exports, session,
   scores, highlights or chats). An opened one is always a new pack; daily backup of the
   database (always, keep 2), and one with the settings before each new version starts (keep 5).
   Without that one, the database isn't changed.
@@ -313,6 +316,7 @@ the main window is not focused. Click → that pack (Windows; macOS: not yet).
   work/            Claude's notes, formats.md (copied in before each run); .history/ for undo
   out/             guide.md, exercises.json, coverage.json, glossary.json, result.json
   export/          the PDF and HTML
+  files/           what the user kept from the chat
 ```
 The folder is the truth for content; on start (and on window focus) Prep rescans the
 packs folder: new folders with a `pack.json` are adopted, missing ones are marked missing.
@@ -361,7 +365,7 @@ Flashcards' `db.rs`: `db_select` / `db_batch`, bound parameters only, schema fil
   first run of its packs, with its own texts, and only for a pack that never had a run.
 - Claude runs with `--restricted` in the pack folder, no shell, no web, no MCP. In a chat it
   can only read. Only the main window can use the chat.
-- Pack import (`.preppack`, `share.rs`): only `sources/`, `work/` and `out/` are unpacked, into
+- Pack import (`.preppack`, `share.rs`): only `sources/`, `work/`, `out/` and `files/` are unpacked, into
   a new folder and never over a file. Names must be plain on every system (no "..", hidden
   files, streams or devices); links and names that differ only in case are refused. At most
   2000 files and 1 GB, counted as they come out. The two JSON files are checked and written

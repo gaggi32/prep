@@ -665,3 +665,33 @@ button.ct-about:hover {
   color: var(--pp-accent);
   font-weight: 500;
 }
+
+/* ---------- a file in an answer ---------- */
+.ct-file {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--pp-line-strong);
+  border-radius: var(--pp-radius-sm);
+}
+.ct-file__name {
+  margin: 0 0 4px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ct-file summary {
+  padding: 3px 0;
+  cursor: pointer;
+}
+.ct-file__text {
+  overflow: auto;
+  max-height: 320px;
+  margin: 6px 0;
+}
+pre.ct-file__text {
+  font: 12px/1.5 var(--pp-mono);
+  white-space: pre-wrap;
+}
+.ct-file .rt-btnrow {
+  flex-wrap: wrap;
+  margin-top: 8px;
+}

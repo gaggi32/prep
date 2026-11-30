@@ -426,6 +426,7 @@ export function ChatSide({
         </Presence>
         <div className="ct-under" inert={listOpen}>
         <Thread
+          packId={pack.id}
           chat={chat}
           language={language}
           parts={parts}

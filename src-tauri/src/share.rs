@@ -23,7 +23,7 @@ use zip::{CompressionMethod, ZipArchive, ZipWriter};
 use crate::packs::{self, find_file, list_files, PackFile, Request, MAX_FILES, MAX_JSON, PACK_FILE, REQUEST_FILE};
 
 pub const EXTENSION: &str = "preppack";
-const FOLDERS: &[&str] = &["sources", "work", "out"];
+const FOLDERS: &[&str] = &["sources", "work", "out", "files"];
 /// Compressed already: doing it again takes long and saves next to nothing.
 const COMPRESSED: &[&str] = &["pdf", "png", "jpg", "jpeg", "docx", "pptx"];
 

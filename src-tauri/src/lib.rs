@@ -893,6 +893,76 @@ async fn export_pdf(
     }
 }
 
+/// Change a pack's title, subject and exam date. Not while Claude works on
+/// it: it reads them then.
+#[tauri::command]
+async fn edit_pack(app: AppHandle, window: WebviewWindow, id: String, details: packs::Details) -> Result<(), String> {
+    main_only(&window)?;
+    change_packs(&app, move |_, conn, root| {
+        runs::refuse_while_running(conn, Some(&id))?;
+        packs::edit(conn, root, &id, details)
+    })
+    .await?;
+    announce_data_change(&app);
+    Ok(())
+}
+
+/// Keep a file Claude wrote in a chat, after a click: in the pack, or where
+/// a native dialog says. Its name; None when that was cancelled.
+#[tauri::command]
+async fn save_chat_file(
+    app: AppHandle,
+    window: WebviewWindow,
+    id: String,
+    name: String,
+    text: String,
+    in_pack: bool,
+) -> Result<Option<String>, String> {
+    main_only(&window)?;
+    let name = export::own_name(&name, &text)?;
+    if in_pack {
+        let saved = change_packs(&app, move |_, conn, root| {
+            export::keep(&packs::pack_dir(conn, root, &id)?, &name, text.as_bytes())
+        })
+        .await?;
+        announce_data_change(&app);
+        return Ok(Some(saved));
+    }
+    let dialog = app.dialog().file().set_parent(&window).set_title("Save the file").set_file_name(&name);
+    off_main(&app, move |_| {
+        let Some(file) = dialog.blocking_save_file() else { return Ok(None) };
+        let path = file.into_path().map_err(|e| e.to_string())?;
+        std::fs::write(&path, text).map_err(|e| format!("Could not write {name}: {e}"))?;
+        Ok(Some(name))
+    })
+    .await
+}
+
+/// The same for a Markdown file, as a PDF in the pack. None where the
+/// system's print panel takes over.
+#[tauri::command]
+async fn save_chat_pdf(
+    app: AppHandle,
+    window: WebviewWindow,
+    id: String,
+    name: String,
+    text: String,
+    language: String,
+) -> Result<Option<String>, String> {
+    main_only(&window)?;
+    let name = export::own_name(&name, &text)?;
+    let title = name.strip_suffix(".md").ok_or("Only a Markdown file can become a PDF.")?.to_owned();
+    let page = print::Page { title: title.clone(), subject: String::new(), language, guide: text };
+    let printed = off_main(&app, move |app| app.state::<AppState>().printer.print(app, page, build_print)).await?;
+    let Some(bytes) = printed else { return Ok(None) };
+    let saved = change_packs(&app, move |_, conn, root| {
+        export::keep(&packs::pack_dir(conn, root, &id)?, &export::file_name(&title, "pdf"), &bytes)
+    })
+    .await?;
+    announce_data_change(&app);
+    Ok(Some(saved))
+}
+
 /// The exercises as one web page, which the main window puts together.
 #[tauri::command]
 async fn export_html(
@@ -2141,6 +2211,9 @@ pub fn run() {
             reveal_in_folder,
             open_file,
             export_pdf,
+            edit_pack,
+            save_chat_file,
+            save_chat_pdf,
             export_html,
             export_cards,
             save_pack_file,

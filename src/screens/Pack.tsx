@@ -50,6 +50,7 @@ import { loadPractice } from '@/lib/store/practice';
 import { isActive, latestRun, packState, type RunRow } from '@/lib/store/runs';
 
 import { ChangeDialog, type ChangeAt } from './pack/ChangeDialog';
+import { EditDialog } from './pack/EditDialog';
 import { ChatSide, type AskAbout } from './pack/chat/ChatSide';
 import { Check } from './pack/Check';
 import { Coverage } from './pack/Coverage';
@@ -160,6 +161,7 @@ export function PackScreen() {
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [changeAt, setChangeAt] = useState<ChangeAt | null>(null);
+  const [editing, setEditing] = useState(false);
   /** The last change that can be undone. */
   const [changed, setChanged] = useState<LastChange | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -385,6 +387,7 @@ export function PackScreen() {
     const there = p.status !== 'missing';
     const busy = !!active || starting;
     const items: HeadItem[] = [];
+    if (there) items.push({ label: 'Edit details…', hint: 'title, subject, exam date', disabled: busy, run: () => setEditing(true) });
     if (made) {
       items.push({ label: 'Change language…', disabled: busy, run: () => setChangeAt('language') });
       items.push({ label: 'Make again…', hint: 'from the materials', disabled: busy, run: () => void remake(p) });
@@ -780,6 +783,7 @@ export function PackScreen() {
                 onClose={() => setChangeAt(null)}
                 onStart={(wanted) => revisePack(pack.id, wanted)}
               />
+              <EditDialog key={`edit ${pack.id}`} pack={pack} open={editing} onClose={() => setEditing(false)} />
               <ChatSide
                 key={pack.id}
                 pack={pack}

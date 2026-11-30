@@ -185,6 +185,15 @@ export const loadExamplePack = () => call<string>('load_example_pack');
 /** Look for changed pack folders; "data-changed" follows when there are any. */
 export const rescanPacks = () => call<void>('rescan_packs');
 /** The folder goes to the recycle bin, the scores are gone. */
+/** Without Claude; everything else about the pack stays. */
+export const editPack = (id: string, details: { title: string; subject: string; examDate: string | null }) =>
+  call<void>('edit_pack', { id, details });
+/** A file from a chat: in the pack, or where a dialog says. Its name, or null when cancelled. */
+export const saveChatFile = (id: string, name: string, text: string, inPack: boolean) =>
+  call<string | null>('save_chat_file', { id, name, text, inPack });
+/** A Markdown file as a PDF in the pack; null where the print panel takes over. */
+export const saveChatPdf = (id: string, name: string, text: string, language: string) =>
+  call<string | null>('save_chat_pdf', { id, name, text, language });
 export const deletePack = (id: string) => call<void>('delete_pack', { id });
 
 /** `path` is the file's place in the pack, like "sources/Notes.pdf"; `modified` is in milliseconds. */

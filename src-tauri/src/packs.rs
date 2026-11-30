@@ -949,6 +949,37 @@ pub fn update(
     put_row(&*locked(conn)?, &pack, name)
 }
 
+/// What the user can change about a pack without Claude.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Details {
+    pub title: String,
+    pub subject: String,
+    pub exam_date: Option<String>,
+}
+
+/// Change a pack's details, in both of its files or in neither. Its folder
+/// keeps its name.
+pub fn edit(conn: &Mutex<Connection>, root: &Path, id: &str, details: Details) -> Result<(), String> {
+    let path = pack_dir(conn, root, id)?.join(REQUEST_FILE);
+    let old: Request = read_json(path.parent().unwrap_or(root), REQUEST_FILE)?;
+    let Details { title, subject, exam_date } = details;
+    let new = Request { title, subject, exam_date, ..old.clone() }.checked_job()?;
+    let now = now(conn)?;
+    write_json(&path, &new)?;
+    let written = update(conn, root, id, |pack| {
+        pack.title = new.title.clone();
+        pack.subject = new.subject.clone();
+        pack.exam_date = new.exam_date.clone();
+        pack.updated = now;
+        Ok(())
+    });
+    if written.is_err() {
+        let _ = write_json(&path, &old);
+    }
+    written
+}
+
 /// The job and what Claude wrote, for `checkPack` (src/lib/pack/validate.ts):
 /// its `RawPack`. A file that isn't there is None.
 #[derive(Debug, PartialEq, Serialize)]
@@ -1207,6 +1238,33 @@ pub(crate) mod tests {
     }
 
     /// For the tests of runs.rs: a pack, and what is needed to work with it.
+    #[test]
+    fn details_change_in_both_files_or_in_neither() {
+        with_pack(|conn, root, id| {
+            let dir = pack_dir(conn, root, id).unwrap();
+            let details = |title: &str, date: Option<&str>| Details {
+                title: title.into(),
+                subject: " Technik ".into(),
+                exam_date: date.map(Into::into),
+            };
+            let before: Request = read_json(&dir, REQUEST_FILE).unwrap();
+            edit(conn, root, id, details("  Das\nVelo ", Some("2027-01-20"))).unwrap();
+            let (req, pack) = (read_json::<Request>(&dir, REQUEST_FILE).unwrap(), read_pack_file(&dir).unwrap());
+            assert_eq!((req.title.as_str(), req.subject.as_str()), ("Das Velo", "Technik"));
+            assert_eq!((&pack.title, &pack.subject, &pack.exam_date), (&req.title, &req.subject, &req.exam_date));
+            assert_eq!((req.sources, req.wishes, pack.language), (before.sources, before.wishes, before.language.code));
+            assert_eq!(pack_dir(conn, root, id).unwrap(), dir, "its folder stays");
+            assert!(!rescan(conn, root).unwrap(), "the list is in step");
+            for wrong in [details(" ", None), details("x", Some("soon")), details(&"x".repeat(300), None)] {
+                assert!(edit(conn, root, id, wrong).is_err());
+            }
+            // pack.json can't be read: request.json is as before.
+            fs::write(dir.join(PACK_FILE), "{").unwrap();
+            assert!(edit(conn, root, id, details("Other", None)).is_err());
+            assert_eq!(read_json::<Request>(&dir, REQUEST_FILE).unwrap().title, "Das Velo");
+        });
+    }
+
     pub(crate) fn with_pack(test: impl FnOnce(&Mutex<Connection>, &Path, &str)) {
         let desk = Desk::new();
         let id = desk.pack("Recht");

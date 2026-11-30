@@ -62,6 +62,62 @@ pub fn save(dir: &Path, name: &str, bytes: &[u8]) -> Result<String, String> {
     Ok(format!("{FOLDER}/{name}"))
 }
 
+/// Where the files the user keeps from a chat go.
+const OWN_FOLDER: &str = "files";
+/// What Claude may write in a chat: text that nothing runs. FILE_TYPES in
+/// src/lib/chat/files.ts.
+pub const FILE_TYPES: &[&str] = &["md", "txt", "csv"];
+/// Longer than any answer.
+const MAX_OWN: usize = 1024 * 1024;
+
+/// The name for a file from a chat, if it can be saved.
+pub fn own_name(suggested: &str, text: &str) -> Result<String, String> {
+    let path = Path::new(suggested);
+    let kind = extension(path);
+    if !FILE_TYPES.contains(&kind.as_str()) {
+        return Err("Prep only saves Markdown, text and CSV files from a chat.".into());
+    }
+    if text.trim().is_empty() {
+        return Err("This file is empty.".into());
+    }
+    if text.len() > MAX_OWN {
+        return Err("This file is too large.".into());
+    }
+    Ok(file_name(&path.file_stem().unwrap_or_default().to_string_lossy(), &kind))
+}
+
+/// Keep a file in the pack under a name that isn't taken. Returns its place.
+pub fn keep(dir: &Path, name: &str, bytes: &[u8]) -> Result<String, String> {
+    let wanted = dir.join(OWN_FOLDER);
+    if fs::symlink_metadata(&wanted).is_err() {
+        fs::create_dir(&wanted).map_err(|e| format!("Could not make the files folder: {e}"))?;
+    }
+    // Not through a link to somewhere else.
+    let found = find_file(dir, OWN_FOLDER)?;
+    let link = fs::symlink_metadata(&wanted).map_or(true, |m| m.file_type().is_symlink());
+    if link || !found.real.is_dir() {
+        return Err("This pack's files folder can't be used.".into());
+    }
+    let (stem, kind) = name.rsplit_once('.').unwrap_or((name, "txt"));
+    for n in 1..1000 {
+        let free = if n == 1 { name.to_owned() } else { format!("{stem} ({n}).{kind}") };
+        let path = found.real.join(&free);
+        // Never over a file that is there.
+        let mut file = match fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(file) => file,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(format!("Could not write {free}: {e}")),
+        };
+        if let Err(e) = file.write_all(bytes) {
+            drop(file);
+            let _ = fs::remove_file(&path);
+            return Err(format!("Could not write {free}: {e}"));
+        }
+        return Ok(format!("{OWN_FOLDER}/{free}"));
+    }
+    Err(format!("There are too many files called {name}."))
+}
+
 /// An exported web page, to open in the browser. No other page of a pack is:
 /// a page can run scripts.
 pub fn find_page(dir: &Path, rel: &str) -> Result<PathBuf, String> {
@@ -90,6 +146,34 @@ mod tests {
     impl Drop for Dir {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn a_file_from_a_chat_stays_in_the_pack_and_replaces_nothing() {
+        assert_eq!(own_name("Räder.MD", "x").unwrap(), "Räder.md");
+        assert_eq!(own_name("con.txt", "x").unwrap(), "_con.txt");
+        for (name, safe) in [("../../evil.md", "evil.md"), ("/x/evil.csv", "evil.csv"), ("a:b?.txt", "a b.txt")] {
+            let made = own_name(name, "x").unwrap();
+            assert!(!made.contains(['/', '\\', ':']) && !made.contains(".."), "{made}");
+            if cfg!(unix) || !name.contains(':') {
+                assert_eq!(made, safe);
+            }
+        }
+        for name in ["run.exe", "page.html", "x.json", "noext", "a.md.lnk", ""] {
+            assert!(own_name(name, "x").is_err(), "{name}");
+        }
+        assert!(own_name("a.md", " ").is_err() && own_name("a.md", &"x".repeat(MAX_OWN + 1)).is_err());
+
+        let dir = Dir::new();
+        assert_eq!(keep(&dir.0, "a.md", b"one").unwrap(), "files/a.md");
+        assert_eq!(keep(&dir.0, "a.md", b"two").unwrap(), "files/a (2).md");
+        assert_eq!(fs::read(dir.0.join("files/a.md")).unwrap(), b"one");
+        #[cfg(unix)]
+        {
+            let (dir, other) = (Dir::new(), Dir::new());
+            std::os::unix::fs::symlink(&other.0, dir.0.join("files")).unwrap();
+            assert!(keep(&dir.0, "a.md", b"x").is_err() && !other.0.join("a.md").exists());
         }
     }
 
