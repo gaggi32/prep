@@ -4,9 +4,9 @@
   "version": "0.3.0",
   "identifier": "com.gaggi32.prep",
   "build": {
-    "beforeDevCommand": "npm run dev",
+    "beforeDevCommand": "npm run bridge && npm run dev",
     "devUrl": "http://localhost:1450",
-    "beforeBuildCommand": "npm run build",
+    "beforeBuildCommand": "npm run bridge && npm run build",
     "frontendDist": "../dist"
   },
   "app": {
@@ -57,6 +57,7 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "externalBin": ["binaries/prep-bridge"],
     "resources": {
       "../resources/prep-plugin": "prep-plugin"
     },

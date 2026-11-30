@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Prep — exam prep packs from course materials, written by Claude Code on your subscription (Tauri v2 + React).",
   "scripts": {
+    "bridge": "node scripts/build-bridge.mjs",
     "engine": "vite build --config vite.engine.config.ts",
     "dev": "npm run engine && vite",
     "build": "npm run engine && tsc --noEmit && vite build",

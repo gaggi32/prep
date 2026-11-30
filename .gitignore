@@ -21,3 +21,4 @@ dev.json
 
 # the helper's own builds
 /src-tauri/bridge/target/
+/src-tauri/binaries/
