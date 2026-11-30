@@ -1111,3 +1111,9 @@
 .wi-source {
   overflow-wrap: anywhere;
 }
+.wi-row input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--pp-accent);
+}

@@ -173,6 +173,11 @@ fn build_print(app: &AppHandle, label: &str) -> tauri::Result<WebviewWindow> {
 }
 
 fn show_main(app: &AppHandle) {
+    // For tests beside someone who is using the computer.
+    #[cfg(debug_assertions)]
+    if std::env::var_os("PREP_DEV_HIDDEN").is_some() {
+        return;
+    }
     if let Some(win) = app.get_webview_window(MAIN) {
         let _ = win.show();
         let _ = win.unminimize();

@@ -189,10 +189,13 @@ total, all counted as data comes out. Name checks are `share::check_name`.
 - [x] An unpacked extension is updated in place and reloaded
 
 ### M1 · Connection
-- [ ] `prep-bridge` (framing, origin, IPC, start) with tests
-- [ ] Prep: IPC server, pairing, transfers, migration 007, clean-up
-- [ ] Web imports (list, source, size, delete, add to New pack with the 40 limit)
-- [ ] One page and one file, all the way
+- [x] `prep-bridge` (framing, origin, IPC, start) with tests
+- [x] Prep: IPC server, pairing, transfers, migration 007, clean-up. Code: `browser.rs` (messages),
+      `imports.rs` (files), `browser_setup.rs` (helper and browser entries), `browser_app.rs` (the app)
+- [x] Web imports (list, source, size, delete, add to New pack with the 40 limit). Clicked in the
+      test: select all and add. Not clicked: delete, more than 40
+- [x] One page and one file, from the helper to New pack (§9)
+- [ ] The same from the real extension
 
 ### M2 · Collecting
 - [ ] Page, selection, picked part, linked files, images, screenshot, tabs, pasted links
@@ -247,10 +250,22 @@ Linux, in a container without a network):
 
 - The browser refuses an extension that isn't in the manifest ("forbidden"). When it is put
   there, the helper still refuses it. 350 KB came back as sent.
-- **Why not on Windows:** Chrome for Testing has no key of its own. The only two in its
+- **Why not on Windows, with a browser:** Chrome for Testing has no key of its own. The only two in its
   chrome.dll are `Software\Chromium` and `Software\Google\Chrome`, which real browsers use too
   (Edge falls back to both), and both have other programs' entries here. Tests don't write
   there, so finding the helper through the registry is the owner's test.
+
+Helper and real Prep together (`scripts/browser-e2e.mjs`: bundled debug build on Windows with
+its real CSP, hidden, with its own identifier, packs folder and registry key; a script in
+place of the browser). 25 checks pass:
+
+- Setup registers Chrome only. A closed Prep stays closed, unless `hello` may start it: 526 ms.
+- The question in Prep (Enter says no), a 640 KB page in pieces, a PDF, the same file twice, a
+  sign-in page sent as a PDF (refused), the test file (never listed), links without secrets.
+- Prep killed, then started by the helper: still connected, and it shows Web imports.
+- Both files get to New pack under their names. Disconnect and remove work, and nothing stays.
+- Found by it: "2048.0 MB", and checkboxes of two sizes. Fixed, but not looked at since.
+- **Not tested:** a release build, the window coming to the front, macOS.
 
 ## 10. Untested
 

@@ -6,7 +6,9 @@ export function formatSize(bytes: number): string {
   const kb = bytes / 1024;
   // 1023.6 KB would round to "1024 KB".
   if (Math.round(kb) < 1024) return `${Math.round(kb)} KB`;
-  return `${(kb / 1024).toFixed(1)} MB`;
+  const mb = kb / 1024;
+  // As above: 1023.96 MB would become "1024.0 MB".
+  return mb < 1023.95 ? `${mb.toFixed(1)} MB` : `${(mb / 1024).toFixed(1)} GB`;
 }
 
 /** A day as request.json writes it, YYYY-MM-DD, in the user's time zone. */
