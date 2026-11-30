@@ -223,12 +223,16 @@ total, all counted as data comes out. Name checks are `share::check_name`.
 - [ ] Moving to the store: only a text so far. A store button comes with a real listing
 
 ### M5 · Folder and ZIP import, finishing
-- [ ] Folder and ZIP in New pack; overlay drops still work
-- [ ] Accessibility, every error's message
+- [x] Folder and ZIP in New pack; overlay drops still work (`scripts/drop-e2e.mjs`, simulated drops).
+      Following links in folders: the test only runs on macOS and Linux, and hasn't run
+- [x] Every error code has its own text. Names of all controls in the panel are checked
+- [ ] A full keyboard and screen reader check, of the panel and Prep's new screens
 
 ### M6 · Release preparation
 - [x] Docs of both repos, CI, release workflow, store texts and pictures. The workflows haven't run
-- [ ] Security and privacy review, packages looked through, all tests
+- [x] Review by the author of the code, packages and installer looked through, histories searched.
+      Found and fixed: the connection never closed, a request to show Web imports could be lost,
+      ZIP names with "./" were refused. Not an independent review, and the installer wasn't run
 
 ## 9. Spike results
 
@@ -294,8 +298,12 @@ The extension in Chrome for Testing 158 on Windows (headless, panel as a 360 px 
 
 ## 10. Untested
 
-Everything, until §9 or a ticked box says otherwise. Always the owner's: real Chrome and
-Edge, every school platform, macOS, store review.
+Real Chrome and Edge (also finding the helper through the registry, and permission
+questions), version 116, every school platform, macOS, the installer (install, update,
+uninstall), downloads of releases from GitHub, the workflows, full disks, very large files
+through the extension (only 640 KB were sent), "Save to Downloads" with large files,
+screenshots, open tabs, Cancel while sending, Pause and Stop of a scan by click, the guide
+clicked through, "Reload to update", screen readers, store review.
 
 ## 11. Ideas, not now
 
