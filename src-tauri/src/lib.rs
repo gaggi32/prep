@@ -22,6 +22,7 @@ mod runner;
 mod runs;
 mod settings;
 mod share;
+mod tree;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -85,6 +86,8 @@ struct AppState {
     /// mode: two lists, so one never takes the other's files.
     materials: Mutex<Materials>,
     overlay_materials: Mutex<Materials>,
+    /// Folders and ZIP files dropped on New pack, to choose files from.
+    tree: Mutex<tree::Tree>,
     /// Makes the PDFs.
     printer: print::Printer,
     /// Makes the packs, one after another.
@@ -1528,6 +1531,8 @@ struct Staged {
     files: Vec<Material>,
     /// Why some files were not added.
     problems: Vec<String>,
+    /// What dropped folders and ZIP files have in them, to choose from.
+    tree: Vec<tree::Entry>,
 }
 
 /// Add the files `look` finds (with `materials::look` or `look_pasted`) to the
@@ -1544,7 +1549,7 @@ async fn stage(
         let (files, mut problems) = look(&app)?;
         let mut list = materials_of(&app, &label)?;
         problems.extend(list.add(files));
-        Ok(Staged { files: list.list(), problems })
+        Ok(Staged { files: list.list(), problems, tree: Vec::new() })
     })
     .await
     .map_err(|e| e.to_string())?
@@ -1571,10 +1576,35 @@ async fn pick_materials(app: AppHandle, window: WebviewWindow) -> Result<Staged,
 /// Add the files just dropped on the window.
 #[tauri::command]
 async fn stage_dropped(app: AppHandle, window: WebviewWindow) -> Result<Staged, String> {
-    let label = window.label().to_owned();
-    stage(&app, window.label(), move |app| {
-        let paths = materials_of(app, &label)?.take_dropped();
-        Ok(materials::look(paths))
+    let paths = materials_of(&app, window.label())?.take_dropped();
+    // Only New pack has room to choose from them. The overlay says so.
+    let (trees, files): (Vec<_>, Vec<_>) = paths.into_iter().partition(|p| tree::is_tree(p));
+    let mut staged = stage(&app, window.label(), move |_| Ok(materials::look(files))).await?;
+    if trees.is_empty() {
+        return Ok(staged);
+    }
+    if window.label() != MAIN {
+        staged.problems.push("Folders and ZIP files can be dropped on New pack in the main window.".into());
+        return Ok(staged);
+    }
+    let (found, problems) = off_main(&app, move |_| Ok(tree::look(&trees))).await?;
+    staged.problems.extend(problems);
+    staged.tree = app.state::<AppState>().tree.lock().unwrap().set(found);
+    Ok(staged)
+}
+
+/// Add the files chosen from dropped folders and ZIP files, by their ids.
+#[tauri::command]
+async fn stage_from_tree(app: AppHandle, window: WebviewWindow, ids: Vec<u64>) -> Result<Staged, String> {
+    main_only(&window)?;
+    stage(&app, MAIN, move |app| {
+        let room = materials_of(app, MAIN)?.room();
+        // Before anything is unpacked, and not just some of them.
+        if ids.len() > room {
+            return Err(format!("New pack has room for {room} more. Choose fewer."));
+        }
+        let chosen = app.state::<AppState>().tree.lock().unwrap().choose(&ids)?;
+        Ok(tree::materials_from(chosen, &pasted_dir(app)?.join(MAIN)))
     })
     .await
 }
@@ -2131,6 +2161,7 @@ pub fn run() {
             quit_app,
             pick_materials,
             stage_dropped,
+            stage_from_tree,
             stage_pasted,
             open_dropped_packs,
             staged_materials,
@@ -2224,6 +2255,7 @@ pub fn run() {
                 packs_lock: Mutex::new(()),
                 materials: Mutex::new(Materials::default()),
                 overlay_materials: Mutex::new(Materials::default()),
+                tree: Mutex::new(tree::Tree::default()),
                 printer: print::Printer::default(),
                 runner: Runner::default(),
                 chats: Chats::default(),

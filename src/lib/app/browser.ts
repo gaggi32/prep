@@ -29,6 +29,10 @@ export type WebImport = {
 export type WebImports = { items: WebImport[]; used: number; max: number; sources: number };
 export const listImports = () => call<WebImports>('list_imports');
 export const deleteImports = (ids: string[]) => call<void>('delete_imports', { ids });
+/** A file in a dropped folder or ZIP. `problem` says why it can't be used. */
+export type TreeEntry = { id: number; folder: string; name: string; size: number; problem: string | null };
+export const stageFromTree = (ids: number[]) => call<Staged>('stage_from_tree', { ids });
+
 export const stageImports = (ids: string[]) => call<Staged>('stage_imports', { ids });
 
 /** An extension that wants to be approved. */

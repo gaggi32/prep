@@ -74,6 +74,10 @@ impl Materials {
         std::mem::take(&mut self.dropped)
     }
 
+    pub fn room(&self) -> usize {
+        MAX_SOURCES.saturating_sub(self.files.len())
+    }
+
     /// Only the pack files in it, and whether anything else is left to take.
     pub fn take_dropped_packs(&mut self) -> (Vec<PathBuf>, bool) {
         let (packs, rest): (Vec<_>, Vec<_>) =
@@ -157,6 +161,20 @@ pub fn look(paths: Vec<PathBuf>) -> (Vec<Material>, Vec<String>) {
     (files, problems)
 }
 
+/// The same for a file unpacked into a folder of its own, which is ours:
+/// both are gone once it is out of the list.
+pub fn look_own(path: PathBuf) -> (Vec<Material>, Vec<String>) {
+    let (mut files, problems) = look(vec![path.clone()]);
+    for file in &mut files {
+        file.pasted = true;
+    }
+    if files.is_empty() {
+        let _ = fs::remove_file(&path);
+        let _ = path.parent().map(fs::remove_dir);
+    }
+    (files, problems)
+}
+
 /// The same for a pasted file, which is written into `dir` first. The same
 /// file pasted again gets the same path, so [`Materials::add`] skips it.
 pub fn look_pasted(dir: &Path, name: &str, bytes: &[u8]) -> (Vec<Material>, Vec<String>) {
@@ -195,7 +213,7 @@ pub fn plain_name(name: &str) -> String {
 }
 
 /// Whether a pack can be made from a file of this kind and size.
-fn check(kind: &str, size: u64) -> Result<(), String> {
+pub fn check(kind: &str, size: u64) -> Result<(), String> {
     if !TYPES.contains(&kind) {
         return Err("is not a kind of file Prep can read. Save it as a PDF instead.".into());
     }

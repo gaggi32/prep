@@ -61,10 +61,10 @@ export async function stopApp() {
 }
 
 /** Its main window, over the debugging port. */
-export async function mainPage() {
+export async function mainPage(path = /\/(index\.html)?$/) {
   const target = await until('the main window', async () => {
     const list = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
-    return list.find((t) => t.type === 'page' && /\/(index\.html)?(#|$)/.test(new URL(t.url).pathname + new URL(t.url).hash));
+    return list.find((t) => t.type === 'page' && path.test(new URL(t.url).pathname));
   });
   const socket = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((done, failed) => {

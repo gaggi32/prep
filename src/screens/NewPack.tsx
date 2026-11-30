@@ -7,6 +7,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 
 import { Choice, LanguageSelect, TermsSelect } from '@/components/Fields';
 import { IconChevronLeft, IconClose, IconPlus } from '@/components/Icons';
+import { FileTree } from '@/components/FileTree';
 import { LanguageStamp } from '@/components/LanguageStamp';
 import Link from '@/components/Link';
 import { Presence } from '@/components/motion/Presence';
@@ -114,7 +115,7 @@ function Form({ settings }: { settings: Settings }) {
   const navigate = useNavigate();
   const folder = folderIn(useSearchParams()[0]);
   const id = useId();
-  const { files, pdfs, problems, adding } = useMaterials();
+  const { files, pdfs, problems, adding, tree } = useMaterials();
   const [draft, setDraft] = useState(kept);
   const [subjects, setSubjects] = useState<string[]>([]);
   const [making, setMaking] = useState(false);
@@ -221,12 +222,13 @@ function Form({ settings }: { settings: Settings }) {
             <IconPlus />
             {adding ? 'Adding…' : 'Add files'}
           </button>
-          <p className="rt-small">PDF, pictures, text, Word and PowerPoint</p>
+          <p className="rt-small">PDF, pictures, text, Word and PowerPoint. You can also drop folders and ZIP files.</p>
           <p className="rt-small">
             <Link href="/packs/imports">From websites: web imports</Link> ·{' '}
             <Link href="/settings/browser">set up the browser extension</Link>
           </p>
         </div>
+        {tree.length > 0 && <FileTree key={tree[0].id} entries={tree} staged={files.length} disabled={adding || making} />}
         <Presence when={problems.length > 0 && problems} motion="fold">
           {(shown) => (
             <div className="rt-note rt-note--warn np-problems" role="status">

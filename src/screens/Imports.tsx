@@ -140,10 +140,13 @@ export function ImportsScreen() {
                     item={item}
                     chosen={picked.has(item.id)}
                     onChange={(on) => {
-                      const next = new Set(picked);
-                      if (on) next.add(item.id);
-                      else next.delete(item.id);
-                      setPicked(next);
+                      // From the newest: two clicks can come before the list is drawn again.
+                      setPicked((now) => {
+                        const next = new Set(now);
+                        if (on) next.add(item.id);
+                        else next.delete(item.id);
+                        return next;
+                      });
                     }}
                   />
                 ))}

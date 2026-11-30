@@ -1176,3 +1176,26 @@
   font: 12px/1.5 var(--pp-mono);
   white-space: pre-wrap;
 }
+
+/* What is in dropped folders and ZIP files. */
+.np-tree {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--pp-line-strong);
+  border-radius: var(--pp-radius-sm);
+}
+.np-tree__list {
+  overflow: auto;
+  max-height: 360px;
+}
+.np-tree summary {
+  padding: 5px 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.np-tree ul {
+  margin: 4px 0 8px;
+  padding-left: 22px;
+  overflow-wrap: anywhere;
+  list-style: none;
+}

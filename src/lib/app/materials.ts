@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { asApiError } from '@/lib/store/errors';
 
-import { stageImports } from './browser';
+import { stageFromTree, stageImports, type TreeEntry } from './browser';
 import {
   MAX_FILE_MB,
   pickMaterials,
@@ -33,9 +33,11 @@ export type MaterialsState = {
   problems: string[];
   /** Files are being added. */
   adding: boolean;
+  /** What is in the folders and ZIP files dropped last, to choose from. */
+  tree: TreeEntry[];
 };
 
-let state: MaterialsState = { files: [], pdfs: {}, problems: [], adding: false };
+let state: MaterialsState = { files: [], pdfs: {}, problems: [], adding: false, tree: [] };
 const listeners = new Set<() => void>();
 
 function set(changes: Partial<MaterialsState>) {
@@ -82,7 +84,8 @@ async function add(how: () => Promise<Staged>) {
   try {
     const staged = await how();
     setFiles(staged.files);
-    set({ problems: staged.problems });
+    const { tree } = staged as Staged & { tree?: TreeEntry[] };
+    set({ problems: staged.problems, ...(tree?.length ? { tree } : {}) });
   } catch (err) {
     set({ problems: [asApiError(err, 'Could not add the files.').message] });
   } finally {
@@ -94,6 +97,18 @@ async function add(how: () => Promise<Staged>) {
 export const pickFiles = () => add(pickMaterials);
 /** Adds the files just dropped on the window. */
 export const takeDropped = () => add(stageDropped);
+/** Adds files chosen from dropped folders and ZIP files. */
+export async function takeFromTree(ids: number[]) {
+  let done = false;
+  await add(async () => {
+    const staged = await stageFromTree(ids);
+    done = true;
+    return staged;
+  });
+  // When it failed as a whole, the choice stays.
+  if (done) closeTree();
+}
+export const closeTree = () => set({ tree: [] });
 /** Adds these web imports. */
 export const takeImports = (ids: string[]) => add(() => stageImports(ids));
 

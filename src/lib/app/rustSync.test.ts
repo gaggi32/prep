@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
+import { MAX_SOURCES } from '@/components/FileTree';
 import { OPENABLE } from '@/lib/app/files';
 import { SORTS } from '@/lib/app/library';
 import { CHAT_EFFORTS, CHAT_WIDTHS } from '@/lib/app/models';
@@ -31,6 +32,13 @@ describe('packs.rs, for pasted files', () => {
   it('takes files as large', () => {
     const limit = /pub const MAX_READ: u64 = (\d+) \* 1024 \* 1024;/.exec(read('src-tauri/src/packs.rs'));
     expect(Number(limit?.[1])).toBe(MAX_FILE_MB);
+  });
+});
+
+describe('packs.rs, for dropped folders', () => {
+  it('takes as many files', () => {
+    const limit = /pub const MAX_SOURCES: usize = (\d+);/.exec(read('src-tauri/src/packs.rs'));
+    expect(Number(limit?.[1])).toBe(MAX_SOURCES);
   });
 });
 
