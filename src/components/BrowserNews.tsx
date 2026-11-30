@@ -2,7 +2,7 @@
 // imports shown. Rust keeps both, because the window may only be starting.
 
 import { listen } from '@tauri-apps/api/event';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
 
 import { ask } from '@/components/Dialogs';
@@ -30,22 +30,24 @@ async function answer(id: string) {
 
 export function BrowserNews() {
   const navigate = useNavigate();
+  // It is another function after each move to another screen.
+  const go = useRef(navigate);
   useEffect(() => {
-    let gone = false;
+    go.current = navigate;
+  });
+  useEffect(() => {
+    // Reading the news takes it from Rust, so an answer always counts. Begun
+    // anew with each move, this lost the one that was on its way at a start.
     const look = async () => {
       const news = await browserNews();
-      if (gone) return;
-      if (news.show) void navigate('/packs/imports');
+      if (news.show) void go.current('/packs/imports');
       if (news.question) await answer(news.question.id);
     };
     const safely = () => void look().catch(() => {});
     const off = listen('browser-news', safely);
     // Once listening, so that nothing falls in between.
     void off.then(safely).catch(() => {});
-    return () => {
-      gone = true;
-      void off.then((f) => f()).catch(() => {});
-    };
-  }, [navigate]);
+    return () => void off.then((f) => f()).catch(() => {});
+  }, []);
   return null;
 }

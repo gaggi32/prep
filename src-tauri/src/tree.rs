@@ -110,6 +110,12 @@ fn open_zip(path: &Path) -> Result<ZipArchive<BufReader<File>>, String> {
     Ok(zip)
 }
 
+/// Some programs, such as Windows' tar, begin each name with "./": the ZIP
+/// itself. Only that one goes; all that is left is checked as ever.
+fn without_dot(name: &str) -> &str {
+    name.strip_prefix("./").unwrap_or(name)
+}
+
 /// The files in a ZIP. Only its list is read.
 fn look_in_zip(path: &Path, found: &mut Vec<Entry>) -> Result<bool, String> {
     let mut zip = open_zip(path)?;
@@ -118,7 +124,8 @@ fn look_in_zip(path: &Path, found: &mut Vec<Entry>) -> Result<bool, String> {
     for i in 0..zip.len() {
         // Also works for encrypted ones: nothing is decrypted.
         let part = zip.by_index_raw(i).map_err(|_| "is damaged.")?;
-        let Ok(full) = part.name().map(|n| n.into_owned()) else { return Err("has a file name that can't be read.".into()) };
+        let Ok(raw) = part.name().map(|n| n.into_owned()) else { return Err("has a file name that can't be read.".into()) };
+        let full = without_dot(&raw).to_owned();
         let hidden = full.split('/').any(|p| p.starts_with('.') && p != "." && p != "..") || full.starts_with("__MACOSX/");
         if part.is_dir() || hidden {
             continue;
@@ -144,7 +151,7 @@ fn look_in_zip(path: &Path, found: &mut Vec<Entry>) -> Result<bool, String> {
         } else {
             None
         };
-        let mut new = entry(folder, name, part.size(), From::Zip(path.into(), i, full));
+        let mut new = entry(folder, name, part.size(), From::Zip(path.into(), i, raw));
         if let Some(problem) = problem {
             new.problem = Some(problem.into());
         }
@@ -159,7 +166,8 @@ fn look_in_zip(path: &Path, found: &mut Vec<Entry>) -> Result<bool, String> {
 
 /// Unpack one file of a ZIP into a new folder in `dir`. At most `left` bytes.
 fn unpack(zip: &Path, index: usize, name: &str, dir: &Path, left: &mut u64) -> Result<PathBuf, String> {
-    share::check_name(name)?;
+    let plain = without_dot(name);
+    share::check_name(plain)?;
     let mut archive = open_zip(zip)?;
     let mut part = archive.by_index(index).map_err(|_| "can't be unpacked.")?;
     // The ZIP can be another one by now.
@@ -167,7 +175,7 @@ fn unpack(zip: &Path, index: usize, name: &str, dir: &Path, left: &mut u64) -> R
         return Err("isn't in the ZIP any more. Drop it again.".into());
     }
     let folder = dir.join(Uuid::new_v4().to_string());
-    let path = folder.join(name.rsplit('/').next().unwrap_or(name));
+    let path = folder.join(plain.rsplit('/').next().unwrap_or(plain));
     let limit = MAX_READ.min(*left);
     let unpacked = (|| {
         fs::create_dir_all(&folder)?;
@@ -384,6 +392,16 @@ mod tests {
             list.remove(file.id);
         }
         assert_eq!(fs::read_dir(&own).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn names_that_begin_with_a_dot_folder_work_and_stay_checked() {
+        let d = Dir::new();
+        let zip = d.zip(&[("./a.txt", b"a"), ("./w1/b.txt", b"b"), ("./../evil.txt", b"x"), ("././c.txt", b"x"), ("./a.TXT", b"x")]);
+        let (found, _) = look(&[zip]);
+        let usable: Vec<Entry> = found.into_iter().filter(|e| e.problem.is_none()).collect();
+        assert_eq!(shown(&usable), ["course.zip/a.txt", "course.zip/w1/b.txt"]);
+        assert_eq!(materials_from(usable, &d.0.join("own")).0.len(), 2);
     }
 
     #[test]

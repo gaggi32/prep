@@ -135,7 +135,14 @@ export async function runTest(test) {
       } catch {
         // It was never made.
       }
-      for (const dir of dirs) rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+      for (const dir of dirs) {
+        // The web view's processes end a little after the app. What goes wrong
+        // here must not hide what the test found.
+        await until('the app’s folder could be deleted', () => {
+          rmSync(dir, { recursive: true, force: true });
+          return !existsSync(dir);
+        }, 30_000).catch((err) => (failed ??= err));
+      }
     }
     rmSync(temp, { recursive: true, force: true });
   }
