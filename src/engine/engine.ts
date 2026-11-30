@@ -29,6 +29,11 @@ export type EngineOptions = {
   onAsk?: (ex: Exercise) => void;
   /** A check made every answer of a section right. */
   onPerfectSection?: (sectionId: string) => void;
+  /**
+   * Lay out only what can be seen at first, and the rest in small steps right
+   * after: all at once took most of the time until the exercises were there.
+   */
+  inSteps?: boolean;
 };
 
 type Section = { id: string; el: HTMLElement; chip: HTMLButtonElement; cards: Card[] };
@@ -37,6 +42,9 @@ const isPerfect = (s: Section) =>
   s.cards.every(({ result }) => result.done && result.got === result.max);
 
 const COUNT_MS = 500;
+
+/** How many cards are laid out in a step. */
+const STEP = 4;
 
 export class Engine {
   private readonly sections: Section[] = [];
@@ -49,6 +57,9 @@ export class Engine {
   /** The points the score shows, while it counts to the real ones. */
   private shown = 0;
   private frame = 0;
+  /** Not laid out yet, unless they can be seen. */
+  private later: HTMLElement[] = [];
+  private timer = 0;
 
   constructor(
     private readonly root: HTMLElement,
@@ -95,6 +106,17 @@ export class Engine {
     }
     this.points = [...this.cards.values()].reduce((n, c) => n + maxPoints(c.ex), 0);
 
+    if (options.inSteps) {
+      this.later = [...this.cards.values()].map((c) => c.el);
+      for (const el of this.later) el.classList.add('is-later');
+      const step = () => {
+        for (const el of this.later.splice(0, STEP)) el.classList.remove('is-later');
+        // A timer: a hidden window gets no animation frames.
+        if (this.later.length > 0) this.timer = window.setTimeout(step, 16);
+      };
+      // After the first picture, and the tab's own entrance has begun.
+      this.timer = window.setTimeout(step, 60);
+    }
     root.replaceChildren(
       h(
         'div',
@@ -112,6 +134,8 @@ export class Engine {
    * and stay, so one doesn't vanish the moment it is right.
    */
   setFilter(filter: Filter): number {
+    // Not before the first time: it is called right after building.
+    if (filter !== 'all') this.layOutAll();
     let count = 0;
     for (const section of this.sections) {
       let any = false;
@@ -162,11 +186,19 @@ export class Engine {
   }
 
   destroy(): void {
+    clearTimeout(this.timer);
     cancelAnimationFrame(this.frame);
     this.root.replaceChildren();
   }
 
+  /** Now, so that every place on the page is where it stays. */
+  private layOutAll(): void {
+    clearTimeout(this.timer);
+    for (const el of this.later.splice(0)) el.classList.remove('is-later');
+  }
+
   private scrollTo(el: HTMLElement): void {
+    this.layOutAll();
     el.scrollIntoView({ block: 'start', behavior: this.options.motion() === 'full' ? 'smooth' : 'auto' });
   }
 

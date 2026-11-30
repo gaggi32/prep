@@ -90,6 +90,7 @@ export async function mainPage(path = /\/(index\.html)?$/) {
   };
   return {
     run,
+    send,
     close: () => socket.close(),
     invoke: (cmd, args = {}) => run(`window.__TAURI_INTERNALS__.invoke(${JSON.stringify(cmd)}, ${JSON.stringify(args)})`),
     click: (text) =>

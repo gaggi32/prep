@@ -112,6 +112,11 @@
   border-radius: 12px;
   background: var(--rt-panel);
 }
+/* Only for a moment, in the app (engine.ts, inSteps). */
+.ex-card.is-later {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}
 .ex-card:focus-visible {
   outline: 2px solid var(--pp-accent);
   outline-offset: 2px;

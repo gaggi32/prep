@@ -118,6 +118,7 @@ export function Exercises({
         examMode: examNow.current,
         saved: found,
         motion: motionLevel,
+        inSteps: true,
         onAnswers: (ex, answers) => {
           first.current = null;
           drop(ex.id);

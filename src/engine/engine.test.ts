@@ -270,6 +270,31 @@ describe('exam mode', () => {
   });
 });
 
+describe('laying out in steps', () => {
+  const later = () => $$('.is-later').length;
+
+  it('gets to all of them, and to all at once before a jump or a filter', () => {
+    vi.useFakeTimers();
+    mount();
+    expect(later()).toBe(0);
+    mount({ inSteps: true }).setFilter('all');
+    expect(later()).toBe(all.length);
+    vi.advanceTimersByTime(60);
+    expect(later()).toBe(all.length - 4);
+    vi.advanceTimersByTime(1000);
+    expect(later()).toBe(0);
+
+    Element.prototype.scrollIntoView = () => {};
+    mount({ inSteps: true }).reveal(all.at(-1)!.id);
+    expect(later()).toBe(0);
+    mount({ inSteps: true }).setFilter('unchecked');
+    expect(later()).toBe(0);
+    mount({ inSteps: true }).destroy();
+    expect(vi.getTimerCount()).toBe(0);
+    vi.useRealTimers();
+  });
+});
+
 describe('shuffling', () => {
   it('depends on the seed alone and loses nothing', () => {
     const items = [0, 1, 2, 3, 4, 5];

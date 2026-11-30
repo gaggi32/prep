@@ -39,7 +39,7 @@ import { findExercise, WHOLE_PACK, type Focus, type Parts, type Target } from '@
 import { makeCards, makeHtml, makePdf } from '@/lib/export/export';
 import { settledLanguage } from '@/lib/pack/language';
 import { renderGuide } from '@/lib/pack/markdown';
-import { coverageSchema, exercisesSchema, requestSchema } from '@/lib/pack/schema';
+import { coverageSchema, exercisesSchema, requestSchema, type ExercisesFile } from '@/lib/pack/schema';
 import { checkPack, readOutput, type RawPack } from '@/lib/pack/validate';
 import { continuePack, fixPack, makePack, remakePack, revisePack } from '@/lib/runner/start';
 import { asApiError } from '@/lib/store/errors';
@@ -248,18 +248,29 @@ export function PackScreen() {
   useEffect(() => {
     shownTab.current = shown;
   }, [shown]);
+  // Read ahead, so that nothing waits for it at the click. Read again after
+  // the exercises were left and when the overlay changed something; until then
+  // the old is gone, never shown. While they are open, they keep up themselves.
+  const onExercises = tab === 'exercises';
+  const readFor = useRef<ExercisesFile | null>(null);
   useEffect(() => {
-    // Read again the next time.
-    if (tab !== 'exercises' || !exercises) return setOpened(null);
+    if (onExercises && exercises && readFor.current === exercises) return;
+    readFor.current = null;
+    setOpened(null);
+    if (!exercises) return;
     let current = true;
     // It says so itself when it can't be read.
     void loadPractice(id, exercises)
       .catch(() => null)
-      .then((saved) => current && setOpened({ packId: id, file: exercises, saved }));
+      .then((saved) => {
+        if (!current) return;
+        readFor.current = exercises;
+        setOpened({ packId: id, file: exercises, saved });
+      });
     return () => {
       current = false;
     };
-  }, [tab, id, exercises]);
+  }, [onExercises, id, exercises, version]);
 
   // For the chat: what there is to ask about, and what is on the screen.
   const parts = useMemo<Parts>(
