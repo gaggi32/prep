@@ -1,7 +1,7 @@
 {
   "name": "prep",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.4.1",
   "type": "module",
   "description": "Prep — exam prep packs from course materials, written by Claude Code (Tauri v2 + React).",
   "scripts": {

@@ -2,7 +2,7 @@
 
 All notable changes to Prep. Newest first. Each release: Added / Changed / Fixed / Removed, one line per change a user would notice.
 
-## [0.4.0] — 2026-11-30
+## [0.4.1] — 2026-11-30
 
 ### Added
 - Browser extension for Chrome and Edge (not published yet, and Brave, Vivaldi, Opera and Chromium are not tested yet): choose pages and files on websites where you are signed in, and send them to Prep. Settings → browser extension has a step-by-step guide, and also updates, repairs and removes it.
