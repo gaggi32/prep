@@ -154,7 +154,7 @@ impl Default for Settings {
             library_folded: Vec::new(),
             packs_dir: None,
             auto_backup: true,
-            backups_kept: 7,
+            backups_kept: 2,
             check_updates: true,
             autostart: None,
             overlay_pack: None,
