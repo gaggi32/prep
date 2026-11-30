@@ -21,9 +21,9 @@ use crate::browser::PROTOCOLS;
 use crate::imports::hex;
 use crate::{parse_version, share};
 
-/// The public half of the key releases are signed with. None until the owner
-/// has made it: then no release is accepted at all.
-pub const RELEASE_KEY: Option<&str> = None;
+/// The public half of the key releases are signed with. The owner has the
+/// other half. Without a key, no release is accepted at all.
+pub const RELEASE_KEY: Option<&str> = Some("RWQj5ahJ3MrfpGtQsmAdl1B0KOJrNH9fBbmxCF3OFrQvXuxKmwIJhM8G");
 
 pub const MAX_INFO: u64 = 64 * 1024;
 pub const MAX_ZIP: u64 = 10 * 1024 * 1024;
@@ -426,6 +426,17 @@ mod tests {
         let mut changed = json.to_vec();
         changed[20] ^= 1;
         assert!(Release::read(&changed, signature, key, "0.1.0").is_err());
+    }
+
+    #[test]
+    fn the_key_is_a_real_one_and_not_the_updaters() {
+        use base64::prelude::{Engine as _, BASE64_STANDARD};
+        let key = RELEASE_KEY.unwrap();
+        assert!(PublicKey::from_base64(key).is_ok());
+        assert_ne!(key, include_str!("testdata/release.pub").trim(), "the tests' key");
+        let config: Json = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let updater = BASE64_STANDARD.decode(config["plugins"]["updater"]["pubkey"].as_str().unwrap()).unwrap();
+        assert!(!String::from_utf8(updater).unwrap().contains(key));
     }
 
     #[test]
