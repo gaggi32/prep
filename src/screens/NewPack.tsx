@@ -222,6 +222,9 @@ function Form({ settings }: { settings: Settings }) {
             {adding ? 'Adding…' : 'Add files'}
           </button>
           <p className="rt-small">PDF, pictures, text, Word and PowerPoint</p>
+          <p className="rt-small">
+            <Link href="/packs/imports">From websites: web imports</Link>
+          </p>
         </div>
         <Presence when={problems.length > 0 && problems} motion="fold">
           {(shown) => (

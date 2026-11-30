@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { asApiError } from '@/lib/store/errors';
 
+import { stageImports } from './browser';
 import {
   MAX_FILE_MB,
   pickMaterials,
@@ -93,6 +94,8 @@ async function add(how: () => Promise<Staged>) {
 export const pickFiles = () => add(pickMaterials);
 /** Adds the files just dropped on the window. */
 export const takeDropped = () => add(stageDropped);
+/** Adds these web imports. */
+export const takeImports = (ids: string[]) => add(() => stageImports(ids));
 
 async function stageAll(pasted: File[]): Promise<Staged> {
   const problems: string[] = [];

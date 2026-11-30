@@ -2,6 +2,7 @@
 //! may call. The UI is local-only; nothing here loads remote content.
 
 mod browser;
+mod browser_app;
 mod browser_setup;
 mod chat;
 mod claude;
@@ -2145,7 +2146,16 @@ pub fn run() {
             overlay_closed,
             overlay_fit,
             overlay_state,
-            open_main
+            open_main,
+            browser_app::browser_status,
+            browser_app::connect_browser,
+            browser_app::remove_browser,
+            browser_app::disconnect_browser,
+            browser_app::browser_news,
+            browser_app::answer_browser,
+            browser_app::list_imports,
+            browser_app::delete_imports,
+            browser_app::stage_imports
         ])
         .on_window_event(|window, event| match event {
             WindowEvent::Focused(false) if window.label() == OVERLAY => {
@@ -2241,6 +2251,10 @@ pub fn run() {
             spawn_topmost_watch(handle.clone(), topmost);
             runner::start(handle.clone());
             chat::tidy(&handle);
+            // Prep works without the extension, so this never stops a start.
+            if let Err(e) = browser_app::start(&handle) {
+                eprintln!("browser extension: {e}");
+            }
 
             if let Err(e) = register_hotkey(&handle, &prefs.hotkey) {
                 eprintln!("{e}; falling back to {}", settings::DEFAULT_HOTKEY);

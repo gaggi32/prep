@@ -1098,3 +1098,16 @@
   border-color: var(--rt-teal);
   background: var(--rt-teal);
 }
+
+/* Web imports: the whole row is the checkbox's label. */
+.wi-row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  cursor: pointer;
+}
+.wi-source {
+  overflow-wrap: anywhere;
+}
