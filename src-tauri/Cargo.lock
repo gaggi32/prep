@@ -3128,6 +3128,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
  "tauri-winrt-notification",
+ "tokio",
  "trash",
  "uuid",
  "webview2-com",

@@ -34,6 +34,8 @@ prep-bridge = { path = "bridge" }
 # Files from it: their hash, and their pieces.
 sha2 = "0.11"
 base64 = "0.22"
+# The connection to the helper runs on Tauri's runtime, which is this one.
+tokio = { version = "1", features = ["io-util", "time"] }
 # A deleted pack goes to the recycle bin.
 trash = "5"
 # DOCX and PPTX are zip files of XML; only their text is read (extract.rs).
@@ -64,6 +66,9 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Securit
 [target.'cfg(unix)'.dependencies]
 # The same with a process group.
 libc = "0.2"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }
 
 [profile.release]
 codegen-units = 1

@@ -74,6 +74,8 @@ pub struct Committed {
     pub item: String,
     /// The same file was there already, and is kept once.
     pub duplicate: bool,
+    /// The test of the setup guide.
+    pub test: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -209,6 +211,11 @@ fn hash_file(path: &Path) -> Result<String, Code> {
 impl Store {
     pub fn new(dir: PathBuf, conn: Arc<Mutex<Connection>>) -> Self {
         Self { dir, conn, lock: Mutex::new(()), max: MAX_STORE }
+    }
+
+    #[cfg(test)]
+    pub fn conn(&self) -> &Mutex<Connection> {
+        &self.conn
     }
 
     fn db(&self) -> Result<MutexGuard<'_, Connection>, Code> {
@@ -354,7 +361,7 @@ impl Store {
             .optional()
             .map_err(|_| "internal")?;
         if let Some(item) = done {
-            return Ok(Committed { item, duplicate: false });
+            return Ok(Committed { item, duplicate: false, test: false });
         }
         let (Partial { begin, .. }, part) = self.own(pairing, transfer)?;
         if fs::metadata(&part).map_err(failed)?.len() != begin.size {
@@ -374,7 +381,7 @@ impl Store {
         if begin.test {
             self.remember(pairing, transfer, &id)?;
             self.forget_partial(transfer);
-            return Ok(Committed { item: id, duplicate: false });
+            return Ok(Committed { item: id, duplicate: false, test: true });
         }
         let same: Option<String> = self
             .db()?
@@ -388,7 +395,7 @@ impl Store {
         if let Some(item) = same {
             self.remember(pairing, transfer, &item)?;
             self.forget_partial(transfer);
-            return Ok(Committed { item, duplicate: true });
+            return Ok(Committed { item, duplicate: true, test: false });
         }
 
         let name = file_name(&begin.name, &begin.kind);
@@ -406,7 +413,7 @@ impl Store {
             return Err(code);
         }
         self.forget_partial(transfer);
-        Ok(Committed { item: id, duplicate: false })
+        Ok(Committed { item: id, duplicate: false, test: false })
     }
 
     fn list_new(&self, pairing: &str, begin: &Begin, id: &str, name: &str) -> Result<(), Code> {
@@ -654,7 +661,7 @@ pub mod tests {
         assert_eq!(t.store.begin("a", b.clone()), Ok(Begun::Done(done.item.clone())));
         // The same file as a new transfer is kept once.
         let again = send(&t.store, "b.txt", "txt", b"hello world").unwrap();
-        assert_eq!(again, Committed { item: done.item.clone(), duplicate: true });
+        assert_eq!(again, Committed { item: done.item.clone(), duplicate: true, test: false });
         assert_eq!(t.files(), 1);
         // Deleted, it doesn't come back by itself.
         t.store.delete(&[done.item.clone()]).unwrap();

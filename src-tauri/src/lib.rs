@@ -1,6 +1,7 @@
 //! Prep: tray, global hotkey, the two windows, and every command the UI
 //! may call. The UI is local-only; nothing here loads remote content.
 
+mod browser;
 mod chat;
 mod claude;
 mod db;
