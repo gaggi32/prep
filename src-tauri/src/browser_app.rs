@@ -152,8 +152,12 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
     if setup.in_use() {
         listen(app, &setup);
         install(&setup)?;
-        for browser in BROWSERS.into_iter().filter(|b| setup.entry(*b) == Entry::Ours) {
-            setup.register(browser)?;
+        let chosen = setup.chosen();
+        for browser in BROWSERS.into_iter().filter(|b| setup.entry(*b) == Entry::Ours || chosen.contains(b)) {
+            // Another program's entry is left alone, and is no reason to stop.
+            if let Err(e) = setup.register(browser) {
+                eprintln!("browser extension: {e}");
+            }
         }
     }
     Ok(())

@@ -129,9 +129,31 @@ impl Setup {
         }
     }
 
-    /// Whether a browser has our entry, so an installed helper is kept current.
+    fn chosen_file(&self) -> PathBuf {
+        self.dir.join("browsers.json")
+    }
+
+    /// The browsers the user set up. Installing Prep by hand runs the old
+    /// uninstaller, which takes their entries: these are put back at start.
+    pub fn chosen(&self) -> Vec<Browser> {
+        fs::read(self.chosen_file()).ok().and_then(|json| serde_json::from_slice(&json).ok()).unwrap_or_default()
+    }
+
+    fn choose(&self, browser: Browser, on: bool) -> Result<(), String> {
+        let mut chosen = self.chosen();
+        chosen.retain(|b| *b != browser);
+        if on {
+            chosen.push(browser);
+        }
+        let json = serde_json::to_vec(&chosen).map_err(|e| e.to_string())?;
+        fs::create_dir_all(&self.dir)
+            .and_then(|()| write_whole(&self.chosen_file(), &json))
+            .map_err(why("remember the browser"))
+    }
+
+    /// Whether a browser is set up, so an installed helper is kept current.
     pub fn in_use(&self) -> bool {
-        BROWSERS.iter().any(|b| self.entry(*b) == Entry::Ours)
+        !self.chosen().is_empty() || BROWSERS.iter().any(|b| self.entry(*b) == Entry::Ours)
     }
 
     /// Let a browser find the helper. Needs [`Setup::install`] first.
@@ -139,17 +161,21 @@ impl Setup {
         if self.entry(browser) == Entry::Other {
             return Err("Another program uses this entry in the browser. Prep left it as it is.".into());
         }
-        self.write_entry(browser).map_err(|e| format!("Could not add Prep to the browser: {e}"))
+        self.write_entry(browser).map_err(|e| format!("Could not add Prep to the browser: {e}"))?;
+        self.choose(browser, true)
     }
 
     /// Remove our entry, and the helper with the last one.
     pub fn unregister(&self, browser: Browser) -> Result<(), String> {
+        // First, so that a start in between doesn't bring it back.
+        self.choose(browser, false)?;
         if self.entry(browser) == Entry::Ours {
             self.delete_entry(browser).map_err(|e| format!("Could not remove Prep from the browser: {e}"))?;
         }
         if !self.in_use() {
             self.remove_copies(None);
             let _ = fs::remove_file(self.manifest());
+            let _ = fs::remove_file(self.chosen_file());
         }
         Ok(())
     }
@@ -306,6 +332,19 @@ mod tests {
         t.0.unregister(Browser::Edge).unwrap();
         t.0.unregister(Browser::Edge).unwrap();
         assert!(!t.0.in_use() && t.copies() == 0 && !t.0.manifest().exists());
+    }
+
+    #[test]
+    fn an_entry_the_uninstaller_took_can_be_put_back() {
+        let t = Test::new();
+        t.install();
+        t.0.register(Browser::Edge).unwrap();
+        t.0.delete_entry(Browser::Edge).unwrap();
+        assert_eq!(t.0.entry(Browser::Edge), Entry::Missing);
+        assert!(t.0.in_use() && t.0.chosen() == [Browser::Edge]);
+        // Removed by the user, it doesn't come back.
+        t.0.unregister(Browser::Edge).unwrap();
+        assert!(!t.0.in_use() && t.0.chosen().is_empty());
     }
 
     #[test]
