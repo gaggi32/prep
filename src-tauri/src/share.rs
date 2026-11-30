@@ -95,7 +95,7 @@ fn is_device(part: &str) -> bool {
 }
 
 /// A plain place in a pack that means the same on every system.
-fn check_name(name: &str) -> Result<(), String> {
+pub fn check_name(name: &str) -> Result<(), String> {
     let plain = |part: &str| {
         let mut parts = Path::new(part).components();
         matches!((parts.next(), parts.next()), (Some(Component::Normal(p)), None) if p == part)

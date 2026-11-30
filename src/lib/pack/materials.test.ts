@@ -50,6 +50,7 @@ describe('guessTitle', () => {
   it('goes on to the next file when a name says nothing', () => {
     expect(title('Lernziele_XY12b.pdf', 'Kapitel 3.pdf', 'Recht Handout.pdf')).toBe('Recht');
     expect(title('Lernziele.pdf', 'scan 2026.jpg')).toBe('');
+    expect(title('Pasted 09.05.07.png')).toBe('');
     expect(title()).toBe('');
   });
 

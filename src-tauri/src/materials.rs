@@ -1,10 +1,13 @@
-//! The files picked or dropped for a new pack, until it is made.
+//! The files picked, dropped or pasted for a new pack, until it is made.
 //!
 //! Their paths come from the native dialog or from a drop and stay here. The
 //! page gets an id, the name and what it needs to guess a title and a
-//! language, and names files by that id only.
+//! language, and names files by that id only. Pasted files come from the page
+//! itself, as bytes and a name: a copied picture has no path. They are kept
+//! in the app's cache folder until the pack is made.
 
 use std::fs;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::{BufReader, Read};
 use std::path::{Path, PathBuf};
 
@@ -34,6 +37,19 @@ pub struct Material {
     pub sample: String,
     #[serde(skip)]
     path: PathBuf,
+    /// The file is our own copy, gone when it is out of the list.
+    #[serde(skip)]
+    pasted: bool,
+}
+
+impl Material {
+    fn forget(&self) {
+        if self.pasted {
+            let _ = fs::remove_file(&self.path);
+            // Its folder too, unless there is another file in it.
+            let _ = self.path.parent().map(fs::remove_dir);
+        }
+    }
 }
 
 #[derive(Default)]
@@ -75,6 +91,7 @@ impl Materials {
             }
             if self.files.len() >= MAX_SOURCES {
                 problems.push(format!("{} was not added: a pack takes {MAX_SOURCES} files at most.", file.name));
+                file.forget();
                 continue;
             }
             // Never used twice, so an old id can't name another file.
@@ -86,13 +103,23 @@ impl Materials {
     }
 
     pub fn remove(&mut self, id: u64) {
-        self.files.retain(|f| f.id != id);
+        self.remove_where(|f| f.id == id);
     }
 
     /// The pack from these files is made: they are done with. Files added
     /// meanwhile stay.
     pub fn remove_all(&mut self, used: &[NewSource]) {
-        self.files.retain(|f| !used.iter().any(|s| s.id == f.id));
+        self.remove_where(|f| used.iter().any(|s| s.id == f.id));
+    }
+
+    fn remove_where(&mut self, gone: impl Fn(&Material) -> bool) {
+        self.files.retain(|f| {
+            let gone = gone(f);
+            if gone {
+                f.forget();
+            }
+            !gone
+        });
     }
 
     /// The files a new pack names, in its order, each once.
@@ -130,21 +157,64 @@ pub fn look(paths: Vec<PathBuf>) -> (Vec<Material>, Vec<String>) {
     (files, problems)
 }
 
+/// The same for a pasted file, which is written into `dir` first. The same
+/// file pasted again gets the same path, so [`Materials::add`] skips it.
+pub fn look_pasted(dir: &Path, name: &str, bytes: &[u8]) -> (Vec<Material>, Vec<String>) {
+    let name = pasted_name(name);
+    let looked = (|| {
+        check(&extension(Path::new(&name)), bytes.len() as u64)?;
+        let mut hash = DefaultHasher::new();
+        bytes.hash(&mut hash);
+        let folder = dir.join(format!("{:016x}", hash.finish()));
+        let path = folder.join(&name);
+        fs::create_dir_all(&folder)
+            .and_then(|()| fs::write(&path, bytes))
+            .map_err(|e| format!("could not be kept: {e}"))?;
+        let file = Material { pasted: true, ..look_at(&path, &name).inspect_err(|_| {
+            let _ = fs::remove_file(&path);
+            let _ = fs::remove_dir(&folder);
+        })? };
+        Ok::<_, String>(file)
+    })();
+    match looked {
+        Ok(file) => (vec![file], Vec::new()),
+        Err(e) => (Vec::new(), vec![format!("{name} {e}")]),
+    }
+}
+
+/// What the page says a pasted file is called, as a name and nothing else.
+fn pasted_name(name: &str) -> String {
+    let plain: String =
+        name.chars().map(|c| if c.is_control() || "/\\:*?\"<>|".contains(c) { ' ' } else { c }).collect();
+    let plain = plain.trim_matches(['.', ' ']);
+    if share::check_name(plain).is_ok() {
+        return plain.into();
+    }
+    let kind = extension(Path::new(plain));
+    format!("Pasted.{}", if TYPES.contains(&kind.as_str()) { &kind } else { "file" })
+}
+
+/// Whether a pack can be made from a file of this kind and size.
+fn check(kind: &str, size: u64) -> Result<(), String> {
+    if !TYPES.contains(&kind) {
+        return Err("is not a kind of file Prep can read. Save it as a PDF instead.".into());
+    }
+    if size == 0 {
+        return Err("is empty.".into());
+    }
+    if size > MAX_READ {
+        return Err(format!("is too large ({} MB at most).", MAX_READ / 1024 / 1024));
+    }
+    Ok(())
+}
+
 fn look_at(path: &Path, name: &str) -> Result<Material, String> {
     let meta = fs::metadata(path).map_err(|_| "can't be opened.")?;
     if meta.is_dir() {
         return Err("is a folder. Add the files in it instead.".into());
     }
     let kind = extension(path);
-    if !TYPES.contains(&kind.as_str()) {
-        return Err("is not a kind of file Prep can read. Save it as a PDF instead.".into());
-    }
-    if meta.len() == 0 {
-        return Err("is empty.".into());
-    }
-    if meta.len() > MAX_READ {
-        return Err(format!("is too large ({} MB at most).", MAX_READ / 1024 / 1024));
-    }
+    check(&kind, meta.len())?;
     let file = fs::File::open(path).map_err(|_| "can't be opened.")?;
     let (text, pages) = match kind.as_str() {
         "docx" | "pptx" => {
@@ -167,6 +237,7 @@ fn look_at(path: &Path, name: &str) -> Result<Material, String> {
         pages,
         sample: text.chars().take(SAMPLE_CHARS).collect(),
         path: path.into(),
+        pasted: false,
     })
 }
 
@@ -260,6 +331,57 @@ mod tests {
         let mut m = Materials::default();
         let problems = m.add(look(paths).0);
         assert_eq!((m.list().len(), problems.len()), (MAX_SOURCES, 2));
+    }
+
+    #[test]
+    fn a_pasted_file_is_kept_until_it_is_out_of_the_list() {
+        let dir = Folder::new();
+        let pasted = dir.0.join("pasted");
+        let kept = || fs::read_dir(&pasted).unwrap().count();
+        let mut m = Materials::default();
+        // The same file twice is one. Another one of that name is not.
+        for bytes in [b"one", b"one", b"two"] {
+            let (found, problems) = look_pasted(&pasted, "Notizen (1).txt", bytes);
+            assert!(problems.is_empty() && m.add(found).is_empty());
+        }
+        let list = m.list();
+        let got: Vec<(&str, &str)> = list.iter().map(|f| (f.name.as_str(), f.sample.as_str())).collect();
+        assert_eq!(got, [("Notizen (1).txt", "one"), ("Notizen (1).txt", "two")]);
+        assert_eq!(fs::read(&m.imports(&[source(2)]).unwrap()[0].from).unwrap(), b"two");
+        assert_eq!(kept(), 2);
+        m.remove(1);
+        assert_eq!(kept(), 1);
+        m.remove_all(&[source(2)]);
+        assert_eq!(kept(), 0);
+
+        // Only our own copies go.
+        let own = dir.file("own.txt", b"x");
+        m.add(look(vec![own.clone()]).0);
+        m.remove(3);
+        assert!(own.exists() && m.list().is_empty());
+
+        // What can't be added isn't kept.
+        for (name, bytes) in [("run.exe", &b"x"[..]), ("leer.txt", b""), ("kaputt.docx", b"x")] {
+            let (found, problems) = look_pasted(&pasted, name, bytes);
+            assert!(found.is_empty() && problems[0].starts_with(name), "{problems:?}");
+        }
+        m.add(look((0..MAX_SOURCES).map(|i| dir.file(&format!("{i}.txt"), b"x")).collect()).0);
+        assert_eq!(m.add(look_pasted(&pasted, "more.txt", b"x").0).len(), 1);
+        assert_eq!(kept(), 0);
+    }
+
+    #[test]
+    fn a_pasted_name_is_only_ever_a_name() {
+        assert_eq!(pasted_name("Lösungen (2) #1.pdf"), "Lösungen (2) #1.pdf");
+        assert_eq!(pasted_name("../../evil.txt"), "evil.txt");
+        assert_eq!(pasted_name("C:\\x\\evil.txt"), "C  x evil.txt");
+        assert_eq!(pasted_name(".hidden.md"), "hidden.md");
+        for name in ["nul.txt", &format!("{}.txt", "x".repeat(300))] {
+            assert_eq!(pasted_name(name), "Pasted.txt");
+        }
+        for name in ["", "..", "con"] {
+            assert_eq!(pasted_name(name), "Pasted.file", "{name}");
+        }
     }
 
     #[test]

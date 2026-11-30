@@ -13,7 +13,16 @@ import { Presence } from '@/components/motion/Presence';
 import { useFlip } from '@/components/motion/useFlip';
 import { formatSize } from '@/lib/app/format';
 import { folderIn, libraryHref } from '@/lib/app/library';
-import { pickFiles, refreshFiles, removeFile, takeDropped, useFileDrop, useMaterials, type PdfState } from '@/lib/app/materials';
+import {
+  pickFiles,
+  refreshFiles,
+  removeFile,
+  takeDropped,
+  useFileDrop,
+  useFilePaste,
+  useMaterials,
+  type PdfState,
+} from '@/lib/app/materials';
 import { createPack, type Material, type Settings } from '@/lib/app/native';
 import { useSettings } from '@/lib/app/settings';
 import { languageRefOf } from '@/lib/pack/language';
@@ -111,6 +120,7 @@ function Form({ settings }: { settings: Settings }) {
   const [making, setMaking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const dragging = useFileDrop(() => !making && void takeDropped());
+  useFilePaste(!making);
   const list = useRef<HTMLUListElement>(null);
   useFlip(list);
 
@@ -206,7 +216,7 @@ function Form({ settings }: { settings: Settings }) {
           </ul>
         )}
         <div className={`np-drop${dragging ? ' is-over' : ''}${files.length ? ' is-small' : ''}`}>
-          <p>{dragging ? 'Drop them anywhere' : 'Drop learning objectives, solutions, handouts or notes here'}</p>
+          <p>{dragging ? 'Drop them anywhere' : 'Drop or paste learning objectives, solutions, handouts or notes here'}</p>
           <button type="button" className="rt-btn rt-btn--sm" disabled={adding || making} onClick={() => void pickFiles()}>
             <IconPlus />
             {adding ? 'Adding…' : 'Add files'}

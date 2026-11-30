@@ -1342,17 +1342,18 @@ struct Staged {
     problems: Vec<String>,
 }
 
-/// Add files to the list, off the main thread: Word files are read for it.
+/// Add the files `look` finds (with `materials::look` or `look_pasted`) to the
+/// list, off the main thread: Word files are read for it.
 async fn stage(
     app: &AppHandle,
     label: &str,
-    paths: impl FnOnce(&AppHandle) -> Result<Vec<PathBuf>, String> + Send + 'static,
+    look: impl FnOnce(&AppHandle) -> Result<(Vec<Material>, Vec<String>), String> + Send + 'static,
 ) -> Result<Staged, String> {
     // Before a dialog opens for a window that has no list.
     drop(materials_of(app, label)?);
     let (app, label) = (app.clone(), label.to_owned());
     tauri::async_runtime::spawn_blocking(move || {
-        let (files, mut problems) = materials::look(paths(&app)?);
+        let (files, mut problems) = look(&app)?;
         let mut list = materials_of(&app, &label)?;
         problems.extend(list.add(files));
         Ok(Staged { files: list.list(), problems })
@@ -1373,7 +1374,8 @@ async fn pick_materials(app: AppHandle, window: WebviewWindow) -> Result<Staged,
             .set_title("Add course materials")
             .add_filter("Course materials", materials::TYPES)
             .blocking_pick_files();
-        picked.unwrap_or_default().into_iter().map(|f| f.into_path().map_err(|e| e.to_string())).collect()
+        let paths = picked.unwrap_or_default().into_iter().map(|f| f.into_path().map_err(|e| e.to_string()));
+        Ok(materials::look(paths.collect::<Result<_, _>>()?))
     })
     .await
 }
@@ -1382,7 +1384,36 @@ async fn pick_materials(app: AppHandle, window: WebviewWindow) -> Result<Staged,
 #[tauri::command]
 async fn stage_dropped(app: AppHandle, window: WebviewWindow) -> Result<Staged, String> {
     let label = window.label().to_owned();
-    stage(&app, window.label(), move |app| Ok(materials_of(app, &label)?.take_dropped())).await
+    stage(&app, window.label(), move |app| {
+        let paths = materials_of(app, &label)?.take_dropped();
+        Ok(materials::look(paths))
+    })
+    .await
+}
+
+/// Add a file pasted into the window: its bytes, and its name in a header, as
+/// JSON because a header takes only ASCII.
+#[tauri::command]
+async fn stage_pasted(
+    app: AppHandle,
+    window: WebviewWindow,
+    request: tauri::ipc::Request<'_>,
+) -> Result<Staged, String> {
+    let name = request.headers().get("x-name").and_then(|name| serde_json::from_slice::<String>(name.as_bytes()).ok());
+    let (Some(name), tauri::ipc::InvokeBody::Raw(bytes)) = (name, request.body()) else {
+        return Err("Could not read what was pasted.".into());
+    };
+    let (bytes, label) = (bytes.clone(), window.label().to_owned());
+    stage(&app, window.label(), move |app| {
+        // Each window has its own list, and so its own copies.
+        Ok(materials::look_pasted(&pasted_dir(app)?.join(label), &name, &bytes))
+    })
+    .await
+}
+
+/// Where pasted files are until their pack is made.
+fn pasted_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(app.path().app_cache_dir().map_err(|e| e.to_string())?.join("pasted"))
 }
 
 #[tauri::command]
@@ -1907,6 +1938,7 @@ pub fn run() {
             quit_app,
             pick_materials,
             stage_dropped,
+            stage_pasted,
             open_dropped_packs,
             staged_materials,
             unstage_material,

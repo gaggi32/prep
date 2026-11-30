@@ -7,7 +7,18 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { asApiError } from '@/lib/store/errors';
 
-import { pickMaterials, stageDropped, stagedMaterials, stagedPdf, unstageMaterial, type Material, type Staged } from './native';
+import {
+  MAX_FILE_MB,
+  pickMaterials,
+  stageDropped,
+  stagedMaterials,
+  stagedPdf,
+  stagePasted,
+  unstageMaterial,
+  type Material,
+  type Staged,
+} from './native';
+import { pastedFiles, pastedName } from './paste';
 import { LockedPdf, readPdf, type PdfInfo } from './pdf';
 
 /** What pdf.js said: not yet, what it found, locked, or it could not read it. */
@@ -82,6 +93,45 @@ async function add(how: () => Promise<Staged>) {
 export const pickFiles = () => add(pickMaterials);
 /** Adds the files just dropped on the window. */
 export const takeDropped = () => add(stageDropped);
+
+async function stageAll(pasted: File[]): Promise<Staged> {
+  const problems: string[] = [];
+  const now = new Date();
+  // One after another: each is in memory meanwhile.
+  for (const file of pasted) {
+    const name = pastedName(file.name, now);
+    if (file.size > MAX_FILE_MB * 1024 * 1024) {
+      problems.push(`${name} is too large (${MAX_FILE_MB} MB at most).`);
+      continue;
+    }
+    const bytes = await file.arrayBuffer().catch(() => null);
+    if (!bytes) {
+      problems.push(`${name} can't be read. If it is a folder, add the files in it instead.`);
+      continue;
+    }
+    try {
+      problems.push(...(await stagePasted(name, new Uint8Array(bytes))).problems);
+    } catch (err) {
+      problems.push(`${name}: ${asApiError(err, 'could not be added.').message}`);
+    }
+  }
+  return { files: await stagedMaterials(), problems };
+}
+
+/** For a screen that takes files pasted anywhere on it, while `active`. */
+export function useFilePaste(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    function paste(e: ClipboardEvent) {
+      const files = pastedFiles(e.clipboardData, e.target);
+      if (files.length === 0) return;
+      e.preventDefault();
+      void add(() => stageAll(files));
+    }
+    document.addEventListener('paste', paste);
+    return () => document.removeEventListener('paste', paste);
+  }, [active]);
+}
 
 export async function removeFile(id: number) {
   try {

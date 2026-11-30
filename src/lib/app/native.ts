@@ -1,19 +1,20 @@
 // Typed wrappers around the Rust commands in src-tauri/src/lib.rs. Every
 // rejection comes back as an ApiError.
 
-import { invoke } from '@tauri-apps/api/core';
+import { invoke, type InvokeArgs, type InvokeOptions } from '@tauri-apps/api/core';
 
 import type { Sort } from '@/lib/app/library';
 import type { CHAT_EFFORTS } from '@/lib/app/models';
+import { asciiJson } from '@/lib/app/paste';
 import type { SourceRole } from '@/lib/pack/materials';
 import type { AMOUNTS, DEPTHS, PackRequest } from '@/lib/pack/schema';
 import type { RawPack } from '@/lib/pack/validate';
 import type { Change, RunTexts } from '@/lib/runner/prompts';
 import { asApiError } from '@/lib/store/errors';
 
-async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+async function call<T>(cmd: string, args?: InvokeArgs, options?: InvokeOptions): Promise<T> {
   try {
-    return await invoke<T>(cmd, args);
+    return await invoke<T>(cmd, args, options);
   } catch (err) {
     throw asApiError(err);
   }
@@ -140,7 +141,7 @@ export const backupNow = (stamp: string) => call<string>('backup_now', { stamp }
 
 // ---- files for a new pack (materials.rs)
 
-/** A file picked or dropped for a new pack. Its path stays in Rust, which has a list for each window. */
+/** A file picked, dropped or pasted for a new pack. Its path stays in Rust, which has a list for each window. */
 export type Material = {
   id: number;
   name: string;
@@ -157,6 +158,11 @@ export type Staged = { files: Material[]; problems: string[] };
 export const pickMaterials = () => call<Staged>('pick_materials');
 /** Adds the files just dropped ("materials-dropped"). */
 export const stageDropped = () => call<Staged>('stage_dropped');
+/** Adds a pasted file, which Rust keeps a copy of until the pack is made. */
+export const stagePasted = (name: string, bytes: Uint8Array) =>
+  call<Staged>('stage_pasted', bytes, { headers: { 'x-name': asciiJson(name) } });
+/** The largest file a pack takes: MAX_READ in packs.rs. */
+export const MAX_FILE_MB = 100;
 export const stagedMaterials = () => call<Material[]>('staged_materials');
 export const unstageMaterial = (id: number) => call<Material[]>('unstage_material', { id });
 export const stagedPdf = (id: number) => call<ArrayBuffer>('staged_pdf', { id });

@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { Choice, LanguageSelect } from '@/components/Fields';
 import { Presence } from '@/components/motion/Presence';
 import { IconClose, IconPlus } from '@/components/Icons';
-import { pickFiles, refreshFiles, removeFile, takeDropped, useFileDrop, useMaterials } from '@/lib/app/materials';
+import { pickFiles, refreshFiles, removeFile, takeDropped, useFileDrop, useFilePaste, useMaterials } from '@/lib/app/materials';
 import { createPack, type Settings } from '@/lib/app/native';
 import { languageRefOf } from '@/lib/pack/language';
 import { guessRole, guessTitle, languageHint } from '@/lib/pack/materials';
@@ -26,6 +26,7 @@ export function Drop({ settings, onMade }: { settings: Settings; onMade: () => v
   const [making, setMaking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const over = useFileDrop(() => !making && void takeDropped());
+  useFilePaste(!making);
 
   useEffect(() => {
     refreshFiles().catch(() => {});
@@ -85,7 +86,7 @@ export function Drop({ settings, onMade }: { settings: Settings; onMade: () => v
       }}
     >
       <div className={`np-drop${over ? ' is-over' : ''}${files.length ? ' is-small' : ''}`}>
-        <p>{over ? 'Drop them here' : files.length ? 'Drop more files here' : 'Drop course materials here'}</p>
+        <p>{over ? 'Drop them here' : files.length ? 'Drop or paste more files here' : 'Drop or paste course materials here'}</p>
         <button type="button" className="rt-btn rt-btn--sm" disabled={adding || making} onClick={() => void pickFiles()}>
           <IconPlus />
           {adding ? 'Adding…' : 'Add files'}
