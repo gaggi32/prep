@@ -34,6 +34,8 @@ prep-bridge = { path = "bridge" }
 # Files from it: their hash, and their pieces.
 sha2 = "0.11"
 base64 = "0.22"
+# Whether a release of the extension is genuine. The updater uses it too.
+minisign-verify = "0.3"
 # The connection to the helper runs on Tauri's runtime, which is this one.
 tokio = { version = "1", features = ["io-util", "time"] }
 # A deleted pack goes to the recycle bin.
@@ -68,6 +70,8 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Securit
 libc = "0.2"
 
 [dev-dependencies]
+# Throwaway keys, to sign releases in the tests.
+minisign = "0.7"
 tokio = { version = "1", features = ["macros", "rt"] }
 
 [profile.release]

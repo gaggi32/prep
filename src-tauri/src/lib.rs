@@ -9,6 +9,7 @@ mod claude;
 mod db;
 mod dragout;
 mod export;
+mod extension_release;
 mod extract;
 mod history;
 mod imports;
