@@ -124,7 +124,7 @@ function Update({ ext, run, busy }: { ext: Extension; run: Busy; busy: boolean }
       await installExtension(version);
       setOffer(null);
       return folder.version
-        ? 'Updated. Open the extension’s side panel and click “Reload to update” there. It waits for scans and transfers to end. If there is no such button, click the round arrow on Prep’s card on the extensions page.'
+        ? 'Updated. Open the extension’s side panel and click “Reload to update” there. It waits for scans and transfers to end. If there is no such button, click the round arrow on its card on the extensions page.'
         : 'Downloaded and checked. Go on with the steps below.';
     });
   };
@@ -166,7 +166,7 @@ function Update({ ext, run, busy }: { ext: Extension; run: Busy; busy: boolean }
             onClick={() =>
               void run('Going back…', async () => {
                 const now = await restoreExtension();
-                return `Version ${now.version} is back. Click the round arrow on Prep’s card on the browser’s extensions page.`;
+                return `Version ${now.version} is back. Click the round arrow on its card on the browser’s extensions page.`;
               })
             }
           >
@@ -264,7 +264,7 @@ function Guide({ ext, connection, run, busy }: { ext: Extension; connection: Con
               <Picture browser={browser} part="load" />
             </li>
             <li>
-              Click the puzzle piece next to the address bar, then pin <strong>Prep</strong>.
+              Click the puzzle piece next to the address bar, then pin <strong>Collect for Prep</strong>.
               <Picture browser={browser} part="pin" />
             </li>
           </ol>
@@ -275,12 +275,12 @@ function Guide({ ext, connection, run, busy }: { ext: Extension; connection: Con
           extension off. If you stop using the extension, remove it and turn Developer mode off again.
         </p>
         <p>
-          <strong>It worked when</strong> the page shows a card called Prep that is switched on.
+          <strong>It worked when</strong> the page shows a card called Collect for Prep that is switched on.
         </p>
         {ext.folder.version && (
           <label className="np-check">
             <input type="checkbox" checked={kept.loaded} onChange={(e) => keep({ loaded: e.target.checked })} />I see
-            the Prep card, and it is switched on
+            the Collect for Prep card, and it is switched on
           </label>
         )}
         <Help>
@@ -425,7 +425,7 @@ function Manage({ ext, connection, run, busy }: { ext: Extension; connection: Co
 
   const removeAll = async () => {
     const sure = await ask.confirm(
-      'Remove the connection and the downloaded extension? Web imports stay. First remove Prep on the browser’s extensions page: Prep can’t do that for you. If you don’t use other extensions that need it, turn Developer mode off there too.',
+      'Remove the connection and the downloaded extension? Web imports stay. First remove Collect for Prep on the browser’s extensions page: Prep can’t do that for you. If you don’t use other extensions that need it, turn Developer mode off there too.',
       { danger: true, ok: 'remove', safe: true },
     );
     if (!sure) return;
@@ -433,7 +433,7 @@ function Manage({ ext, connection, run, busy }: { ext: Extension; connection: Co
       for (const browser of registered) await removeBrowser(browser);
       await deleteExtension();
       keepGuide({ browser: null, loaded: false });
-      return 'Removed from Prep. If Prep is still on the browser’s extensions page, click Remove there.';
+      return 'Removed from Prep. If Collect for Prep is still on the browser’s extensions page, click Remove there.';
     });
   };
 

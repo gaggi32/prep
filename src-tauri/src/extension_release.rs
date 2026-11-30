@@ -414,6 +414,20 @@ mod tests {
         assert!(Release::read(b"{}", &sign(&keys, b"{}"), &key, "1.2.0").is_err());
     }
 
+    /// testdata/ was signed by minisign 0.11, as the release workflow does it,
+    /// with a throwaway key that wasn't kept.
+    #[test]
+    fn what_the_release_workflow_signs_is_accepted() {
+        let json = include_bytes!("testdata/release.json");
+        let signature = include_str!("testdata/release.json.minisig");
+        let key = include_str!("testdata/release.pub").trim();
+        let release = Release::read(json, signature, key, "0.1.0").unwrap();
+        assert_eq!((release.min_prep.as_str(), release.protocols), ("0.4.0", (1, 1)));
+        let mut changed = json.to_vec();
+        changed[20] ^= 1;
+        assert!(Release::read(&changed, signature, key, "0.1.0").is_err());
+    }
+
     #[test]
     fn the_newest_release_that_fits_can_be_found() {
         let list = serde_json::json!([
