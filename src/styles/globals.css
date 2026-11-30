@@ -9,6 +9,12 @@ body {
   min-height: 100%;
 }
 
+/* Room for the scrollbar also on short screens, so nothing moves sideways
+   between them and long ones. The overlay has none: its body scrolls. */
+html:not(.overlay) {
+  scrollbar-gutter: stable;
+}
+
 body {
   font-family: var(--font-mono), ui-monospace, Menlo, Consolas, monospace;
 }

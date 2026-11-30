@@ -45,13 +45,14 @@ import { asApiError } from '@/lib/store/errors';
 import { filePack, listFolders, makeFolder } from '@/lib/store/folders';
 import type { Highlight } from '@/lib/store/highlights';
 import { getPack, type PackRow } from '@/lib/store/packs';
+import { loadPractice } from '@/lib/store/practice';
 import { isActive, latestRun, packState, type RunRow } from '@/lib/store/runs';
 
 import { ChangeDialog, type ChangeAt } from './pack/ChangeDialog';
 import { ChatSide, type AskAbout } from './pack/chat/ChatSide';
 import { Check } from './pack/Check';
 import { Coverage } from './pack/Coverage';
-import { Exercises } from './pack/Exercises';
+import { Exercises, type Opened } from './pack/Exercises';
 import { Files } from './pack/Files';
 import { Guide } from './pack/Guide';
 import { useHighlights } from './pack/highlight/useHighlights';
@@ -235,6 +236,29 @@ export function PackScreen() {
   const wants = useMemo(() => wantedOutputs(raw), [raw]);
   const language = settledLanguage(pack?.language ?? 'auto', exercises);
   const sections = useMemo(() => renderGuide(guideText ?? '', language), [guideText, language]);
+
+  // Coming to the exercises, the tab before stays until what was saved for
+  // them is read. Without it they were empty first, and the page jumped.
+  const [opened, setOpened] = useState<(Omit<Opened, 'saved'> & { saved: Opened['saved'] | null }) | null>(null);
+  const shownTab = useRef<Tab | null>(null);
+  const isOpened = opened?.packId === id && opened.file === exercises;
+  const shown =
+    tab === 'exercises' && exercises && !isOpened && shownTab.current !== null ? shownTab.current : tab;
+  useEffect(() => {
+    shownTab.current = shown;
+  }, [shown]);
+  useEffect(() => {
+    // Read again the next time.
+    if (tab !== 'exercises' || !exercises) return setOpened(null);
+    let current = true;
+    // It says so itself when it can't be read.
+    void loadPractice(id, exercises)
+      .catch(() => null)
+      .then((saved) => current && setOpened({ packId: id, file: exercises, saved }));
+    return () => {
+      current = false;
+    };
+  }, [tab, id, exercises]);
 
   // For the chat: what there is to ask about, and what is on the screen.
   const parts = useMemo<Parts>(
@@ -482,14 +506,15 @@ export function PackScreen() {
   }
 
   function content(p: PackRow) {
-    switch (tab) {
+    switch (shown) {
       case 'guide':
         if (!guideText?.trim()) return nothing('study guide', wants.guide, null);
         return (
           <Guide
             sections={sections}
             language={language}
-            to={to}
+            // Not one for the exercises, when it only stays for them.
+            to={shown === tab ? to : null}
             onWent={went}
             onView={setSectionId}
             highlights={highlights.list}
@@ -504,6 +529,7 @@ export function PackScreen() {
           <Exercises
             packId={p.id}
             file={exercises}
+            opened={opened?.saved ? { ...opened, saved: opened.saved } : null}
             language={language}
             shuffle={settings.shuffleOptions}
             examSince={examSince}
@@ -718,7 +744,7 @@ export function PackScreen() {
               </nav>
               <DocTools {...view} />
               </div>
-              <div key={tab} className={`dv dv--${tab}`}>
+              <div key={shown} className={`dv dv--${shown}`}>
                 {content(pack)}
               </div>
               <ChangeDialog

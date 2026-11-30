@@ -1,7 +1,7 @@
 // A pack's exercises: the engine (src/engine) in the app, with what the
 // student does saved, filters and exam mode.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { ask } from '@/components/Dialogs';
 import { Confetti } from '@/components/motion/Confetti';
@@ -11,6 +11,7 @@ import { Engine, FILTERS, type Filter } from '@/engine/engine';
 import { announceDataChange, useDataVersion } from '@/lib/app/events';
 import { motionLevel } from '@/lib/app/theme';
 import type { Answers } from '@/lib/pack/grade';
+import type { SavedExercise } from '@/lib/pack/results';
 import type { Exercise, ExercisesFile } from '@/lib/pack/schema';
 import { asApiError } from '@/lib/store/errors';
 import { loadPractice, resetExercises, saveAnswers, saveCheck } from '@/lib/store/practice';
@@ -24,9 +25,14 @@ const NOTHING: Record<Filter, string> = {
   mistakes: 'No mistakes in what you have checked.',
 };
 
+/** What was saved for a pack's exercises, read before they are shown. */
+export type Opened = { packId: string; file: ExercisesFile; saved: ReadonlyMap<string, SavedExercise> };
+
 type Props = {
   packId: string;
   file: ExercisesFile;
+  /** Read just now, so the exercises are there at once. Null reads it here. */
+  opened: Opened | null;
   /** The pack's, with "auto" settled. */
   language: string;
   shuffle: boolean;
@@ -47,7 +53,20 @@ type Props = {
 /** How far down the window an exercise has to start to be the one being read. */
 const READING_SHARE = 0.4;
 
-export function Exercises({ packId, file, language, shuffle, examSince, onExam, to, onWent, onView, onAsk, onSaved }: Props) {
+export function Exercises({
+  packId,
+  file,
+  opened,
+  language,
+  shuffle,
+  examSince,
+  onExam,
+  to,
+  onWent,
+  onView,
+  onAsk,
+  onSaved,
+}: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [engine, setEngine] = useState<Engine | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
@@ -63,8 +82,11 @@ export function Exercises({ packId, file, language, shuffle, examSince, onExam, 
   now.current = { onAsk, onSaved };
   /** Saves what was typed and not saved yet. */
   const flush = useRef<() => void>(() => {});
+  /** `opened`, until anything is saved after it was read. */
+  const first = useRef(opened);
 
-  useEffect(() => {
+  // Before the screen is drawn: with `opened`, it is never drawn without them.
+  useLayoutEffect(() => {
     let current = true;
     let mounted: Engine | null = null;
     const waiting = new Map<string, { ex: Exercise; answers: Answers; timer: number }>();
@@ -88,41 +110,49 @@ export function Exercises({ packId, file, language, shuffle, examSince, onExam, 
       now.current.onSaved();
     };
 
-    loadPractice(packId, file)
-      .then((found) => {
-        if (!current || !root.current) return;
-        mounted = new Engine(root.current, file, {
-          language,
-          seed: shuffle ? packId : null,
-          examMode: examNow.current,
-          saved: found,
-          motion: motionLevel,
-          onAnswers: (ex, answers) => {
-            drop(ex.id);
-            waiting.set(ex.id, { ex, answers, timer: window.setTimeout(() => save(ex.id), SAVE_AFTER) });
-          },
-          onCheck: (ex, results, answers) => {
-            // It has the answers too. All of them, or emptied ones would stay.
-            drop(ex.id);
-            saveAnswers(packId, ex, answers).catch(failed);
-            saveCheck(packId, ex, results, answers).then(saved).catch(failed);
-          },
-          onReset: (ids) => {
-            ids.forEach(drop);
-            resetExercises(packId, ids).then(saved).catch(failed);
-          },
-          onAsk: (ex) => {
-            // So Claude gets the answers as they are.
-            flush.current();
-            now.current.onAsk(ex);
-          },
-          onPerfectSection: () => setPerfect((n) => n + 1),
-        });
-        setFilter('all');
-        setVisible(mounted.setFilter('all'));
-        setEngine(mounted);
-      })
-      .catch((err) => current && setError(asApiError(err, 'Your answers could not be read.').message));
+    const build = (found: Opened['saved']) => {
+      if (!current || !root.current) return;
+      mounted = new Engine(root.current, file, {
+        language,
+        seed: shuffle ? packId : null,
+        examMode: examNow.current,
+        saved: found,
+        motion: motionLevel,
+        onAnswers: (ex, answers) => {
+          first.current = null;
+          drop(ex.id);
+          waiting.set(ex.id, { ex, answers, timer: window.setTimeout(() => save(ex.id), SAVE_AFTER) });
+        },
+        onCheck: (ex, results, answers) => {
+          first.current = null;
+          // It has the answers too. All of them, or emptied ones would stay.
+          drop(ex.id);
+          saveAnswers(packId, ex, answers).catch(failed);
+          saveCheck(packId, ex, results, answers).then(saved).catch(failed);
+        },
+        onReset: (ids) => {
+          first.current = null;
+          ids.forEach(drop);
+          resetExercises(packId, ids).then(saved).catch(failed);
+        },
+        onAsk: (ex) => {
+          // So Claude gets the answers as they are.
+          flush.current();
+          now.current.onAsk(ex);
+        },
+        onPerfectSection: () => setPerfect((n) => n + 1),
+      });
+      setFilter('all');
+      setVisible(mounted.setFilter('all'));
+      setEngine(mounted);
+    };
+    const { current: read } = first;
+    if (read?.packId === packId && read.file === file) build(read.saved);
+    else {
+      loadPractice(packId, file)
+        .then(build)
+        .catch((err) => current && setError(asApiError(err, 'Your answers could not be read.').message));
+    }
 
     return () => {
       flush.current();
@@ -169,6 +199,7 @@ export function Exercises({ packId, file, language, shuffle, examSince, onExam, 
   useEffect(() => {
     if (!engine || version === 0) return;
     let current = true;
+    first.current = null;
     flush.current();
     loadPractice(packId, file)
       .then((saved) => current && engine.load(saved))
