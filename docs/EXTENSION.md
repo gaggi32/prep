@@ -203,11 +203,15 @@ total, all counted as data comes out. Name checks are `share::check_name`.
 - [x] Groups, search, filters, sorting, select all/none, preview, rename, duplicates, totals. Not
       clicked in the test: rename, group select, the filters and sorting lists
 - [x] Combining pages, sending with Retry failed, Downloads fallback. Cancel: only its code in a unit test
-- [ ] Status "changed" (comes with M3)
+- [x] Status "changed"
 
 ### M3 · Course scan
-- [ ] Scope, limits, risky links, redirects, back-off, sign-in and error pages, pause/resume
-- [ ] Moodle adapter, history, Check for changes, rendered pages in a tab
+- [x] Scope, limits, risky links, redirects, back-off, sign-in and error pages, resume (§9). Pause and
+      Stop: in unit tests, not clicked
+- [x] Moodle adapter (invented pages only), history, Check for changes
+- [x] Pages that need a tab are listed with a hint to use "This page". The other way, a controlled
+      background tab, isn't built: there, the browser follows redirects before they can be checked
+- [ ] Not clicked yet: scanning a part of a page, a changed path, the whole site
 
 ### M4 · Setup and updates
 - [ ] The guide, detection, register, pairing, test transfer, repair, disconnect, remove
@@ -277,6 +281,10 @@ The extension in Chrome for Testing 158 on Windows (headless, panel as a 360 px 
   ones, a failed selection wasn't shown, and "saved" was said when a download only began.
 - `npm run test:prep`: the real extension, helper and Prep, 13 checks. **Replaced:** only how
   the browser finds and starts the helper (registry keys shared with real browsers).
+- `npm run test:scan`: 28 checks, twice in a row, with the site's log as proof: exactly the
+  expected pages, no other site, no sign-in page, no form. It waits for Retry-After, and after the
+  worker was stopped or the sign-in expired it goes on only after Resume. Changed and new
+  pages are found. A change in a file that is only linked is not, and the panel says so.
 - **Not tested:** a real side panel, real permission questions, screen readers, 116.
 
 ## 10. Untested
