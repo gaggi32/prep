@@ -36,7 +36,8 @@ describe('the setup guide', () => {
     const not = connection({ pairings: [] });
     expect(progress('chrome', ext(), not, true).install).toBe('said');
     expect(progress('chrome', ext(), not, false).install).toBe('todo');
-    expect(progress('chrome', ext({ version: null }), not, true).install).toBe('todo');
+    // From somewhere else than Prep's folder.
+    expect(progress('chrome', ext({ version: null }), not, true).install).toBe('said');
     expect(progress('chrome', ext({ broken: true }), not, true).install).toBe('todo');
     // Connecting proves it, also for one from the store.
     expect(progress('chrome', ext({ version: null }), connection(), false).install).toBe('done');

@@ -277,7 +277,8 @@ function Guide({ ext, connection, run, busy }: { ext: Extension; connection: Con
         <p>
           <strong>It worked when</strong> the page shows a card called Collect for Prep that is switched on.
         </p>
-        {ext.folder.version && (
+        {!ext.folder.version && <p>Already added it another way? Then tick this and go on.</p>}
+        {!ext.folder.broken && (
           <label className="np-check">
             <input type="checkbox" checked={kept.loaded} onChange={(e) => keep({ loaded: e.target.checked })} />I see
             the Collect for Prep card, and it is switched on

@@ -74,11 +74,11 @@ export function progress(browser: Browser | null, ext: Extension, connection: Co
   const found = browser !== null && ext[browser].installed;
   const connected =
     browser !== null && connection[browser] === 'ours' && connection.helper && connection.listening && working(connection).length > 0;
-  const there = ext.folder.version !== null && !ext.folder.broken;
   return {
     browser: found ? 'done' : 'todo',
     // Whether the browser has loaded it only shows once it connects.
-    install: connected ? 'done' : there && loaded ? 'said' : 'todo',
+    // It can also be from somewhere else than Prep's folder, such as a store.
+    install: connected ? 'done' : loaded && !ext.folder.broken ? 'said' : 'todo',
     connect: connected ? 'done' : 'todo',
     finish: connected ? 'done' : 'todo',
   };

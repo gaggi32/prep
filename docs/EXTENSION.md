@@ -220,6 +220,7 @@ total, all counted as data comes out. Name checks are `share::check_name`.
 - [x] Signed direct-install updates, restore, diagnostics. Rust tests with throwaway keys; a
       release signed by the real minisign is accepted. Not tested: a download from GitHub
       (there is none yet), and "Reload to update" in the panel
+- [x] The release key is in Prep (2026-11-30). Not yet checked against a real signed release
 - [ ] Moving to the store: only a text so far. A store button comes with a real listing
 
 ### M5 · Folder and ZIP import, finishing
