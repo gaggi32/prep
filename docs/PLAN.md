@@ -338,6 +338,19 @@ DESIGN → Motion).
       way to drag and Escape, a click still opens, edge scrolling, the folder's buttons, the
       ⋯ menu's question (cancelled), a restart, and a good, a broken and another file dropped
       together. Not checked: a real mouse and real file drops, making a pack in a folder, macOS.
+- [x] Dragging packs, their files and new exports out of the window, and pasting materials
+      (the owner, 2026-11-30). In v0.3.0. `drag` is a copy without its Linux part
+      (`src-tauri/vendor/drag/Cargo.toml` says why).
+- [x] The owner tried it and found it slow (2026-11-30). Measured in the hidden debug build:
+      making the `.preppack` took 920 ms, now 40 ms. During our own drag no window heard
+      anything before it was over, now after 5 ms (with a stand-in for the drag that keeps the
+      main thread as busy). A pack is now its PDF and HTML file, made 0.5 s after the pointer
+      comes to it, and the drag is asked for 8 ms after it leaves the window. The exercises
+      tab was drawn empty first: the page went from 2870 to 780 px and its scrollbar went and
+      came back. Now it is one step.
+- [ ] The owner: drag a pack onto the desktop (a PDF and an HTML file) and, with the setting
+      changed, as a pack file; out and back onto a folder; a file from a pack's Files tab onto
+      the overlay's Drop tab, which lights up meanwhile; a file from Explorer onto it.
 - [ ] v0.1.0 installed, updating itself to v0.1.1.
 **Done when** v0.1.0 installs from GitHub on Windows and updates itself to v0.1.1.
 

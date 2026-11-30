@@ -66,13 +66,25 @@ be *opened* without Claude.
   (Escape cancels; near the window's edge the page scrolls). "Put in a folder…" in a pack's
   ⋯ menu does the same from the keyboard. Folders only arrange the library: nothing moves on
   disk, and a pack keeps its subject.
+- Dragged out of the window (8 px over its edge, 40 px at the top, for the title bar), a pack
+  is the files Export → Both makes, or its `.preppack` (Settings → data), and the system goes
+  on with the drag. On macOS there is no PDF, because only the print panel can make one. The
+  PDF and HTML are made when the pointer rests on a pack (120 ms), or at the latest when the
+  drag starts; the `.preppack` only then, since it can be large. They are used again until
+  what they are made from changes. Let go before they are made, nothing is dropped and the
+  library says so; so it does when Claude is working on the pack or it isn't made yet.
+  Brought back into the window, they are never added, but a folder still takes the pack. They
+  are in the app's cache, used for 6 days and kept for 7: what they were dropped on may still
+  be reading them.
 - "New pack" button, and dropping files anywhere on the library opens New pack with them.
   Started in a folder, the pack goes into it. Dropped `.preppack` files are added as packs
   instead, also to the folder shown.
 
 ### New pack (`/packs/new`)
 One screen, top to bottom:
-1. **Materials**: drop zone + "Add files" (native dialog, Rust). Accepted: PDF, PNG/JPG,
+1. **Materials**: drop zone, pasting + "Add files" (native dialog, Rust). Pasted can be copied
+   files and pictures such as screenshots, also while a text field has the focus, unless
+   there is text to paste too. Accepted: PDF, PNG/JPG,
    TXT/MD, DOCX/PPTX (Prep extracts their text to `.txt`). Each file gets a role chip
    (objectives / solutions / handout / notes / other), guessed from the name ("Lernziele",
    "Learning objectives", "Lösungen", "solution" …) and changeable. Size and page count shown.
@@ -201,10 +213,10 @@ answer starts over. Until then, undoing brings them back.
 - **practice**: shuffle multiple-choice options (on); exam mode by default (off); overlay
   questions per round (10).
 - **look**: theme (system/light/dark), eye comfort, motion (full/calm/off).
-- **data**: packs folder (Open, Move…); save a pack as a `.preppack` file and open one (a zip
+- **data**: drag packs out as (PDF + HTML, or pack file); packs folder (Open, Move…); save a pack as a `.preppack` file and open one (a zip
   with pack.json, request.json, `sources/`, `work/` and `out/`; no history, exports, session,
   scores, highlights or chats). An opened one is always a new pack; daily backup of the
-  database (on, keep 7).
+  database (on, keep 2).
 - **system**: start with the computer, check for updates, version + What's new.
 
 ## Overlay (hotkey, 480×400 at normal size)
@@ -240,7 +252,7 @@ exercise (Practise), Open the study guide, New pack…, Settings. Modes (Ctrl+1�
    goes to the same section.
 3. **Runs** — the queue: running pack with its checklist and current step, Cancel and "stop for now"; queued
    packs; recent finished (Open, Export). The tray's "a pack is ready" also opens this.
-4. **Drop** — a drop zone: drop files → mini form (title, language select, depth) → Make
+4. **Drop** — a drop zone: drop or paste files → mini form (title, language select, depth) → Make
    pack. The whole New pack in 3 fields, for "the teacher just sent the PDF". The rest is
    as in Settings. Its files are not New pack's. Then it shows Runs.
 
@@ -316,6 +328,9 @@ Flashcards' `db.rs`: `db_select` / `db_batch`, bound parameters only, schema fil
 - Strict CSP (Flashcards' plus `worker-src 'self'` for pdf.js); no remote content; the
   guide renderer has HTML off; exercise strings render through the same inline-Markdown
   renderer (no `innerHTML` with pack text anywhere else).
+- Pasted files are the only ones whose bytes come from the UI, because a copied picture has no
+  path. Rust checks name, kind and size, and keeps them in `pasted/` in the app's cache until
+  the pack is made, they are removed from the list, or Prep starts again.
 - The UI never names a path: files go through Rust dialogs and pack-relative paths that
   Rust checks stay inside the pack folder (`canonicalize` + `starts_with`); links through
   `open_link`'s allow-list (claude.com, github.com/gaggi32/prep).

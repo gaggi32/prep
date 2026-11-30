@@ -2,6 +2,20 @@
 
 All notable changes to Prep. Newest first. Each release: Added / Changed / Fixed / Removed, one line per change a user would notice.
 
+## [0.3.0] — 2026-11-30
+
+### Added
+- Drag a pack from the library out of the window to share it: onto the desktop, into a folder, a mail or a chat. It arrives as two files anyone can open: the study guide as a PDF and the exercises as HTML (on a Mac only the HTML file). Settings → data can make it a .preppack file instead. Dragging it onto a folder in Prep still puts it there.
+- Drag any file of a pack out of the window, from its Files tab. A PDF or HTML file you have just exported can also be dragged from the "Saved" message.
+- Paste files into New pack and the overlay's Drop tab with Ctrl+V (⌘V on a Mac): files you copied in Explorer or Finder, and pictures such as screenshots.
+
+### Changed
+- Saving a pack as a .preppack file is much faster, because files that are already compressed, such as PDFs, are stored as they are.
+- New installations keep 2 backups instead of 7. If you already use Prep, your number stays the same. You can change it in Settings → data.
+
+### Fixed
+- Opening a pack's exercises no longer makes the page jump, and nothing moves sideways any more between short and long screens.
+
 ## [0.2.0] — 2026-11-29
 
 ### Added

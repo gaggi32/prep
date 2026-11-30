@@ -33,10 +33,10 @@ the `claude` command that is installed and signed in on your computer.
   doing on every learning objective.
 - **Hotkey overlay.** <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd>
   (<kbd>⌘</kbd>+<kbd>⌥</kbd>+<kbd>P</kbd>): practise a few items from a pack, read its guide,
-  watch a pack being made, or drop a PDF to start a new one.
+  watch a pack being made, or drop or paste a PDF to start a new one.
 - **Exports.** Study guide as PDF, exercises as one HTML file, glossary as a set for the
-  Flashcards app. A whole pack can be saved as one `.preppack` file and opened on another
-  computer.
+  Flashcards app. Drag a pack out of the window to share its PDF and HTML file. A whole
+  pack can be saved as one `.preppack` file and opened on another computer.
 
 ## Install
 
