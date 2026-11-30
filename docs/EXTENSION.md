@@ -131,7 +131,7 @@ extension; a protocol is dropped only when no supported release needs it.
 ## 5. Extension
 
 Manifest V3. Required: `activeTab`, `scripting`, `sidePanel`, `storage`,
-`nativeMessaging`, `offscreen`, `unlimitedStorage` (collected files wait in IndexedDB).
+`nativeMessaging`, `unlimitedStorage`, and `offscreen` once the scan needs it (collected files wait in IndexedDB).
 Optional, each asked for when it is first used: `tabs` (open tabs), `downloads` (the
 Downloads fallback), `webRequest` (reading where a redirect leads, see below), and
 `https://*/*` and `http://*/*` one origin at a time. Never: cookies, history, debugger, or
@@ -195,12 +195,15 @@ total, all counted as data comes out. Name checks are `share::check_name`.
 - [x] Web imports (list, source, size, delete, add to New pack with the 40 limit). Clicked in the
       test: select all and add. Not clicked: delete, more than 40
 - [x] One page and one file, from the helper to New pack (§9)
-- [ ] The same from the real extension
+- [x] The same from the real extension (§9)
 
 ### M2 · Collecting
-- [ ] Page, selection, picked part, linked files, images, screenshot, tabs, pasted links
-- [ ] Tree, search, filters, sorting, select all/none, preview, rename, duplicates, totals
-- [ ] Combining pages, sending with Cancel and Retry failed, Downloads fallback
+- [x] Page, selection, picked part, linked files, images, pasted links
+- [ ] Screenshot and open tabs: built, not tested yet. Permission questions can't be answered headless
+- [x] Groups, search, filters, sorting, select all/none, preview, rename, duplicates, totals. Not
+      clicked in the test: rename, group select, the filters and sorting lists
+- [x] Combining pages, sending with Retry failed, Downloads fallback. Cancel: only its code in a unit test
+- [ ] Status "changed" (comes with M3)
 
 ### M3 · Course scan
 - [ ] Scope, limits, risky links, redirects, back-off, sign-in and error pages, pause/resume
@@ -266,6 +269,15 @@ place of the browser). 25 checks pass:
 - Both files get to New pack under their names. Disconnect and remove work, and nothing stays.
 - Found by it: "2048.0 MB", and checkboxes of two sizes. Fixed, but not looked at since.
 - **Not tested:** a release build, the window coming to the front, macOS.
+
+The extension in Chrome for Testing 158 on Windows (headless, panel as a 360 px tab):
+
+- `npm run test:browser`, without Prep: 30 checks, six runs in a row. Found by it and fixed: the list's
+  order was random (fractions too small for a date's number), older answers could replace newer
+  ones, a failed selection wasn't shown, and "saved" was said when a download only began.
+- `npm run test:prep`: the real extension, helper and Prep, 13 checks. **Replaced:** only how
+  the browser finds and starts the helper (registry keys shared with real browsers).
+- **Not tested:** a real side panel, real permission questions, screen readers, 116.
 
 ## 10. Untested
 
