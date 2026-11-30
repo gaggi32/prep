@@ -85,7 +85,9 @@ await runTest(async () => {
   await stopApp();
 
   const manifest = JSON.parse(readFileSync(join(dataDir, `browser/${IDENTIFIER}.json`), 'utf8'));
-  check('the manifest lets in one exact extension', manifest.allowed_origins.join() === ORIGIN, manifest.allowed_origins);
+  const RELEASED = 'chrome-extension://adfppfenohabmlggapmmipkjefbianma/';
+  // A debug build also lets in the development one.
+  check('the manifest lets in two exact extensions', manifest.allowed_origins.join() === [RELEASED, ORIGIN].join(), manifest.allowed_origins);
   check('the browser starts the copy', manifest.path.startsWith(join(dataDir, 'browser')), 'another place');
 
   let browser = connect(manifest.path);
