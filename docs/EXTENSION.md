@@ -225,7 +225,7 @@ total, all counted as data comes out. Name checks are `share::check_name`.
 
 ### M5 · Folder and ZIP import, finishing
 - [x] Folder and ZIP in New pack; overlay drops still work (`scripts/drop-e2e.mjs`, simulated drops).
-      Following links in folders: the test only runs on macOS and Linux, and hasn't run
+      Links in folders aren't followed: that test only runs on macOS and Linux, and passes on Linux
 - [x] Every error code has its own text. Names of all controls in the panel are checked
 - [ ] A full keyboard and screen reader check, of the panel and Prep's new screens
 

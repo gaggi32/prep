@@ -272,6 +272,11 @@ mod tests {
         let name = name();
         let mut listener = Listener::bind(&name).unwrap();
         assert!(Listener::bind(&name).is_err(), "the name is taken");
+        // There, finding that out takes a connection, which is gone by now. It
+        // comes first, before the ones this test makes. Prep ignores it.
+        if cfg!(unix) {
+            let _ = listener.accept().await;
+        }
         let big = vec![b'x'; MAX_FRAME];
         for _ in 0..3 {
             let (server, client) = tokio::join!(listener.accept(), connect(&name));
