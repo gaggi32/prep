@@ -301,7 +301,10 @@ pub async fn list_imports(app: AppHandle, window: WebviewWindow) -> Result<Impor
 #[tauri::command]
 pub async fn delete_imports(app: AppHandle, window: WebviewWindow, ids: Vec<String>) -> Result<(), String> {
     main_only(&window)?;
-    off_main(&app, move |app| state(app).store.delete(&ids).map_err(text)).await
+    let result = off_main(&app, move |app| state(app).store.delete(&ids).map_err(text)).await;
+    // For the count in the bar. Some can be gone even when one failed.
+    let _ = app.emit_to(MAIN, "imports-changed", ());
+    result
 }
 
 /// Add imports to New pack's materials, named by their ids. They stay in the

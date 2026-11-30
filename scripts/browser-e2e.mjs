@@ -162,6 +162,7 @@ await runTest(async () => {
   await sleep(500);
   await page.picture('3-new-pack');
   check('they also stay in the list', (await page.invoke('list_imports')).items.length === 2);
+  await until('the bar says how many there are', () => page.run(`document.querySelector('.pp-bar a[href="#/packs/imports"]')?.textContent.includes('(2)')`));
 
   const { pairings } = await page.invoke('browser_status');
   await page.invoke('disconnect_browser', { id: pairings[0].id });

@@ -188,6 +188,8 @@ pub struct Offer {
     new_permissions: Vec<String>,
     /// There is a newer one, but it needs a newer Prep.
     update_prep: bool,
+    /// There is no release at all.
+    unreleased: bool,
 }
 
 /// Look for the newest release that fits. Changes nothing.
@@ -200,9 +202,17 @@ pub async fn check_extension(app: AppHandle, window: WebviewWindow) -> Result<Of
     let list = release_list(&app).await?;
     let folder = folder(&app)?;
     let there = folder.installed().version;
-    let mut offer = Offer { version: None, newer: false, notes: String::new(), new_permissions: vec![], update_prep: false };
+    let found = versions(&list);
+    let mut offer = Offer {
+        version: None,
+        newer: false,
+        notes: String::new(),
+        new_permissions: vec![],
+        update_prep: false,
+        unreleased: found.is_empty(),
+    };
     // Not through all of them: each takes two downloads.
-    for version in versions(&list).into_iter().take(5) {
+    for version in found.into_iter().take(5) {
         // One that isn't genuine ends the search. An older one isn't taken
         // in its place, or breaking the newest would be a way to downgrade.
         let found = release(&app, &version).await?;

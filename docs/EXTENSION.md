@@ -199,7 +199,10 @@ total, all counted as data comes out. Name checks are `share::check_name`.
 
 ### M2 · Collecting
 - [x] Page, selection, picked part, linked files, images, pasted links
-- [ ] Screenshot and open tabs: built, not tested yet. Permission questions can't be answered headless
+- [x] Open tabs with the files they link to, and scans that start from several tabs, one after
+      another (`test:scan`; the browser's own permission question isn't in it)
+- [x] Esc while the side panel has the keys, and its "Stop picking" button (`test:browser`)
+- [ ] Screenshot: built, not tested yet. Permission questions can't be answered headless
 - [x] Groups, search, filters, sorting, select all/none, preview, rename, duplicates, totals. Not
       clicked in the test: rename, group select, the filters and sorting lists
 - [x] Combining pages, sending with Retry failed, Downloads fallback. Cancel: only its code in a unit test
@@ -211,7 +214,10 @@ total, all counted as data comes out. Name checks are `share::check_name`.
 - [x] Moodle adapter (invented pages only), history, Check for changes
 - [x] Pages that need a tab are listed with a hint to use "This page". The other way, a controlled
       background tab, isn't built: there, the browser follows redirects before they can be checked
-- [ ] Not clicked yet: scanning a part of a page, a changed path, the whole site
+- [x] The whole site with its menus, media, and what the user looks for (`core/find.ts`: words
+      only, it orders and filters, and never decides what may be opened)
+- [ ] Not tested: the whole of a Moodle site, and a worker stopped between two scans
+- [ ] Not clicked yet: scanning a part of a page, a changed path
 
 ### M4 · Setup and updates
 - [x] The guide, detection, register, pairing, test transfer, repair, disconnect, remove. Tested:

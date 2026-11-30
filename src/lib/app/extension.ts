@@ -46,6 +46,8 @@ export type Extension = Record<Browser, { installed: boolean; managed: boolean }
   available: boolean;
 };
 export type Offer = {
+  /** There is no release at all. */
+  unreleased: boolean;
   version: string | null;
   newer: boolean;
   notes: string;

@@ -110,6 +110,7 @@ function Update({ ext, run, busy }: { ext: Extension; run: Busy; busy: boolean }
     run('Looking for the extension on GitHub…', async () => {
       const found = await checkExtension();
       setOffer(found);
+      if (found.unreleased) return 'The browser extension hasn’t been released yet.';
       if (found.version === null && found.updatePrep) return 'The extension needs a newer Prep. Update Prep first (Settings → system).';
       if (found.version === null) return 'GitHub has no release of the extension that works with this Prep.';
       if (!found.newer && !folder.broken) return 'You have the newest version that works with this Prep.';

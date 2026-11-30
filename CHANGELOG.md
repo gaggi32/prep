@@ -2,6 +2,14 @@
 
 All notable changes to Prep. Newest first. Each release: Added / Changed / Fixed / Removed, one line per change a user would notice.
 
+## [Unreleased]
+
+### Added
+- Web imports is in the bar at the top, with how many files are waiting.
+
+### Fixed
+- When the browser extension hasn't been released yet, its setup says so.
+
 ## [0.5.0] — 2026-11-30
 
 ### Added
