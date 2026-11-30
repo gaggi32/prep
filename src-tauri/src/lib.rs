@@ -8,6 +8,7 @@ mod dragout;
 mod export;
 mod extract;
 mod history;
+mod imports;
 mod materials;
 mod packs;
 mod print;

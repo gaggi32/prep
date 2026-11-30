@@ -160,7 +160,7 @@ pub fn look(paths: Vec<PathBuf>) -> (Vec<Material>, Vec<String>) {
 /// The same for a pasted file, which is written into `dir` first. The same
 /// file pasted again gets the same path, so [`Materials::add`] skips it.
 pub fn look_pasted(dir: &Path, name: &str, bytes: &[u8]) -> (Vec<Material>, Vec<String>) {
-    let name = pasted_name(name);
+    let name = plain_name(name);
     let looked = (|| {
         check(&extension(Path::new(&name)), bytes.len() as u64)?;
         let mut hash = DefaultHasher::new();
@@ -182,8 +182,8 @@ pub fn look_pasted(dir: &Path, name: &str, bytes: &[u8]) -> (Vec<Material>, Vec<
     }
 }
 
-/// What the page says a pasted file is called, as a name and nothing else.
-fn pasted_name(name: &str) -> String {
+/// What a pasted or imported file is said to be called, as a name and nothing else.
+pub fn plain_name(name: &str) -> String {
     let plain: String =
         name.chars().map(|c| if c.is_control() || "/\\:*?\"<>|".contains(c) { ' ' } else { c }).collect();
     let plain = plain.trim_matches(['.', ' ']);
@@ -372,15 +372,15 @@ mod tests {
 
     #[test]
     fn a_pasted_name_is_only_ever_a_name() {
-        assert_eq!(pasted_name("Lösungen (2) #1.pdf"), "Lösungen (2) #1.pdf");
-        assert_eq!(pasted_name("../../evil.txt"), "evil.txt");
-        assert_eq!(pasted_name("C:\\x\\evil.txt"), "C  x evil.txt");
-        assert_eq!(pasted_name(".hidden.md"), "hidden.md");
+        assert_eq!(plain_name("Lösungen (2) #1.pdf"), "Lösungen (2) #1.pdf");
+        assert_eq!(plain_name("../../evil.txt"), "evil.txt");
+        assert_eq!(plain_name("C:\\x\\evil.txt"), "C  x evil.txt");
+        assert_eq!(plain_name(".hidden.md"), "hidden.md");
         for name in ["nul.txt", &format!("{}.txt", "x".repeat(300))] {
-            assert_eq!(pasted_name(name), "Pasted.txt");
+            assert_eq!(plain_name(name), "Pasted.txt");
         }
         for name in ["", "..", "con"] {
-            assert_eq!(pasted_name(name), "Pasted.file", "{name}");
+            assert_eq!(plain_name(name), "Pasted.file", "{name}");
         }
     }
 

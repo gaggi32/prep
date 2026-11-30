@@ -17,6 +17,7 @@ const SCHEMA = [
   '004_chat.sql',
   '005_highlights.sql',
   '006_folders.sql',
+  '007_imports.sql',
 ].map((f) => readFileSync(fileURLToPath(new URL(`../../../src-tauri/schema/${f}`, import.meta.url)), 'utf8'));
 
 type Bound = string | number | null;

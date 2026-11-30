@@ -33,6 +33,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../schema/004_chat.sql"),
     include_str!("../schema/005_highlights.sql"),
     include_str!("../schema/006_folders.sql"),
+    include_str!("../schema/007_imports.sql"),
 ];
 
 pub struct Db(pub Arc<Mutex<Connection>>);
