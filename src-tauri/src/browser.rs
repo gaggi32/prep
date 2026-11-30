@@ -43,6 +43,8 @@ pub trait Host: Send + Sync + 'static {
     fn show(&self);
     /// A file came in; `test` when it was the guide's.
     fn received(&self, pairing: &str, test: bool);
+    /// The version in the folder of the direct install, if there is one.
+    fn installed(&self) -> Option<String>;
     /// An approved extension of this version connected.
     fn connected(&self, pairing: &str, version: &str);
 }
@@ -88,18 +90,49 @@ fn hash(secret: &str) -> String {
 
 /// A browser that may send files.
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Pairing {
     pub id: String,
     pub extension: String,
     /// Milliseconds since 1970.
     pub at: i64,
+    pub version: Option<String>,
+    pub seen_at: Option<i64>,
+    /// Its test file arrived: only then it counts as connected.
+    pub tested_at: Option<i64>,
+}
+
+const NOW: &str = "CAST(unixepoch('subsec') * 1000 AS INTEGER)";
+
+/// It connected, with this version.
+pub fn note_seen(conn: &Mutex<Connection>, id: &str, version: &str) {
+    if let Ok(conn) = conn.lock() {
+        let sql = format!("UPDATE pairings SET version = ?2, seen_at = {NOW} WHERE id = ?1");
+        let _ = conn.execute(&sql, [id, version]);
+    }
+}
+
+/// Its test file arrived.
+pub fn note_tested(conn: &Mutex<Connection>, id: &str) {
+    if let Ok(conn) = conn.lock() {
+        let _ = conn.execute(&format!("UPDATE pairings SET tested_at = {NOW} WHERE id = ?1"), [id]);
+    }
 }
 
 pub fn pairings(conn: &Mutex<Connection>) -> Result<Vec<Pairing>, String> {
     let conn = conn.lock().map_err(|_| "Database lock poisoned")?;
     let read = || {
-        let mut rows = conn.prepare("SELECT id, extension, at FROM pairings ORDER BY at")?;
-        let found = rows.query_map([], |r| Ok(Pairing { id: r.get(0)?, extension: r.get(1)?, at: r.get(2)? }))?;
+        let mut rows = conn.prepare("SELECT id, extension, at, version, seen_at, tested_at FROM pairings ORDER BY at")?;
+        let found = rows.query_map([], |r| {
+            Ok(Pairing {
+                id: r.get(0)?,
+                extension: r.get(1)?,
+                at: r.get(2)?,
+                version: r.get(3)?,
+                seen_at: r.get(4)?,
+                tested_at: r.get(5)?,
+            })
+        })?;
         found.collect::<rusqlite::Result<Vec<_>>>()
     };
     read().map_err(|e| e.to_string())
@@ -195,6 +228,7 @@ impl<H: Host> Session<H> {
                     "types": materials::TYPES,
                     "paired": self.pairing.is_some(),
                     "minExt": MIN_EXTENSION,
+                    "installed": self.host.installed(),
                 }))
             }
             Request::Pair {} => self.pair(),
@@ -368,10 +402,18 @@ mod tests {
         fn show(&self) {
             self.shown.fetch_add(1, Ordering::SeqCst);
         }
-        fn received(&self, _: &str, test: bool) {
+        fn received(&self, pairing: &str, test: bool) {
+            if test {
+                note_tested(self.conn(), pairing);
+            }
             self.tests.fetch_add(test.into(), Ordering::SeqCst);
         }
-        fn connected(&self, _: &str, _: &str) {}
+        fn installed(&self) -> Option<String> {
+            Some("0.2.0".into())
+        }
+        fn connected(&self, pairing: &str, version: &str) {
+            note_seen(self.conn(), pairing, version);
+        }
     }
 
     fn app() -> Arc<App> {
@@ -444,6 +486,7 @@ mod tests {
         assert_eq!((&h["paired"], &h["protocol"]), (&json!(false), &json!(1)));
         assert_eq!(h["limits"]["sources"], json!(MAX_SOURCES));
         assert_eq!(h["types"], json!(materials::TYPES));
+        assert_eq!(h["installed"], "0.2.0");
 
         let file = begin("Velo.md", "md", "Räder".as_bytes());
         assert_eq!(c.code(begin_message(&file)).await, "not_paired");
@@ -461,6 +504,7 @@ mod tests {
         assert_eq!(c.ask(begin_message(&file)).await["done"], done["item"]);
         assert_eq!(c.ask(json!({ "type": "show" })).await["ok"], true);
         assert_eq!(app.store().list().unwrap()[0].name, "Velo.md");
+        assert_eq!(pairings(app.conn()).unwrap()[0].tested_at, None, "only the test file counts");
         assert_eq!((app.shown.load(Ordering::SeqCst), app.asked.load(Ordering::SeqCst)), (1, 1));
 
         // Its secret is enough next time, and only its hash is kept.
@@ -490,6 +534,9 @@ mod tests {
         c.ask(json!({ "type": "chunk", "transfer": file.transfer, "offset": 0, "data": data })).await;
         c.ask(json!({ "type": "commit", "transfer": file.transfer })).await;
         assert_eq!(app.tests.load(Ordering::SeqCst), 1);
+        let found = pairings(app.conn()).unwrap().remove(0);
+        assert_eq!(found.version.as_deref(), Some("0.1.0"));
+        assert!(found.tested_at >= found.seen_at && found.seen_at.is_some());
         assert!(app.store().list().unwrap().is_empty());
     }
 

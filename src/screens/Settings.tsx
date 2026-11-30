@@ -742,6 +742,14 @@ export function SettingsScreen() {
         {noteFor('data')}
       </Section>
 
+      <Section id="browser" title="browser extension">
+        <Row label="Collect from websites" hint="Send pages and files from Chrome or Edge to Prep.">
+          <Link href="/settings/browser" className="rt-btn rt-btn--sm">
+            set up extension
+          </Link>
+        </Row>
+      </Section>
+
       <Section id="updates" title="system">
         <Row label="Start with the computer" hint="Starts quietly in the tray, so the hotkey always works.">
           <Switch

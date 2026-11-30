@@ -223,7 +223,8 @@ function Form({ settings }: { settings: Settings }) {
           </button>
           <p className="rt-small">PDF, pictures, text, Word and PowerPoint</p>
           <p className="rt-small">
-            <Link href="/packs/imports">From websites: web imports</Link>
+            <Link href="/packs/imports">From websites: web imports</Link> ·{' '}
+            <Link href="/settings/browser">set up the browser extension</Link>
           </p>
         </div>
         <Presence when={problems.length > 0 && problems} motion="fold">

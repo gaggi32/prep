@@ -9,6 +9,7 @@ mod claude;
 mod db;
 mod dragout;
 mod export;
+mod extension_app;
 mod extension_release;
 mod extract;
 mod history;
@@ -2161,7 +2162,14 @@ pub fn run() {
             browser_app::answer_browser,
             browser_app::list_imports,
             browser_app::delete_imports,
-            browser_app::stage_imports
+            browser_app::stage_imports,
+            extension_app::extension_status,
+            extension_app::check_extension,
+            extension_app::install_extension,
+            extension_app::restore_extension,
+            extension_app::delete_extension,
+            extension_app::show_extension_folder,
+            extension_app::extension_diagnostics
         ])
         .on_window_event(|window, event| match event {
             WindowEvent::Focused(false) if window.label() == OVERLAY => {

@@ -5,7 +5,12 @@ CREATE TABLE pairings (
   id TEXT PRIMARY KEY,
   extension TEXT NOT NULL,
   secret_hash TEXT NOT NULL UNIQUE,
-  at INTEGER NOT NULL
+  at INTEGER NOT NULL,
+  -- Of the extension when it last connected, and when that was.
+  version TEXT,
+  seen_at INTEGER,
+  -- When its test file last arrived: only then it counts as connected.
+  tested_at INTEGER
 );
 
 -- Web imports. The file is imports/files/<id>/<name> in the app's data folder.

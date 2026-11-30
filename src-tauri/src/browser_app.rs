@@ -14,6 +14,7 @@ use crate::browser::{self, Approvals, Host, Pairing, Question};
 use crate::browser_setup::{extension_ids, Browser, Entry, Setup, BROWSERS};
 use crate::imports::{Code, Import, Store, MAX_STORE};
 use crate::packs::MAX_SOURCES;
+use crate::extension_app;
 use crate::{db_conn, main_only, materials, off_main, show_main, stage, Staged, MAIN};
 
 pub struct BrowserState {
@@ -62,10 +63,17 @@ impl Host for Link {
         show_main(&self.0);
         let _ = self.0.emit_to(MAIN, "browser-news", ());
     }
-    fn received(&self, _pairing: &str, test: bool) {
+    fn installed(&self) -> Option<String> {
+        extension_app::folder(&self.0).ok()?.installed().version
+    }
+    fn received(&self, pairing: &str, test: bool) {
+        if test {
+            browser::note_tested(self.conn(), pairing);
+        }
         let _ = self.0.emit_to(MAIN, if test { "browser-tested" } else { "imports-changed" }, ());
     }
-    fn connected(&self, _pairing: &str, _version: &str) {
+    fn connected(&self, pairing: &str, version: &str) {
+        browser::note_seen(self.conn(), pairing, version);
         let _ = self.0.emit_to(MAIN, "browser-connected", ());
     }
 }
@@ -137,6 +145,9 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
     if let Err(code) = state(app).store.tidy() {
         eprintln!("web imports: {code}");
     }
+    if let Err(e) = extension_app::folder(app)?.recover() {
+        eprintln!("browser extension: {e}");
+    }
     let setup = setup(app)?;
     if setup.in_use() {
         listen(app, &setup);
@@ -158,6 +169,24 @@ pub struct Status {
     helper: bool,
     listening: bool,
     pairings: Vec<Pairing>,
+}
+
+impl Status {
+    /// For the diagnostics: states and counts only.
+    pub fn summary(&self) -> String {
+        let tested = self.pairings.iter().filter(|p| p.tested_at.is_some()).count();
+        let versions: Vec<&str> = self.pairings.iter().filter_map(|p| p.version.as_deref()).collect();
+        format!(
+            "Entries: Chrome {:?}, Edge {:?}. Helper ready: {}, listening: {}\nApproved: {}, tested: {}, extension versions: {}",
+            self.chrome,
+            self.edge,
+            self.helper,
+            self.listening,
+            self.pairings.len(),
+            tested,
+            versions.join(" ")
+        )
+    }
 }
 
 #[tauri::command]

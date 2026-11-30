@@ -1117,3 +1117,62 @@
   height: 16px;
   accent-color: var(--pp-accent);
 }
+
+/* The browser extension's guide. */
+.bs-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0 0 14px;
+  padding: 0;
+  color: var(--rt-ink-soft);
+  list-style: none;
+}
+.bs-progress [aria-current='step'] {
+  color: var(--pp-accent);
+  font-weight: 600;
+}
+.bs-progress [data-done='done'] .rt-small {
+  color: var(--rt-teal);
+}
+.bs-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0;
+  padding-left: 22px;
+}
+.bs-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin: 12px 0;
+}
+.bs-picture {
+  margin: 8px 0 0;
+}
+.bs-window {
+  fill: var(--rt-panel-2);
+  stroke: var(--pp-line-strong);
+}
+.bs-line {
+  stroke: var(--pp-line-strong);
+}
+.bs-mark {
+  fill: var(--pp-accent);
+}
+.bs-help {
+  margin: 10px 0;
+}
+.bs-help summary {
+  cursor: pointer;
+}
+.bs-notes {
+  overflow: auto;
+  max-height: 240px;
+  padding: 10px;
+  border-radius: var(--pp-radius-sm);
+  background: var(--rt-panel-2);
+  font: 12px/1.5 var(--pp-mono);
+  white-space: pre-wrap;
+}

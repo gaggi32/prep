@@ -13,6 +13,7 @@ import { WhatsNew } from '@/components/WhatsNew';
 import { latestUpdate, onUpdate } from '@/lib/app/background';
 import { quitApp, type UpdateInfo } from '@/lib/app/native';
 import { SettingsProvider } from '@/lib/app/settings';
+import { BrowserSetupScreen } from '@/screens/BrowserSetup';
 import { ImportsScreen } from '@/screens/Imports';
 import { Library } from '@/screens/Library';
 import { NewPack } from '@/screens/NewPack';
@@ -126,6 +127,7 @@ export function App() {
                 <Route path="/packs/new" element={<NewPack />} />
                 <Route path="/packs/imports" element={<ImportsScreen />} />
                 <Route path="/packs/:id/:tab?" element={<PackScreen />} />
+                <Route path="/settings/browser" element={<BrowserSetupScreen />} />
                 <Route path="/settings" element={<SettingsScreen />} />
                 <Route path="*" element={<Navigate to="/packs" replace />} />
               </Routes>

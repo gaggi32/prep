@@ -37,7 +37,7 @@ base64 = "0.22"
 # Whether a release of the extension is genuine. The updater uses it too.
 minisign-verify = "0.3"
 # The connection to the helper runs on Tauri's runtime, which is this one.
-tokio = { version = "1", features = ["io-util", "time"] }
+tokio = { version = "1", features = ["io-util", "sync", "time"] }
 # A deleted pack goes to the recycle bin.
 trash = "5"
 # DOCX and PPTX are zip files of XML; only their text is read (extract.rs).
