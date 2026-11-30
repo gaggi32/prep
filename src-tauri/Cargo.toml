@@ -38,6 +38,11 @@ quick-xml = "0.42"
 [target.'cfg(not(windows))'.dependencies]
 tauri-plugin-notification = "2"
 
+# Drags files out of the window (dragout.rs), as in Flashcards. A copy:
+# vendor/drag/Cargo.toml says why.
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+drag = { path = "vendor/drag" }
+
 [target.'cfg(windows)'.dependencies]
 # WebView2's PrintToPdf (print.rs): the versions wry uses.
 webview2-com = "0.39"
@@ -47,8 +52,9 @@ windows-core = "0.62"
 tauri-winrt-notification = "0.8"
 # Reads the login item, to tell "turned off in Task Manager" from "deleted".
 windows-registry = "0.6"
-# A run's whole process tree in a job object, so it can be ended as one.
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp"] }
+# A run's whole process tree in a job object, so it can be ended as one, and
+# whether the mouse button is still down (dragout.rs).
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
 
 [target.'cfg(unix)'.dependencies]
 # The same with a process group.

@@ -4,6 +4,7 @@
 mod chat;
 mod claude;
 mod db;
+mod dragout;
 mod export;
 mod extract;
 mod history;
@@ -838,7 +839,29 @@ async fn save_export(app: &AppHandle, id: String, name: String, bytes: Vec<u8>) 
     Ok(saved)
 }
 
-/// The study guide as a PDF. None where the system's print panel takes over.
+/// A pack's study guide as a PDF. None where the system's print panel takes over.
+async fn print_guide(
+    app: &AppHandle,
+    id: &str,
+    title: String,
+    subject: String,
+    language: String,
+) -> Result<Option<Vec<u8>>, String> {
+    let id = id.to_owned();
+    let guide = on_packs(app, move |_, conn, root| {
+        runs::refuse_while_running(conn, Some(&id))?;
+        packs::read_outputs(&packs::pack_dir(conn, root, &id)?)?
+            .guide
+            .ok_or_else(|| "This pack has no study guide.".to_string())
+    })
+    .await?;
+    let page = print::Page { title, subject, language, guide };
+    // Without the packs lock: laying out a long guide takes a while.
+    off_main(app, move |app| app.state::<AppState>().printer.print(app, page, build_print)).await
+}
+
+/// The study guide as a PDF in the export folder. None where the system's
+/// print panel takes over.
 #[tauri::command]
 async fn export_pdf(
     app: AppHandle,
@@ -850,18 +873,7 @@ async fn export_pdf(
     language: String,
 ) -> Result<Option<String>, String> {
     main_only(&window)?;
-    let pack = id.clone();
-    let guide = on_packs(&app, move |_, conn, root| {
-        runs::refuse_while_running(conn, Some(&pack))?;
-        packs::read_outputs(&packs::pack_dir(conn, root, &pack)?)?
-            .guide
-            .ok_or_else(|| "This pack has no study guide.".to_string())
-    })
-    .await?;
-    let page = print::Page { title, subject, language, guide };
-    // Without the packs lock: laying out a long guide takes a while.
-    let pdf = off_main(&app, move |app| app.state::<AppState>().printer.print(app, page, build_print)).await?;
-    match pdf {
+    match print_guide(&app, &id, title, subject, language).await? {
         Some(bytes) => save_export(&app, id, export::file_name(&name, "pdf"), bytes).await.map(Some),
         None => Ok(None),
     }
@@ -931,6 +943,161 @@ async fn save_pack_file(app: AppHandle, window: WebviewWindow, id: String) -> Re
     })
     .await?;
     Ok(true)
+}
+
+/// Where the files that packs are dragged out as are made.
+fn drag_out_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(app.path().app_cache_dir().map_err(|e| e.to_string())?.join("drag-out"))
+}
+
+#[derive(Serialize)]
+struct PackDrag {
+    /// Names the files, for the two commands below.
+    key: String,
+    /// One of dragout::KINDS, as Settings has it.
+    kind: String,
+    /// They are there, from an earlier drag.
+    ready: bool,
+}
+
+/// What a pack would be dragged out as now.
+#[tauri::command]
+async fn pack_drag(app: AppHandle, window: WebviewWindow, id: String) -> Result<PackDrag, String> {
+    main_only(&window)?;
+    on_packs(&app, move |app, conn, root| {
+        let Settings { drag_out: kind, shuffle_options: shuffle, .. } =
+            app.state::<AppState>().settings.lock().unwrap().clone();
+        let key = dragout::key(&packs::pack_dir(conn, root, &id)?, &id, &kind, shuffle)?;
+        let ready = dragout::is_ready(&drag_out_dir(app)?, &key);
+        Ok(PackDrag { key, kind, ready })
+    })
+    .await
+}
+
+#[derive(serde::Deserialize)]
+struct PdfPart {
+    name: String,
+    title: String,
+    subject: String,
+    language: String,
+}
+
+#[derive(serde::Deserialize)]
+struct HtmlPart {
+    name: String,
+    html: String,
+}
+
+/// Make a pack's study guide and exercises as files to drag out, as
+/// `export_pdf` and `export_html` do.
+#[tauri::command]
+async fn make_drag_files(
+    app: AppHandle,
+    window: WebviewWindow,
+    id: String,
+    key: String,
+    pdf: Option<PdfPart>,
+    html: Option<HtmlPart>,
+) -> Result<(), String> {
+    main_only(&window)?;
+    let mut files = Vec::new();
+    if let Some(PdfPart { name, title, subject, language }) = pdf {
+        if let Some(bytes) = print_guide(&app, &id, title, subject, language).await? {
+            files.push((export::file_name(&name, "pdf"), bytes));
+        }
+    }
+    if let Some(HtmlPart { name, html }) = html {
+        files.push((export::file_name(&name, "html"), html.into_bytes()));
+    }
+    off_main(&app, move |app| {
+        let dir = drag_out_dir(app)?;
+        dragout::tidy(&dir);
+        dragout::make(&dir, &key, |to| {
+            files.iter().try_for_each(|(name, bytes)| {
+                std::fs::write(to.join(name), bytes).map_err(|e| format!("Could not write {name}: {e}"))
+            })
+        })
+    })
+    .await
+}
+
+/// Make a pack's `.preppack` to drag out.
+#[tauri::command]
+async fn make_drag_pack(app: AppHandle, window: WebviewWindow, id: String, key: String) -> Result<(), String> {
+    main_only(&window)?;
+    change_packs(&app, move |app, conn, root| {
+        runs::refuse_while_running(conn, Some(&id))?;
+        let pack = packs::pack_dir(conn, root, &id)?;
+        let name = export::file_name(&packs::read_pack_file(&pack)?.title, share::EXTENSION);
+        let dir = drag_out_dir(app)?;
+        dragout::tidy(&dir);
+        dragout::make(&dir, &key, |to| share::write(&pack, &to.join(name)))
+    })
+    .await
+}
+
+/// Drag the files with this key out of the window. Resolves when the drag is
+/// over.
+#[tauri::command]
+async fn drag_pack_out(app: AppHandle, window: WebviewWindow, key: String) -> Result<(), String> {
+    main_only(&window)?;
+    start_file_drag(&window, dragout::find(&drag_out_dir(&app)?, &key)?).await
+}
+
+/// Drag one of a pack's files out of the window, as a copy. Resolves when the
+/// drag is over.
+#[tauri::command]
+async fn drag_file_out(app: AppHandle, window: WebviewWindow, id: String, rel: String) -> Result<(), String> {
+    main_only(&window)?;
+    let file = on_packs(&app, move |_, conn, root| packs::find_file(&packs::pack_dir(conn, root, &id)?, &rel)).await?;
+    if !file.real.is_file() {
+        return Err("That is not a file.".into());
+    }
+    start_file_drag(&window, vec![file.real]).await
+}
+
+/// Let the system drag files, as copies. Nothing happens when the button was
+/// let go before the drag could start.
+#[cfg(any(windows, target_os = "macos"))]
+async fn start_file_drag(window: &WebviewWindow, paths: Vec<PathBuf>) -> Result<(), String> {
+    /// Events go on during a drag, so another one could start in it.
+    static DRAGGING: AtomicBool = AtomicBool::new(false);
+
+    let (tx, rx) = std::sync::mpsc::channel::<Result<(), String>>();
+    let target = window.clone();
+    let drag = move || {
+        if !dragout::button_held() || DRAGGING.swap(true, Ordering::SeqCst) {
+            let _ = tx.send(Ok(()));
+            return;
+        }
+        let done = tx.clone();
+        let started = drag::start_drag(
+            &target,
+            drag::DragItem::Files(paths),
+            drag::Image::Raw(include_bytes!("../icons/128x128.png").to_vec()),
+            move |_, _| {
+                DRAGGING.store(false, Ordering::SeqCst);
+                let _ = done.send(Ok(()));
+            },
+            drag::Options::default(),
+        );
+        if let Err(e) = started {
+            DRAGGING.store(false, Ordering::SeqCst);
+            let _ = tx.send(Err(format!("Could not start the drag: {e}")));
+        }
+    };
+    // It has to start on the main thread. On Windows it stays there to its end.
+    window.run_on_main_thread(move || dragout::outside_handler(drag)).map_err(|e| e.to_string())?;
+    // macOS tells later.
+    tauri::async_runtime::spawn_blocking(move || rx.recv())
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|_| "Could not start the drag.".to_string())?
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
+async fn start_file_drag(_window: &WebviewWindow, _paths: Vec<PathBuf>) -> Result<(), String> {
+    Err("Files can't be dragged out on this system.".into())
 }
 
 /// Add a pack from such a file, picked in a native dialog. Its id, or None
@@ -1311,8 +1478,18 @@ fn materials_of<'a>(app: &'a AppHandle, label: &str) -> Result<MutexGuard<'a, Ma
 /// Files dragged over a window, and dropped on it. Their paths stay here
 /// until a screen of that window that takes files asks for them
 /// (`stage_dropped`, `open_dropped_packs`).
-fn materials_drag(app: &AppHandle, label: &str, event: &DragDropEvent) {
+fn materials_drag(window: &tauri::Window, event: &DragDropEvent) {
+    let (app, label) = (window.app_handle(), window.label());
+    let own = |paths: &[PathBuf]| drag_out_dir(app).is_ok_and(|dir| dragout::is_own(&dir, paths));
     match event {
+        // A pack dragged out and back in is no new one. A folder in the
+        // library may take it (packDrag.ts).
+        DragDropEvent::Enter { paths, .. } if own(paths) => {}
+        DragDropEvent::Drop { paths, position } if own(paths) => {
+            // macOS already counts as the page does.
+            let scale = if cfg!(target_os = "macos") { 1.0 } else { window.scale_factor().unwrap_or(1.0) };
+            let _ = app.emit_to(label, "pack-back", (position.x / scale, position.y / scale));
+        }
         // Dragged text has no paths.
         DragDropEvent::Enter { paths, .. } if !paths.is_empty() => {
             let _ = app.emit_to(label, "materials-drag", true);
@@ -1910,6 +2087,11 @@ pub fn run() {
             export_cards,
             save_pack_file,
             open_pack_file,
+            pack_drag,
+            make_drag_files,
+            make_drag_pack,
+            drag_pack_out,
+            drag_file_out,
             open_export,
             print_page,
             print_ready,
@@ -1984,7 +2166,7 @@ pub fn run() {
                     close_overlay(window.app_handle());
                 }
             }
-            WindowEvent::DragDrop(event) => materials_drag(window.app_handle(), window.label(), event),
+            WindowEvent::DragDrop(event) => materials_drag(window, event),
             // Closing the main window keeps the app in the tray.
             WindowEvent::CloseRequested { api, .. } if window.label() == MAIN => {
                 api.prevent_close();
@@ -2029,6 +2211,14 @@ pub fn run() {
                     .https_only(true)
                     .build()?,
             });
+
+            // The lists of materials start empty.
+            if let Ok(dir) = pasted_dir(&handle) {
+                let _ = std::fs::remove_dir_all(dir);
+            }
+            if let Ok(dir) = drag_out_dir(&handle) {
+                dragout::tidy(&dir);
+            }
 
             // For tests, which can't drag files: these count as just dropped,
             // and "materials-dropped" then makes a screen take them.

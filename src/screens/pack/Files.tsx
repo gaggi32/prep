@@ -1,9 +1,11 @@
-// Every file of a pack, by folder, and a look into the one picked.
+// Every file of a pack, by folder, and a look into the one picked. They can be
+// dragged out of the window.
 
 import { useEffect, useMemo, useState } from 'react';
 
 import { JsonTree } from '@/components/JsonTree';
 import { PdfView } from '@/components/PdfView';
+import { pressFile } from '@/lib/app/fileDrag';
 import { decodeText, groupFiles, imageType, isExportedPage, isOpenable, MAX_TEXT, previewOf, shownFile } from '@/lib/app/files';
 import { formatSize, formatWhen } from '@/lib/app/format';
 import { openExport, openFile, readPackFile, revealInFolder, type PackEntry } from '@/lib/app/native';
@@ -166,8 +168,11 @@ export function Files({ packId, files, language, zoom, since, picked, onPick, pa
                   type="button"
                   className={`fl-file${f.path === file.path ? ' is-current' : ''}`}
                   aria-current={f.path === file.path ? 'true' : undefined}
-                  title={f.path}
+                  title={`${f.path}\n\nOpen it, or drag it onto the desktop or another app`}
                   onClick={() => onPick(f.path)}
+                  onPointerDown={(e) =>
+                    pressFile(e, packId, f.path, (err) => onError(asApiError(err, 'Could not drag the file out.').message))
+                  }
                 >
                   <span className="fl-file__name">{f.name}</span>
                   {fresh && <span className="fl-dot" role="img" aria-label="new" title="Written in this run" />}

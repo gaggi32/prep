@@ -22,6 +22,13 @@
   gap: 2px 14px;
   overflow-wrap: anywhere;
 }
+/* It can be dragged out of the window. */
+.pk-export__file {
+  border-bottom: 1px dashed currentColor;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
 
 /* Beside the chat there is less room than the window has, so the tabs go by
    their own width. */

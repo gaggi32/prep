@@ -1,7 +1,16 @@
 // Making a pack's exports (docs/SPEC.md, Exports), from its menu and by
 // itself when a pack is ready. Rust decides where they go.
 
-import { appInfo, exportCards, exportHtml, exportPdf, getSettings, readPackOutputs } from '@/lib/app/native';
+import {
+  appInfo,
+  exportCards,
+  exportHtml,
+  exportPdf,
+  getSettings,
+  readPackOutputs,
+  type HtmlPart,
+  type PdfPart,
+} from '@/lib/app/native';
 import { settledLanguage, uiWords } from '@/lib/pack/language';
 import { exercisesSchema, glossarySchema, requestSchema } from '@/lib/pack/schema';
 import { readOutput, type RawPack } from '@/lib/pack/validate';
@@ -12,20 +21,34 @@ import { exercisesHtml } from './html';
 
 type Pack = Pick<PackRow, 'id' | 'title' | 'subject' | 'language'>;
 
-/** Resolves to its place in the pack; null when the system's print panel took over (macOS). */
-export function makePdf(pack: Pack, raw: RawPack): Promise<string | null> {
+/** What Rust needs to print the study guide, which it reads itself. */
+export function pdfOf(pack: Pack, raw: RawPack): PdfPart {
   const language = settledLanguage(pack.language, readOutput(raw.exercises, exercisesSchema));
   const name = `${pack.title} – ${uiWords(language).guideName}`;
-  return exportPdf({ id: pack.id, name, title: pack.title, subject: pack.subject, language });
+  return { name, title: pack.title, subject: pack.subject, language };
+}
+
+/** The exercises as a web page; null without any that can be read. */
+export function htmlOf(pack: Pack, raw: RawPack, shuffle: boolean): HtmlPart | null {
+  const file = readOutput(raw.exercises, exercisesSchema);
+  if (!file) return null;
+  const language = settledLanguage(pack.language, file);
+  return {
+    name: `${pack.title} – ${uiWords(language).exercisesName}`,
+    html: exercisesHtml({ file, language, shuffle }),
+  };
+}
+
+/** Resolves to its place in the pack; null when the system's print panel took over (macOS). */
+export function makePdf(pack: Pack, raw: RawPack): Promise<string | null> {
+  return exportPdf({ id: pack.id, ...pdfOf(pack, raw) });
 }
 
 /** Resolves to its place in the pack. */
 export async function makeHtml(pack: Pack, raw: RawPack, shuffle: boolean): Promise<string> {
-  const file = readOutput(raw.exercises, exercisesSchema);
-  if (!file) throw new Error('This pack has no exercises that can be exported.');
-  const language = settledLanguage(pack.language, file);
-  const html = exercisesHtml({ file, language, shuffle });
-  return exportHtml(pack.id, `${pack.title} – ${uiWords(language).exercisesName}`, html);
+  const page = htmlOf(pack, raw, shuffle);
+  if (!page) throw new Error('This pack has no exercises that can be exported.');
+  return exportHtml(pack.id, page.name, page.html);
 }
 
 /** Asks where to; false when that was cancelled. */

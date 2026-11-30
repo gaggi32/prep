@@ -27,6 +27,9 @@ export type MotionChoice = 'full' | 'calm' | 'off';
 /** The overlay's tabs, in their order: OVERLAY_MODES in settings.rs. */
 export const OVERLAY_MODES = ['practise', 'guide', 'runs', 'drop'] as const;
 export type OverlayMode = (typeof OVERLAY_MODES)[number];
+/** What a pack is dragged out as: KINDS in dragout.rs. */
+export const DRAG_KINDS = ['files', 'pack'] as const;
+export type DragKind = (typeof DRAG_KINDS)[number];
 export type Effort = 'medium' | 'high';
 export type ChatEffort = (typeof CHAT_EFFORTS)[number];
 
@@ -62,6 +65,7 @@ export type Settings = {
   depth: (typeof DEPTHS)[number];
   exerciseAmount: (typeof AMOUNTS)[number];
   autoExport: boolean;
+  dragOut: DragKind;
   // practice
   shuffleOptions: boolean;
   examMode: boolean;
@@ -197,9 +201,10 @@ export const revealInFolder = (id: string, rel?: string) => call<void>('reveal_i
 
 // ---- exports (export.rs, print.rs)
 
-type PdfExport = { id: string; name: string; title: string; subject: string; language: string };
+export type PdfPart = { name: string; title: string; subject: string; language: string };
+export type HtmlPart = { name: string; html: string };
 /** Resolves to its place in the pack; null when the system's print panel took over (macOS). */
-export const exportPdf = (pdf: PdfExport) => call<string | null>('export_pdf', pdf);
+export const exportPdf = (pdf: PdfPart & { id: string }) => call<string | null>('export_pdf', pdf);
 /** Resolves to its place in the pack. */
 export const exportHtml = (id: string, name: string, html: string) => call<string>('export_html', { id, name, html });
 /** Asks for a place in a native dialog; false when cancelled. */
@@ -208,6 +213,21 @@ export const exportCards = (name: string, json: string) => call<boolean>('export
 export const savePackFile = (id: string) => call<boolean>('save_pack_file', { id });
 /** Adds a pack from a .preppack file, asking which; resolves to its id, or null when cancelled. */
 export const openPackFile = () => call<string | null>('open_pack_file');
+/** `key` names the files a pack would be dragged out as now; `ready`: they are there. */
+export type PackDragFiles = { key: string; kind: DragKind; ready: boolean };
+export const packDrag = (id: string) => call<PackDragFiles>('pack_drag', { id });
+/** Make them (lib/export/drag.ts). */
+export const makeDragFiles = (id: string, key: string, pdf: PdfPart | null, html: HtmlPart | null) =>
+  call<void>('make_drag_files', { id, key, pdf, html });
+export const makeDragPack = (id: string, key: string) => call<void>('make_drag_pack', { id, key });
+/**
+ * Lets the system drag them, while the button is held; resolves when the drag
+ * is over. Dropped on this window, they come back as "pack-back", with the
+ * place as [x, y].
+ */
+export const dragPackOut = (key: string) => call<void>('drag_pack_out', { key });
+/** The same for a copy of one of a pack's files. */
+export const dragFileOut = (id: string, rel: string) => call<void>('drag_file_out', { id, rel });
 /** `others`: other files were dropped too, for stageDropped. */
 export type DroppedPacks = { ids: string[]; problems: string[]; others: boolean };
 /** Adds the packs in the .preppack files just dropped ("materials-dropped"). */

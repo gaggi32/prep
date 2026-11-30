@@ -1,0 +1,34 @@
+# drag 2.1.1 from crates.io (CrabNebula Ltd., MIT or Apache-2.0: see the
+# licence files), its sources as they are but without the part for Linux.
+# That needs gtk 0.18, also when nothing uses it, and there can be only one
+# gtk: cargo would quietly take Tauri back to 2.12. Once a release of drag
+# works with Tauri's gtk, use that instead.
+
+[package]
+name = "drag"
+version = "2.1.1"
+description = "Start a drag operation out of a window"
+authors = ["CrabNebula Ltd."]
+edition = "2021"
+license = "Apache-2.0 OR MIT"
+publish = false
+
+[features]
+serde = ["dep:serde"]
+
+[dependencies]
+raw-window-handle = "0.6"
+thiserror = "2.0.18"
+serde = { version = "1", features = ["derive"], optional = true }
+log = "0.4"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6.4"
+objc2-foundation = { version = "0.3", features = ["std", "NSGeometry", "NSString", "NSURL", "NSData", "NSArray", "NSDictionary", "NSEnumerator", "NSObject"] }
+objc2-app-kit = { version = "0.3", features = ["std", "NSEvent", "NSImage", "NSPasteboard", "NSDragging", "NSDraggingItem", "NSDraggingSession", "NSView", "NSWindow", "NSApplication"] }
+core-graphics = "0.24.0"
+
+[target.'cfg(windows)'.dependencies]
+dunce = "1.0.5"
+windows-core = "0.58"
+windows = { version = "0.52", features = ["implement", "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Ole", "Win32_System_Memory", "Win32_System_SystemServices", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Imaging"] }

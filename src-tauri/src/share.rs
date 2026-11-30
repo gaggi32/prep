@@ -24,6 +24,8 @@ use crate::packs::{self, find_file, list_files, PackFile, Request, MAX_FILES, MA
 
 pub const EXTENSION: &str = "preppack";
 const FOLDERS: &[&str] = &["sources", "work", "out"];
+/// Compressed already: doing it again takes long and saves next to nothing.
+const COMPRESSED: &[&str] = &["pdf", "png", "jpg", "jpeg", "docx", "pptx"];
 
 /// What all files of one pack may unpack to together: 40 large PDFs.
 const MAX_UNPACKED: u64 = 1024 * 1024 * 1024;
@@ -72,7 +74,9 @@ fn write_to(dir: &Path, out: impl Write + Seek) -> Result<(), String> {
     for file in files.iter().filter(|f| in_folder(&f.path)) {
         check_name(&file.path)?;
         let from = File::open(find_file(dir, &file.path)?.real).map_err(|e| format!("Could not read {}: {e}", file.path))?;
-        zip.start_file(file.path.as_str(), options).map_err(|e| failed(&e))?;
+        let stored = COMPRESSED.contains(&packs::extension(Path::new(&file.path)).as_str());
+        let method = if stored { CompressionMethod::Stored } else { CompressionMethod::Deflated };
+        zip.start_file(file.path.as_str(), options.compression_method(method)).map_err(|e| failed(&e))?;
         let size = io::copy(&mut from.take(left + 1), &mut zip).map_err(|e| format!("Could not save {}: {e}", file.path))?;
         left = left.checked_sub(size).ok_or(TOO_BIG)?;
     }
@@ -252,6 +256,20 @@ mod tests {
             assert_eq!((&new.title, &new.created, &new.checks), (&old.title, &old.created, &old.checks));
             assert_eq!(old.session_id.as_deref(), Some(SESSION), "the pack itself stays as it is");
             assert!(!packs::rescan(conn, root).unwrap(), "the list is in step");
+        });
+    }
+
+    #[test]
+    fn only_what_is_not_compressed_yet_is_compressed() {
+        with_file(|conn, root, dir, _| {
+            fs::write(dir.join("sources/b.PDF"), vec![0; 900]).unwrap();
+            let mut file = Cursor::new(Vec::new());
+            write_to(dir, &mut file).unwrap();
+            let mut zip = ZipArchive::new(Cursor::new(file.get_ref())).unwrap();
+            assert_eq!(zip.by_name("sources/b.PDF").unwrap().compression(), CompressionMethod::Stored);
+            assert_eq!(zip.by_name("out/guide.md").unwrap().compression(), CompressionMethod::Deflated);
+            let copy = packs::pack_dir(conn, root, &add(conn, root, file.into_inner()).unwrap()).unwrap();
+            assert_eq!(fs::read(copy.join("sources/b.PDF")).unwrap(), vec![0; 900]);
         });
     }
 

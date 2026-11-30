@@ -1,7 +1,8 @@
 // The library: every pack as a little stack of paper, by subject, with how
 // well its exercises went. Packs can be in folders: drag one onto a folder, or
-// inside it onto "All packs" to take it out. Files dropped anywhere on it start
-// a new pack; a pack file is added.
+// inside it onto "All packs" to take it out. Dragged out of the window, a pack
+// is its PDF and HTML file. Files dropped anywhere on it start a new pack; a pack
+// file is added.
 
 import {
   addTransitionType,
@@ -45,6 +46,7 @@ import {
   type Settings,
 } from '@/lib/app/native';
 import { usePackDrag } from '@/lib/app/packDrag';
+import { prepareDrag } from '@/lib/export/drag';
 import { useSettings } from '@/lib/app/settings';
 import { coverageRows } from '@/lib/pack/coverage';
 import { glance, type Glance } from '@/lib/pack/glance';
@@ -56,6 +58,10 @@ import { filePack, listFolders, makeFolder, removeFolder, renameFolder, type Fol
 import { listPacks, type PackRow } from '@/lib/store/packs';
 import { loadPractice } from '@/lib/store/practice';
 import { latestRuns, packState, type PackState, type RunRow } from '@/lib/store/runs';
+
+/** How long the pointer rests on a pack before its files are made, in ms: not
+    for every one it passes. */
+const REST = 120;
 
 /** The colour of what is said about a pack, where it means something. */
 const COLOURS: Partial<Record<PackState['kind'], string>> = {
@@ -131,10 +137,14 @@ type StackProps = {
   isNew: boolean;
   dragged: boolean;
   onPress: (e: PointerEvent<HTMLElement>) => void;
+  /** The pointer rests on it: it may be dragged. */
+  onRest: () => void;
 };
 
-function PackStack({ pack, run, live, version, isNew, dragged, onPress }: StackProps) {
+function PackStack({ pack, run, live, version, isNew, dragged, onPress, onRest }: StackProps) {
   const [look, setLook] = useState<Look | null>(null);
+  const rest = useRef(0);
+  useEffect(() => () => window.clearTimeout(rest.current), []);
   const ready = pack.status === 'ready' || pack.status === 'review';
   const state = packState(pack.status, run);
 
@@ -164,7 +174,12 @@ function PackStack({ pack, run, live, version, isNew, dragged, onPress }: StackP
       href={`/packs/${pack.id}`}
       className={['pk-tile', ...looks].filter(Boolean).join(' ')}
       draggable={false}
+      title="Open it, or drag it onto a folder, the desktop or another app"
       onPointerDown={onPress}
+      onPointerEnter={(e) => {
+        if (e.pointerType !== 'touch') rest.current = window.setTimeout(onRest, REST);
+      }}
+      onPointerLeave={() => window.clearTimeout(rest.current)}
     >
       <span className="pk-stack" aria-hidden="true">
         {ready && <span className="pk-stack__under" />}
@@ -400,10 +415,21 @@ export function Library() {
     setChanges((n) => n + 1);
   }
 
-  const { drag, press } = usePackDrag((packId, target) => {
-    if (target === 'new') void perform(newFolder(packId), 'Could not make the folder.');
-    else void perform(move(packId, target === 'none' ? null : Number(target)), 'Could not move the pack.');
-  });
+  const { drag, press } = usePackDrag(
+    (packId, target) => {
+      if (target === 'new') void perform(newFolder(packId), 'Could not make the folder.');
+      else void perform(move(packId, target === 'none' ? null : Number(target)), 'Could not move the pack.');
+    },
+    (err) => setError(asApiError(err, 'Could not drag the pack out.').message),
+  );
+
+  /** So a drag out of the window needs no wait. Not whole packs: they can be large. */
+  function makeReady(pack: PackRow) {
+    const made = pack.status === 'ready' || pack.status === 'review';
+    if (settings?.dragOut !== 'files' || !made || live?.packId === pack.id) return;
+    // A drag says what is wrong.
+    prepareDrag(pack.id).catch(() => {});
+  }
 
   useEffect(() => {
     let current = true;
@@ -597,6 +623,7 @@ export function Library() {
                   isNew={fresh.has(p.id)}
                   dragged={drag?.packId === p.id}
                   onPress={(e) => press(e, p.id)}
+                  onRest={() => makeReady(p)}
                 />
               )}
             />

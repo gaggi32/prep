@@ -32,6 +32,7 @@ import {
 import { formatWhen } from '@/lib/app/format';
 import { libraryHref } from '@/lib/app/library';
 import { useSettings } from '@/lib/app/settings';
+import { pressFile } from '@/lib/app/fileDrag';
 import { isExportedPage, previewOf, shownFile } from '@/lib/app/files';
 import { useDocView } from '@/lib/app/zoom';
 import { findExercise, WHOLE_PACK, type Focus, type Parts, type Target } from '@/lib/chat/context';
@@ -651,7 +652,20 @@ export function PackScreen() {
             <div className="rt-note pk-note" role="status">
               {paths.map((path) => (
                 <p key={path} className="pk-export">
-                  <span>Saved {path.slice(path.indexOf('/') + 1)}</span>
+                  <span>
+                    Saved{' '}
+                    <span
+                      className="pk-export__file"
+                      title="Drag it onto the desktop or into another app"
+                      onPointerDown={(e) =>
+                        pressFile(e, pack.id, path, (err) =>
+                          setError(asApiError(err, 'Could not drag the file out.').message),
+                        )
+                      }
+                    >
+                      {path.slice(path.indexOf('/') + 1)}
+                    </span>
+                  </span>
                   <button
                     type="button"
                     className="rt-linkbtn"

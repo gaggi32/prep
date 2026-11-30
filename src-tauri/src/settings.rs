@@ -9,6 +9,8 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
+use crate::dragout;
+
 const FILE: &str = "settings.json";
 
 /// ⌘⌥P on macOS, Ctrl+Alt+P elsewhere. Dash, Lingo and Flashcards own
@@ -65,6 +67,8 @@ pub struct Settings {
     pub depth: String,
     pub exercise_amount: String,
     pub auto_export: bool,
+    /// What a pack is dragged out of the library as: one of dragout::KINDS.
+    pub drag_out: String,
     // --- practice ---
     pub shuffle_options: bool,
     pub exam_mode: bool,
@@ -137,6 +141,7 @@ impl Default for Settings {
             depth: "normal".into(),
             exercise_amount: "normal".into(),
             auto_export: true,
+            drag_out: dragout::FILES.into(),
             shuffle_options: true,
             exam_mode: false,
             overlay_round: 10,
@@ -236,6 +241,7 @@ impl Settings {
         self.depth = one_of(&self.depth, &["compact", "normal", "thorough"], "normal");
         self.exercise_amount = one_of(&self.exercise_amount, &["fewer", "normal", "more"], "normal");
 
+        self.drag_out = one_of(&self.drag_out, dragout::KINDS, dragout::FILES);
         self.overlay_round = self.overlay_round.clamp(1, 100);
         self.theme = one_of(&self.theme, &["system", "light", "dark"], "system");
         self.motion = one_of(&self.motion, &["full", "calm", "off"], "full");
@@ -355,6 +361,7 @@ mod tests {
             terms_language: Some("auto".into()),
             depth: "deep".into(),
             exercise_amount: "all".into(),
+            drag_out: "exe".into(),
             overlay_round: 0,
             theme: "neon".into(),
             motion: "wobbly".into(),

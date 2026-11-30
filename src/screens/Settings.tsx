@@ -646,6 +646,24 @@ export function SettingsScreen() {
       </Section>
 
       <Section id="data" title="data">
+        <Row
+          label="Drag packs out as"
+          hint={
+            info?.platform === 'macos'
+              ? 'From the library, onto the desktop or into another app. HTML is the exercises, for anyone. A pack file opens in Prep.'
+              : 'From the library, onto the desktop or into another app. The study guide as a PDF and the exercises as HTML are for anyone. A pack file opens in Prep.'
+          }
+        >
+          <Choice
+            label="Drag packs out as"
+            value={s.dragOut}
+            onChange={(v) => void patch({ dragOut: v })}
+            options={[
+              ['files', info?.platform === 'macos' ? 'HTML' : 'PDF + HTML'],
+              ['pack', 'pack file'],
+            ]}
+          />
+        </Row>
         <Row label="Packs folder" hint={<span className="rt-mono set-path">{info?.packsDir}</span>}>
           <div className="rt-btnrow">
             <button

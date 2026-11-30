@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { OPENABLE } from '@/lib/app/files';
 import { SORTS } from '@/lib/app/library';
 import { CHAT_EFFORTS, CHAT_WIDTHS } from '@/lib/app/models';
-import { OVERLAY_MODES, RUN_KINDS } from '@/lib/app/native';
+import { DRAG_KINDS, MAX_FILE_MB, OVERLAY_MODES, RUN_KINDS } from '@/lib/app/native';
 import { ZOOMS } from '@/lib/app/zoom';
 import { AUTO, LANGUAGES } from '@/lib/pack/language';
 import { AMOUNTS, DEPTHS, SOURCE_ROLES, requestSchema } from '@/lib/pack/schema';
@@ -17,6 +17,22 @@ import { ACTIVE } from '@/lib/store/runs';
 
 const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
 const strings = (code: string) => [...code.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+
+describe('dragout.rs', () => {
+  it('drags packs out as the same things', () => {
+    const rust = read('src-tauri/src/dragout.rs');
+    const [files, pack] = ['FILES', 'PACK'].map((name) => new RegExp(`pub const ${name}: &str = "(.+)";`).exec(rust)?.[1]);
+    expect(rust).toContain('pub const KINDS: &[&str] = &[FILES, PACK];');
+    expect([files, pack]).toEqual([...DRAG_KINDS]);
+  });
+});
+
+describe('packs.rs, for pasted files', () => {
+  it('takes files as large', () => {
+    const limit = /pub const MAX_READ: u64 = (\d+) \* 1024 \* 1024;/.exec(read('src-tauri/src/packs.rs'));
+    expect(Number(limit?.[1])).toBe(MAX_FILE_MB);
+  });
+});
 
 describe('settings.rs', () => {
   const rust = read('src-tauri/src/settings.rs');

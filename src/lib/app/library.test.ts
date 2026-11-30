@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { folderIn, groupPacks, libraryHref, setShownFolder, sortPacks, withFolder } from './library';
-import { edgeScroll } from './packDrag';
+import { edgeScroll, isOutside } from './packDrag';
 
 const pack = (title: string, subject: string, usedAt = '') => ({ title, subject, usedAt });
 const titles = (packs: { title: string }[]) => packs.map((p) => p.title);
@@ -54,5 +54,13 @@ describe('dragging a pack to the edge', () => {
     expect(edgeScroll(35, 800)).toBe(-8);
     expect(edgeScroll(-200, 800)).toBe(-16);
     expect(edgeScroll(800, 800)).toBe(16);
+  });
+});
+
+describe('isOutside', () => {
+  it('starts a little over the edge, and above the title bar', () => {
+    const at = (x: number, y: number) => isOutside(x, y, 1000, 800);
+    expect([at(0, 0), at(500, 400), at(-8, 400), at(1007, 400), at(500, 807), at(500, -40)]).not.toContain(true);
+    expect([at(-9, 400), at(1008, 400), at(500, 808), at(500, -41)]).not.toContain(false);
   });
 });
