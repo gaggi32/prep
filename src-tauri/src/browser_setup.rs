@@ -16,9 +16,9 @@ use sha2::{Digest, Sha256};
 
 use crate::imports::hex;
 
-/// The published extensions: the direct install (shared with the Chrome store)
-/// and Edge's. Empty until the owner has their ids; never a guess.
-const RELEASED: &[&str] = &[];
+/// The direct install. Never change its id. A store's version would have one
+/// of its own, to be added here before that version is published.
+const RELEASED: &[&str] = &["adfppfenohabmlggapmmipkjefbianma"];
 /// From a throwaway key whose private half was never kept. Development only.
 const DEVELOPMENT: &str = "dbchnhnoknlbhiabfkbbhcbdanmeemaa";
 

@@ -87,7 +87,7 @@ As Flashcards: add the version's section to `CHANGELOG.md` (`## [X.Y.Z] — YYYY
 
 After it is published, point the download page (404canvas.ch/projects/prep) at it: in the 404canvas repo, `private/release-prep.json` (version, the three asset URLs, the SHA-256 from the release's `.sha256` files), run its tests, commit "release: Prep vX.Y.Z", push. Before every push here, look for anything private in what changed.
 
-**With the extension:** release Prep first, then the extension (its `docs/RELEASING.md`). Before this Prep is released, fill in `RELEASED` and `RELEASE_KEY`, or nobody can install the extension.
+**With the extension:** release Prep first, then the extension (its `docs/RELEASING.md`). Before this Prep is released, fill in `RELEASE_KEY` (`RELEASED` is done), or nobody can install the extension.
 
 ## Only the owner can do
 - The extension's licence, signing key, ids, repo, releases and stores, and tests in real browsers, on macOS and on school sites: steps in its `docs/RELEASING.md`.

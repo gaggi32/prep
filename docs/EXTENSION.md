@@ -155,8 +155,8 @@ required access to sites. M0 can still change this list.
 ## 6. Setup, updates, removal
 
 Ids: development uses its own key and the host `com.gaggi32.prep.dev`. The direct install
-shares the Chrome store id when the draft's public key is there (owner). Edge's store id is
-added when Microsoft assigns it. Prep has the exact list. No private key is ever in a repo.
+has the id `adfppfenohabmlggapmmipkjefbianma` (no store for now, decided 2026-11-30). A store's id is
+added before its version is published. Prep has the exact list. No private key is ever in a repo.
 
 - Registration is HKCU or the user's folder, only during setup or repair. An entry is
   written or removed only when its name is ours **and** it points into our data folder;
