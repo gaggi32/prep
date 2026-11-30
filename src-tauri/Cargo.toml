@@ -1,6 +1,6 @@
 [package]
 name = "prep"
-version = "0.5.0"
+version = "0.5.1"
 description = "Prep — exam prep packs from your course materials"
 authors = ["gaggi32"]
 edition = "2021"

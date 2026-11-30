@@ -2,7 +2,7 @@
 
 All notable changes to Prep. Newest first. Each release: Added / Changed / Fixed / Removed, one line per change a user would notice.
 
-## [Unreleased]
+## [0.5.1] — 2026-11-30
 
 ### Added
 - Web imports is in the bar at the top, with how many files are waiting.
