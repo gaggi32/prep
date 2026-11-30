@@ -99,7 +99,7 @@ texts for them: no text from the other side is shown.
 
 | type | fields | answer |
 |---|---|---|
-| `hello` | `ext` version, `protocols` `[min,max]`, `features`, `pairing?` | `app` version, `protocol`, `features`, `limits`, `types`, `paired`, `minExt` |
+| `hello` | `start?` (the helper may start Prep), `ext` version, `protocols` `[min,max]`, `features`, `pairing?` | `app` version, `protocol`, `features`, `limits`, `types`, `paired`, `minExt` |
 | `pair` | – | `pairing` once the user approves it in Prep, else `denied` |
 | `begin` | `transfer`, `name`, `kind`, `size`, `sha256`, `source` `{title,url}`, `test?` | `offset` to go on from, or `done` with the import's id (same transfer again) |
 | `chunk` | `transfer`, `offset`, `data` (base64) | `offset` |
@@ -183,9 +183,9 @@ total, all counted as data comes out. Name checks are `share::check_name`.
 - [x] Docs checked (§2), design, threat model and protocol written
 - [x] Download of a signed-in file with the browser's login; redirects read before they are followed
 - [x] Stable id from `key`; does opening the panel by a click give `activeTab`?
-- [ ] Native messaging to a real helper; wrong origin refused
-- [ ] The helper starts Prep when it is closed
-- [ ] The installed helper can be replaced while a copy of it runs
+- [x] Native messaging to a real helper (Linux); wrong origin refused
+- [x] The helper starts Prep when it is closed (a stand-in; the real Prep in M1)
+- [x] The installed helper can be replaced while a copy of it runs
 - [x] An unpacked extension is updated in place and reloaded
 
 ### M1 · Connection
@@ -234,6 +234,23 @@ All in Chrome for Testing 158 on Windows, headless, with a throwaway profile
   `chrome.runtime.reload()`: 0.0.1 became 0.0.2, with the same id and stored data. With
   Developer mode off, the reload turned the extension off (`unsupportedDeveloperExtension`).
   So for a direct install it has to **stay on**; the guide says so, and Repair covers it.
+
+The helper (`src-tauri/bridge/`, `cargo test` there, on Windows with a stand-in for Prep):
+
+- It refuses other origins without starting Prep, and starts it only for a `hello` with
+  `"start": true`. Prep stays when the helper ends, and doesn't hold its stdout open.
+- The installed file can be replaced while a copy runs; the running copy itself is locked.
+  **Not tested:** a real update by the NSIS installer.
+
+Browser and helper together (`npm run test:native` in the extension's repo: Chromium 156 on
+Linux, in a container without a network):
+
+- The browser refuses an extension that isn't in the manifest ("forbidden"). When it is put
+  there, the helper still refuses it. 350 KB came back as sent.
+- **Why not on Windows:** Chrome for Testing has no key of its own. The only two in its
+  chrome.dll are `Software\Chromium` and `Software\Google\Chrome`, which real browsers use too
+  (Edge falls back to both), and both have other programs' entries here. Tests don't write
+  there, so finding the helper through the registry is the owner's test.
 
 ## 10. Untested
 
