@@ -351,6 +351,10 @@ DESIGN → Motion).
 - [ ] The owner: drag a pack onto the desktop (a PDF and an HTML file) and, with the setting
       changed, as a pack file; out and back onto a folder; a file from a pack's Files tab onto
       the overlay's Drop tab, which lights up meanwhile; a file from Explorer onto it.
+- [x] v0.3.0 (2026-11-30): the above, and 2 backups by default. All jobs passed, also both
+      macOS builds of `drag`. The sums and updater signatures of all three systems were
+      checked against the public key. On 404canvas.ch, which had stayed at v0.1.1. Not
+      installed yet, and dragging was not tried on macOS.
 - [ ] v0.1.0 installed, updating itself to v0.1.1.
 **Done when** v0.1.0 installs from GitHub on Windows and updates itself to v0.1.1.
 
