@@ -1,0 +1,38 @@
+[package]
+name = "prep-bridge"
+version = "0.1.0"
+description = "Passes messages between Prep's browser extension and Prep (docs/EXTENSION.md)"
+authors = ["gaggi32"]
+edition = "2021"
+publish = false
+
+# Its own workspace: Prep uses the library, and the program is built by itself.
+[workspace]
+
+[lib]
+name = "prep_bridge"
+
+[[bin]]
+name = "prep-bridge"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["io-std", "io-util", "macros", "net", "rt", "time"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Console", "Win32_System_Pipes", "Win32_System_Threading"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+uuid = { version = "1", features = ["v4"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
