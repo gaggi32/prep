@@ -75,7 +75,21 @@ await runTest(async () => {
   await until('the app is ready', () => page.invoke('browser_status'));
   const before = await page.invoke('browser_status');
   check('nothing is registered or listens before setup', before.chrome === 'missing' && !before.helper && !before.listening, before);
-  await page.invoke('connect_browser', { browser: 'chrome' });
+  // Through the guide, as a user does, without its button for the connection:
+  // once that was missed, the browser couldn't find Prep.
+  await page.run(`location.hash = '#/settings/browser'`);
+  await until('the guide', () => page.run(`!!document.querySelector('.bs-choices input:enabled')`));
+  const offered = await page.run(`[...document.querySelectorAll('.bs-choices label')].map((l) => l.textContent.trim()).join(' | ')`);
+  console.log(`    ${offered}`);
+  await page.run(`document.querySelector('.bs-choices input').click()`);
+  await page.click('next');
+  await until('the step to add it', () => page.run(`!!document.querySelector('.bs-steps, #bs-step') && document.querySelector('#bs-step').textContent === 'Add the extension'`));
+  await page.run(`[...document.querySelectorAll('label')].find((l) => l.textContent.includes('switched on')).querySelector('input').click()`);
+  await page.click('next');
+  await until('registered by itself', async () => (await page.invoke('browser_status')).chrome === 'ours');
+  check('the guide registers the browser without a click', true);
+  await sleep(500);
+  await page.picture('7-connect');
   const after = await until('listening', async () => {
     const s = await page.invoke('browser_status');
     return s.listening && s;

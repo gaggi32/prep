@@ -2,6 +2,7 @@
 //! GitHub (extension_release.rs), and what can be told when something fails.
 //! All commands are the main window's. None takes a path or an address.
 
+use std::collections::BTreeMap;
 use std::time::Duration;
 
 use serde::Serialize;
@@ -9,7 +10,7 @@ use serde_json::Value as Json;
 use tauri::{AppHandle, Manager, WebviewWindow};
 use tauri_plugin_opener::OpenerExt;
 
-use crate::browser_setup::Browser;
+use crate::browser_setup::{Browser, BROWSERS};
 use crate::extension_release::{versions, Fit, Folder, Installed, Release, MAX_INFO, MAX_ZIP, RELEASE_KEY};
 use crate::settings::is_version;
 use crate::{browser_app, main_only, off_main, release_notes, release_version, AppState};
@@ -36,9 +37,30 @@ fn is_installed(browser: Browser) -> bool {
     let exe = match browser {
         Browser::Chrome => "chrome.exe",
         Browser::Edge => "msedge.exe",
+        Browser::Brave => "brave.exe",
+        Browser::Vivaldi => "vivaldi.exe",
+        Browser::Opera => "opera.exe",
+        // It has Chrome's name, so only its entry below tells.
+        Browser::Chromium => "",
     };
     let key = format!(r"Software\Microsoft\Windows\CurrentVersion\App Paths\{exe}");
-    [windows_registry::CURRENT_USER, windows_registry::LOCAL_MACHINE].iter().any(|root| root.open(&key).is_ok())
+    // Some, such as Opera, are only in the list for choosing a default one.
+    let name = match browser {
+        Browser::Chrome => "google chrome",
+        Browser::Edge => "microsoft edge",
+        Browser::Brave => "brave",
+        Browser::Vivaldi => "vivaldi",
+        Browser::Opera => "opera",
+        Browser::Chromium => "chromium",
+    };
+    [windows_registry::CURRENT_USER, windows_registry::LOCAL_MACHINE].iter().any(|root| {
+        let listed = || {
+            let list = root.open(r"Software\Clients\StartMenuInternet").ok()?;
+            let found = list.keys().ok()?.any(|key| key.to_lowercase().starts_with(name));
+            Some(found)
+        };
+        (!exe.is_empty() && root.open(&key).is_ok()) || listed() == Some(true)
+    })
 }
 
 /// Rules set by a school or company that can stop the extension or the
@@ -48,6 +70,10 @@ fn is_managed(browser: Browser) -> bool {
     let key = match browser {
         Browser::Chrome => r"Software\Policies\Google\Chrome",
         Browser::Edge => r"Software\Policies\Microsoft\Edge",
+        Browser::Brave => r"Software\Policies\BraveSoftware\Brave",
+        Browser::Vivaldi => r"Software\Policies\Vivaldi",
+        Browser::Opera => r"Software\Policies\Opera Software\Opera",
+        Browser::Chromium => r"Software\Policies\Chromium",
     };
     let roots = [windows_registry::LOCAL_MACHINE, windows_registry::CURRENT_USER];
     roots.iter().filter_map(|root| root.open(key).ok()).any(|rules| {
@@ -64,6 +90,10 @@ fn is_installed(browser: Browser) -> bool {
     let name = match browser {
         Browser::Chrome => "Google Chrome.app",
         Browser::Edge => "Microsoft Edge.app",
+        Browser::Brave => "Brave Browser.app",
+        Browser::Vivaldi => "Vivaldi.app",
+        Browser::Opera => "Opera.app",
+        Browser::Chromium => "Chromium.app",
     };
     let home = std::env::var_os("HOME").map(|home| std::path::Path::new(&home).join("Applications").join(name));
     std::path::Path::new("/Applications").join(name).exists() || home.is_some_and(|path| path.exists())
@@ -89,8 +119,8 @@ impl Found {
 
 #[derive(Serialize)]
 pub struct Extension {
-    chrome: Found,
-    edge: Found,
+    #[serde(flatten)]
+    browsers: BTreeMap<Browser, Found>,
     folder: Installed,
     /// It can be downloaded: there is a key to check it with.
     available: bool,
@@ -101,8 +131,7 @@ pub async fn extension_status(app: AppHandle, window: WebviewWindow) -> Result<E
     main_only(&window)?;
     off_main(&app, |app| {
         Ok(Extension {
-            chrome: Found::look(Browser::Chrome),
-            edge: Found::look(Browser::Edge),
+            browsers: BROWSERS.into_iter().map(|b| (b, Found::look(b))).collect(),
             folder: folder(app)?.installed(),
             available: RELEASE_KEY.is_some(),
         })
@@ -267,8 +296,7 @@ pub async fn extension_diagnostics(app: AppHandle, window: WebviewWindow) -> Res
         Ok([
             format!("Prep {} on {} ({})", prep_version(app), std::env::consts::OS, std::env::consts::ARCH),
             format!("Protocols {}-{}", crate::browser::PROTOCOLS.0, crate::browser::PROTOCOLS.1),
-            format!("Chrome: {}", browser(Browser::Chrome)),
-            format!("Edge: {}", browser(Browser::Edge)),
+            BROWSERS.map(|b| format!("{b:?}: {}", browser(b))).join("\n"),
             status.summary(),
             format!(
                 "Direct install: version {}, earlier version {}, broken {}",

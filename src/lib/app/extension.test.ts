@@ -5,6 +5,10 @@ import { nextStep, progress, type Connection, type Extension } from './extension
 const ext = (folder: Partial<Extension['folder']> = {}): Extension => ({
   chrome: { installed: true, managed: false },
   edge: { installed: false, managed: false },
+  brave: { installed: false, managed: false },
+  vivaldi: { installed: false, managed: false },
+  opera: { installed: false, managed: false },
+  chromium: { installed: false, managed: false },
   folder: { version: '0.1.0', previous: null, broken: false, ...folder },
   available: true,
 });
@@ -12,6 +16,10 @@ const pairing = { id: 'a', extension: 'x', at: 1, version: '0.1.0', seenAt: 2 };
 const connection = (changes: Partial<Connection> = {}): Connection => ({
   chrome: 'ours',
   edge: 'missing',
+  brave: 'missing',
+  vivaldi: 'missing',
+  opera: 'missing',
+  chromium: 'missing',
   helper: true,
   listening: true,
   pairings: [{ ...pairing, testedAt: 3 }],

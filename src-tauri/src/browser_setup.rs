@@ -27,14 +27,46 @@ pub fn extension_ids() -> Vec<String> {
     RELEASED.iter().copied().chain(dev).map(String::from).collect()
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Browser {
     Chrome,
     Edge,
+    Brave,
+    Vivaldi,
+    Opera,
+    Chromium,
 }
 
-pub const BROWSERS: [Browser; 2] = [Browser::Chrome, Browser::Edge];
+pub const BROWSERS: [Browser; 6] =
+    [Browser::Chrome, Browser::Edge, Browser::Brave, Browser::Vivaldi, Browser::Opera, Browser::Chromium];
+
+/// Where a browser may look for helpers: under these names in the registry,
+/// or in the user's folder on macOS. Only Chrome's and Edge's are from their
+/// makers' pages. For the others, sources differ on whether they look in a
+/// place of their own or in Chrome's, so they get both. Not tested.
+/// windows/hooks.nsh has the Windows ones too.
+fn places(browser: Browser) -> &'static [&'static str] {
+    if cfg!(windows) {
+        match browser {
+            Browser::Chrome => &[r"Google\Chrome"],
+            Browser::Edge => &[r"Microsoft\Edge"],
+            Browser::Brave => &[r"BraveSoftware\Brave-Browser", r"Google\Chrome"],
+            Browser::Vivaldi => &["Vivaldi", r"Google\Chrome"],
+            Browser::Opera => &[r"Google\Chrome"],
+            Browser::Chromium => &["Chromium"],
+        }
+    } else {
+        match browser {
+            Browser::Chrome => &["Google/Chrome"],
+            Browser::Edge => &["Microsoft Edge"],
+            Browser::Brave => &["BraveSoftware/Brave-Browser", "Google/Chrome"],
+            Browser::Vivaldi => &["Vivaldi", "Google/Chrome"],
+            Browser::Opera => &["Google/Chrome"],
+            Browser::Chromium => &["Chromium"],
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -156,12 +188,26 @@ impl Setup {
         !self.chosen().is_empty() || BROWSERS.iter().any(|b| self.entry(*b) == Entry::Ours)
     }
 
+    /// All of a browser's places together.
+    pub fn entry(&self, browser: Browser) -> Entry {
+        let all: Vec<Entry> = places(browser).iter().map(|place| self.entry_at(place)).collect();
+        if all.contains(&Entry::Other) {
+            Entry::Other
+        } else if all.contains(&Entry::Missing) {
+            Entry::Missing
+        } else {
+            Entry::Ours
+        }
+    }
+
     /// Let a browser find the helper. Needs [`Setup::install`] first.
     pub fn register(&self, browser: Browser) -> Result<(), String> {
         if self.entry(browser) == Entry::Other {
             return Err("Another program uses this entry in the browser. Prep left it as it is.".into());
         }
-        self.write_entry(browser).map_err(|e| format!("Could not add Prep to the browser: {e}"))?;
+        for place in places(browser) {
+            self.write_entry(place).map_err(|e| format!("Could not add Prep to the browser: {e}"))?;
+        }
         self.choose(browser, true)
     }
 
@@ -169,8 +215,13 @@ impl Setup {
     pub fn unregister(&self, browser: Browser) -> Result<(), String> {
         // First, so that a start in between doesn't bring it back.
         self.choose(browser, false)?;
-        if self.entry(browser) == Entry::Ours {
-            self.delete_entry(browser).map_err(|e| format!("Could not remove Prep from the browser: {e}"))?;
+        let others = self.chosen();
+        for place in places(browser) {
+            // Another browser that is set up may find the helper there too.
+            let shared = others.iter().any(|other| places(*other).contains(place));
+            if !shared && self.entry_at(place) == Entry::Ours {
+                self.delete_entry(place).map_err(|e| format!("Could not remove Prep from the browser: {e}"))?;
+            }
         }
         if !self.in_use() {
             self.remove_copies(None);
@@ -196,56 +247,48 @@ impl Setup {
 
 #[cfg(windows)]
 impl Setup {
-    fn key(&self, browser: Browser) -> String {
-        let vendor = match browser {
-            Browser::Chrome => r"Google\Chrome",
-            Browser::Edge => r"Microsoft\Edge",
-        };
-        format!(r"{}\{vendor}\NativeMessagingHosts\{}", self.entries.display(), self.host)
+    fn key(&self, place: &str) -> String {
+        format!(r"{}\{place}\NativeMessagingHosts\{}", self.entries.display(), self.host)
     }
 
-    pub fn entry(&self, browser: Browser) -> Entry {
-        let Ok(key) = windows_registry::CURRENT_USER.open(self.key(browser)) else { return Entry::Missing };
+    fn entry_at(&self, place: &str) -> Entry {
+        let Ok(key) = windows_registry::CURRENT_USER.open(self.key(place)) else { return Entry::Missing };
         match key.get_string("") {
             Ok(path) if Path::new(&path) == self.manifest() => Entry::Ours,
             _ => Entry::Other,
         }
     }
 
-    fn write_entry(&self, browser: Browser) -> Result<(), String> {
+    fn write_entry(&self, place: &str) -> Result<(), String> {
         let path = self.manifest();
         let path = path.to_str().ok_or("the folder's name can't be used")?;
-        let key = windows_registry::CURRENT_USER.create(self.key(browser)).map_err(|e| e.to_string())?;
+        let key = windows_registry::CURRENT_USER.create(self.key(place)).map_err(|e| e.to_string())?;
         key.set_string("", path).map_err(|e| e.to_string())
     }
 
-    fn delete_entry(&self, browser: Browser) -> Result<(), String> {
+    fn delete_entry(&self, place: &str) -> Result<(), String> {
         // Only our own key. The ones above it can be other programs'.
-        windows_registry::CURRENT_USER.remove_tree(self.key(browser)).map_err(|e| e.to_string())
+        windows_registry::CURRENT_USER.remove_tree(self.key(place)).map_err(|e| e.to_string())
     }
 }
 
 #[cfg(not(windows))]
 impl Setup {
     /// These browsers want the description itself in a folder of theirs.
-    fn file(&self, browser: Browser) -> PathBuf {
-        let vendor = match browser {
-            Browser::Chrome => "Google/Chrome",
-            Browser::Edge => "Microsoft Edge",
-        };
-        self.entries.join(vendor).join("NativeMessagingHosts").join(format!("{}.json", self.host))
+    fn file(&self, place: &str) -> PathBuf {
+        self.entries.join(place).join("NativeMessagingHosts").join(format!("{}.json", self.host))
     }
 
-    pub fn entry(&self, browser: Browser) -> Entry {
-        let Ok(found) = fs::read(self.file(browser)) else {
-            return if self.file(browser).symlink_metadata().is_ok() { Entry::Other } else { Entry::Missing };
+    fn entry_at(&self, place: &str) -> Entry {
+        let Ok(found) = fs::read(self.file(place)) else {
+            return if self.file(place).symlink_metadata().is_ok() { Entry::Other } else { Entry::Missing };
         };
         let path = serde_json::from_slice::<Json>(&found).ok().and_then(|m| Some(PathBuf::from(m["path"].as_str()?)));
         if path.is_some_and(|p| p.starts_with(self.copies())) { Entry::Ours } else { Entry::Other }
     }
 
-    fn write_entry(&self, browser: Browser) -> Result<(), String> {
-        let file = self.file(browser);
+    fn write_entry(&self, place: &str) -> Result<(), String> {
+        let file = self.file(place);
         let write = || {
             fs::create_dir_all(file.parent().unwrap_or(&self.entries))?;
             write_whole(&file, &fs::read(self.manifest())?)
@@ -253,8 +296,8 @@ impl Setup {
         write().map_err(|e: io::Error| e.to_string())
     }
 
-    fn delete_entry(&self, browser: Browser) -> Result<(), String> {
-        fs::remove_file(self.file(browser)).map_err(|e| e.to_string())
+    fn delete_entry(&self, place: &str) -> Result<(), String> {
+        fs::remove_file(self.file(place)).map_err(|e| e.to_string())
     }
 }
 
@@ -290,12 +333,12 @@ mod tests {
         fn put_other(&self, browser: Browser) {
             #[cfg(windows)]
             {
-                let key = windows_registry::CURRENT_USER.create(self.0.key(browser)).unwrap();
+                let key = windows_registry::CURRENT_USER.create(self.0.key(places(browser)[0])).unwrap();
                 key.set_string("", r"C:\other\host.json").unwrap();
             }
             #[cfg(not(windows))]
             {
-                let file = self.0.file(browser);
+                let file = self.0.file(places(browser)[0]);
                 fs::create_dir_all(file.parent().unwrap()).unwrap();
                 fs::write(file, r#"{"path":"/other/host"}"#).unwrap();
             }
@@ -320,7 +363,7 @@ mod tests {
         assert!(!t.0.is_complete(&ids()) && !t.0.in_use());
         t.install();
         assert!(t.0.is_complete(&ids()) && !t.0.is_complete(&[]));
-        for browser in BROWSERS {
+        for browser in [Browser::Chrome, Browser::Edge] {
             assert_eq!(t.0.entry(browser), Entry::Missing);
             t.0.register(browser).unwrap();
             t.0.register(browser).unwrap();
@@ -339,12 +382,34 @@ mod tests {
         let t = Test::new();
         t.install();
         t.0.register(Browser::Edge).unwrap();
-        t.0.delete_entry(Browser::Edge).unwrap();
+        t.0.delete_entry(places(Browser::Edge)[0]).unwrap();
         assert_eq!(t.0.entry(Browser::Edge), Entry::Missing);
         assert!(t.0.in_use() && t.0.chosen() == [Browser::Edge]);
         // Removed by the user, it doesn't come back.
         t.0.unregister(Browser::Edge).unwrap();
         assert!(!t.0.in_use() && t.0.chosen().is_empty());
+    }
+
+    #[test]
+    fn removing_one_browser_never_disconnects_another() {
+        let t = Test::new();
+        t.install();
+        for browser in [Browser::Chrome, Browser::Brave, Browser::Opera] {
+            t.0.register(browser).unwrap();
+        }
+        t.0.unregister(Browser::Chrome).unwrap();
+        assert_eq!((t.0.entry(Browser::Brave), t.0.entry(Browser::Opera)), (Entry::Ours, Entry::Ours));
+        t.0.unregister(Browser::Brave).unwrap();
+        assert_eq!((t.0.entry(Browser::Brave), t.0.entry(Browser::Opera)), (Entry::Missing, Entry::Ours));
+        assert!(t.0.is_complete(&ids()));
+        t.0.unregister(Browser::Opera).unwrap();
+        assert!(!t.0.in_use() && t.copies() == 0);
+        // The uninstaller knows all the places.
+        #[cfg(windows)]
+        for place in BROWSERS.into_iter().flat_map(places) {
+            let line = format!("PREP_REMOVE_ENTRY \"{place}\"");
+            assert!(include_str!("../windows/hooks.nsh").contains(&line), "{place}");
+        }
     }
 
     #[test]

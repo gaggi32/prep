@@ -42,14 +42,72 @@ pub fn path_in(dir: &Path) -> PathBuf {
     dir.join(FILE)
 }
 
-pub fn open(path: &Path) -> Result<Connection, String> {
+/// How many backups from before an update are kept, beside the daily ones.
+const UPDATE_BACKUPS: usize = 5;
+
+/// Open the database. The first time a new version does, or when its
+/// schema has to change, it is backed up first, with `settings`. Without
+/// that backup, the schema isn't changed. `last_run` is the version before.
+pub fn open(path: &Path, backups: &Path, settings: &Path, last_run: &str) -> Result<Connection, String> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
+    let existed = path.exists();
     let conn = Connection::open(path).map_err(|e| e.to_string())?;
+    conn.busy_timeout(Duration::from_secs(5)).map_err(|e| e.to_string())?;
+    let schema: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0)).map_err(|e| e.to_string())?;
+    let changes = schema < MIGRATIONS.len() as i64;
+    if existed && schema > 0 && (changes || last_run != env!("CARGO_PKG_VERSION")) {
+        if let Err(e) = backup_for_update(&conn, backups, settings, last_run) {
+            if changes {
+                return Err(format!("Prep couldn't back up your data, so it didn't change anything. {e}"));
+            }
+            eprintln!("backup before the update: {e}");
+        }
+    }
     configure(&conn)?;
     migrate(&conn)?;
     Ok(conn)
+}
+
+fn backup_for_update(conn: &Connection, dir: &Path, settings: &Path, last_run: &str) -> Result<(), String> {
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |t| t.as_millis());
+    // Not "prep-": those are the daily ones, and are counted apart.
+    let from = if last_run.is_empty() { "unknown" } else { last_run };
+    let name = format!("update-{now:015}-from-{from}");
+    let (part, db) = (dir.join(format!("{name}.part")), dir.join(format!("{name}.db")));
+    let copied = backup_to(conn, &part).and_then(|()| {
+        // Only one that can be read counts.
+        let copy = Connection::open(&part).map_err(|e| e.to_string())?;
+        let state: String = copy.query_row("PRAGMA quick_check", [], |r| r.get(0)).map_err(|e| e.to_string())?;
+        drop(copy);
+        if state != "ok" {
+            return Err("The copy is damaged.".into());
+        }
+        if settings.exists() {
+            std::fs::copy(settings, dir.join(format!("{name}.settings.json"))).map_err(|e| e.to_string())?;
+        }
+        std::fs::rename(&part, &db).map_err(|e| e.to_string())
+    });
+    if let Err(e) = copied {
+        let _ = std::fs::remove_file(&part);
+        let _ = std::fs::remove_file(dir.join(format!("{name}.settings.json")));
+        return Err(e);
+    }
+    // Only after the new one is there.
+    let mut old: Vec<PathBuf> = std::fs::read_dir(dir)
+        .map_err(|e| e.to_string())?
+        .flatten()
+        .map(|f| f.path())
+        .filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("update-") && n.ends_with(".db")))
+        .collect();
+    old.sort();
+    for db in old.iter().rev().skip(UPDATE_BACKUPS) {
+        let _ = std::fs::remove_file(db);
+        let _ = std::fs::remove_file(db.with_extension("settings.json"));
+    }
+    Ok(())
 }
 
 fn configure(conn: &Connection) -> Result<(), String> {
@@ -257,6 +315,68 @@ pub fn backup_to(conn: &Connection, dest: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A folder with a database as version 6 of the schema left it.
+    fn old_data() -> (PathBuf, PathBuf, PathBuf, PathBuf) {
+        let dir = std::env::temp_dir().join(format!("prep-db-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (db, backups, settings) = (dir.join(FILE), dir.join("backups"), dir.join("settings.json"));
+        std::fs::write(&settings, "{}").unwrap();
+        let conn = Connection::open(&db).unwrap();
+        conn.pragma_update(None, "journal_mode", "WAL").unwrap();
+        for sql in &MIGRATIONS[..6] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", 6).unwrap();
+        conn.execute("INSERT INTO folders (name) VALUES ('Velo')", []).unwrap();
+        (dir, db, backups, settings)
+    }
+
+    fn names(dir: &Path) -> Vec<String> {
+        let mut all: Vec<String> =
+            std::fs::read_dir(dir).into_iter().flatten().flatten().map(|f| f.file_name().to_string_lossy().into()).collect();
+        all.sort();
+        all
+    }
+
+    #[test]
+    fn an_update_backs_everything_up_first() {
+        let (dir, db, backups, settings) = old_data();
+        drop(open(&db, &backups, &settings, "0.3.0").unwrap());
+        let made = names(&backups);
+        assert!(made.len() == 2 && made[0].ends_with("-from-0.3.0.db") && made[1].ends_with(".settings.json"), "{made:?}");
+        // As it was before the change, with what was only in the log so far.
+        let copy = Connection::open(backups.join(&made[0])).unwrap();
+        let found: (i64, String) = copy
+            .query_row("SELECT (SELECT user_version FROM pragma_user_version), name FROM folders", [], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap();
+        assert_eq!(found, (6, "Velo".to_string()));
+        drop(copy);
+        // The same version again needs none. A new one does, without any schema change.
+        drop(open(&db, &backups, &settings, env!("CARGO_PKG_VERSION")).unwrap());
+        assert_eq!(names(&backups).len(), 2);
+        for _ in 0..UPDATE_BACKUPS + 2 {
+            std::thread::sleep(Duration::from_millis(2));
+            drop(open(&db, &backups, &settings, "0.3.9").unwrap());
+        }
+        let kept = names(&backups);
+        assert_eq!(kept.len(), UPDATE_BACKUPS * 2, "{kept:?}");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn without_a_backup_nothing_is_changed() {
+        let (dir, db, backups, settings) = old_data();
+        // A file is where the folder should be.
+        std::fs::write(&backups, "x").unwrap();
+        assert!(open(&db, &backups, &settings, "0.3.0").unwrap_err().contains("didn't change anything"));
+        let schema: i64 = Connection::open(&db).unwrap().query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
+        assert_eq!(schema, 6);
+        // A first start has nothing to back up.
+        let fresh = dir.join("fresh").join(FILE);
+        assert!(open(&fresh, &backups, &settings, "").is_ok());
+        let _ = std::fs::remove_dir_all(dir);
+    }
 
     fn mem() -> Connection {
         let conn = Connection::open_in_memory().unwrap();
@@ -474,7 +594,7 @@ mod tests {
         let dest = dir.join("copy.db");
         backup_to(&conn, &dest).unwrap();
         backup_to(&conn, &dest).unwrap(); // the same second again: replaced
-        let copy = open(&dest).unwrap();
+        let copy = open(&dest, &dir.join("backups"), &dir.join("none.json"), "").unwrap();
         assert_eq!(count(&copy, "packs"), 1);
         drop(copy);
         std::fs::remove_dir_all(&dir).unwrap();

@@ -727,10 +727,10 @@ export function SettingsScreen() {
             </button>
           </Row>
         )}
-        <Row label="Daily backup" hint="A copy of your scores and the list of packs once a day. The packs themselves are not in it.">
-          <Switch label="Daily backup" on={s.autoBackup} onChange={(v) => void patch({ autoBackup: v })} />
+        <Row label="Backups" hint="Your scores, chats, highlights and the list of packs are backed up every day. Before each new version, so are your settings (the last 5 are kept). The packs and web imports are not in it.">
+          <span>always on</span>
         </Row>
-        <Row label="Backups to keep">
+        <Row label="Daily backups to keep">
           <NumberField label="Backups to keep" value={s.backupsKept} min={1} max={90} onChange={(n) => void patch({ backupsKept: n })} />
         </Row>
         <Row label="Back up now">

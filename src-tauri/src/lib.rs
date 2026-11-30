@@ -2082,6 +2082,23 @@ fn shows_window_at_start(hidden: bool, last_run: &str, running: &str) -> bool {
     !hidden || last_run != running
 }
 
+/// Why Prep can't start: no window is there yet to say it.
+fn tell_before_exit(text: &str) {
+    eprintln!("{text}");
+    #[cfg(windows)]
+    {
+        // Tests must not open anything.
+        #[cfg(debug_assertions)]
+        if std::env::var_os("PREP_DEV_HIDDEN").is_some() {
+            return;
+        }
+        use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
+        let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+        let (text, title) = (wide(text), wide("Prep can't start"));
+        unsafe { MessageBoxW(std::ptr::null_mut(), text.as_ptr(), title.as_ptr(), MB_OK | MB_ICONERROR) };
+    }
+}
+
 // ---- run ----------------------------------------------------------------------
 
 pub fn run() {
@@ -2236,10 +2253,15 @@ pub fn run() {
             let handle = app.handle().clone();
 
             let data_dir = app.path().app_data_dir()?;
-            let conn = db::open(&db::path_in(&data_dir)).map_err(|e| format!("database: {e}"))?;
+            let mut prefs = settings::load(&handle);
+            let opened =
+                db::open(&db::path_in(&data_dir), &backups_dir(&handle)?, &settings::path(&handle)?, &prefs.last_run_version);
+            let conn = opened.map_err(|e| {
+                tell_before_exit(&e);
+                format!("database: {e}")
+            })?;
             app.manage(db::Db(Arc::new(Mutex::new(conn))));
 
-            let mut prefs = settings::load(&handle);
             let want = sync_login_item(&handle, prefs.autostart);
             let running = handle.package_info().version.to_string();
             let show = shows_window_at_start(std::env::args().any(|a| a == AUTOSTART_FLAG), &prefs.last_run_version, &running);

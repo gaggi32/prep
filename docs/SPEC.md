@@ -234,7 +234,8 @@ answer starts over. Until then, undoing brings them back.
 - **data**: drag packs out as (PDF + HTML, or pack file); packs folder (Open, Move…); save a pack as a `.preppack` file and open one (a zip
   with pack.json, request.json, `sources/`, `work/` and `out/`; no history, exports, session,
   scores, highlights or chats). An opened one is always a new pack; daily backup of the
-  database (on, keep 2).
+  database (always, keep 2), and one with the settings before each new version starts (keep 5).
+  Without that one, the database isn't changed.
 - **browser extension**: opens its page.
 - **system**: start with the computer, check for updates, version + What's new.
 

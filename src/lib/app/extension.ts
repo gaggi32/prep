@@ -13,13 +13,19 @@ async function call<T>(cmd: string, args?: InvokeArgs): Promise<T> {
   }
 }
 
-export type Browser = 'chrome' | 'edge';
+/** BROWSERS in browser_setup.rs. */
+export type Browser = 'chrome' | 'edge' | 'brave' | 'vivaldi' | 'opera' | 'chromium';
 /** "other": another program has our name there, and it is left alone. */
 export type Entry = 'missing' | 'ours' | 'other';
 
-export const BROWSERS: Record<Browser, { name: string; page: string }> = {
+/** `untried`: it should work, but nobody has tried it. */
+export const BROWSERS: Record<Browser, { name: string; page: string; untried?: boolean }> = {
   chrome: { name: 'Google Chrome', page: 'chrome://extensions' },
   edge: { name: 'Microsoft Edge', page: 'edge://extensions' },
+  brave: { name: 'Brave', page: 'brave://extensions', untried: true },
+  vivaldi: { name: 'Vivaldi', page: 'vivaldi://extensions', untried: true },
+  opera: { name: 'Opera', page: 'opera://extensions', untried: true },
+  chromium: { name: 'Chromium', page: 'chrome://extensions', untried: true },
 };
 
 export type Pairing = {

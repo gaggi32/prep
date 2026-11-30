@@ -258,6 +258,8 @@ impl Settings {
         self.library_folded.retain(|s| s.chars().count() <= 100);
         self.library_folded.truncate(200);
         self.packs_dir = self.packs_dir.filter(|p| !p.trim().is_empty());
+        // Data is always backed up. Older versions could turn it off.
+        self.auto_backup = true;
         self.backups_kept = self.backups_kept.clamp(1, 90);
 
         self.overlay_pack = self.overlay_pack.filter(|id| valid_pack_id(id));
@@ -317,7 +319,7 @@ pub fn autostart_wanted(stored: Option<bool>, on: bool, registered: bool) -> boo
     }
 }
 
-fn path(app: &AppHandle) -> Result<PathBuf, String> {
+pub fn path(app: &AppHandle) -> Result<PathBuf, String> {
     app.path()
         .app_config_dir()
         .map(|d| d.join(FILE))

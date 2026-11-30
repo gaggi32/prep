@@ -5,11 +5,12 @@ All notable changes to Prep. Newest first. Each release: Added / Changed / Fixed
 ## [0.4.0] — 2026-11-30
 
 ### Added
-- Browser extension for Chrome and Edge (not published yet): choose pages and files on websites where you are signed in, and send them to Prep. Settings → browser extension has a step-by-step guide, and also updates, repairs and removes it.
+- Browser extension for Chrome and Edge (not published yet, and Brave, Vivaldi, Opera and Chromium are not tested yet): choose pages and files on websites where you are signed in, and send them to Prep. Settings → browser extension has a step-by-step guide, and also updates, repairs and removes it.
 - Web imports: files from the extension wait here until you add them to a new pack or delete them. Each shows where it is from.
 - Drop folders and ZIP files on New pack, then choose which files to add.
 
 ### Changed
+- Before a new version changes anything, Prep backs up its database and settings. If it can't, it leaves the database as it is. Daily backups are now always on.
 - If this computer has API settings for Claude, such as ANTHROPIC_API_KEY, Prep asks whether to use them before it starts Claude, because using them can cost money. If you had already turned on the API key, it stays on.
 - A pack's exercises open about as fast as its other tabs.
 

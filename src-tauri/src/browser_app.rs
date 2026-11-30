@@ -1,6 +1,7 @@
 //! The browser extension in the app: the running connection (browser.rs), its
 //! commands, and Web imports (imports.rs). All commands are the main window's.
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -152,8 +153,7 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
     if setup.in_use() {
         listen(app, &setup);
         install(&setup)?;
-        let chosen = setup.chosen();
-        for browser in BROWSERS.into_iter().filter(|b| setup.entry(*b) == Entry::Ours || chosen.contains(b)) {
+        for browser in setup.chosen() {
             // Another program's entry is left alone, and is no reason to stop.
             if let Err(e) = setup.register(browser) {
                 eprintln!("browser extension: {e}");
@@ -167,8 +167,8 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
 
 #[derive(Serialize)]
 pub struct Status {
-    chrome: Entry,
-    edge: Entry,
+    #[serde(flatten)]
+    browsers: BTreeMap<Browser, Entry>,
     /// The helper is there and fits this Prep.
     helper: bool,
     listening: bool,
@@ -181,9 +181,8 @@ impl Status {
         let tested = self.pairings.iter().filter(|p| p.tested_at.is_some()).count();
         let versions: Vec<&str> = self.pairings.iter().filter_map(|p| p.version.as_deref()).collect();
         format!(
-            "Entries: Chrome {:?}, Edge {:?}. Helper ready: {}, listening: {}\nApproved: {}, tested: {}, extension versions: {}",
-            self.chrome,
-            self.edge,
+            "Entries: {:?}. Helper ready: {}, listening: {}\nApproved: {}, tested: {}, extension versions: {}",
+            self.browsers,
             self.helper,
             self.listening,
             self.pairings.len(),
@@ -198,9 +197,14 @@ pub async fn browser_status(app: AppHandle, window: WebviewWindow) -> Result<Sta
     main_only(&window)?;
     off_main(&app, |app| {
         let setup = setup(app)?;
+        let chosen = setup.chosen();
+        // Opera's only place is Chrome's: that alone doesn't mean Opera is set up.
+        let entry = |b| match setup.entry(b) {
+            Entry::Ours if !chosen.contains(&b) => Entry::Missing,
+            found => found,
+        };
         Ok(Status {
-            chrome: setup.entry(Browser::Chrome),
-            edge: setup.entry(Browser::Edge),
+            browsers: BROWSERS.into_iter().map(|b| (b, entry(b))).collect(),
             helper: setup.is_complete(&extension_ids()),
             listening: state(app).listening.load(Ordering::SeqCst),
             pairings: browser::pairings(&state(app).conn)?,

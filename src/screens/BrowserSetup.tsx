@@ -4,7 +4,7 @@
 // can see that it is.
 
 import { listen } from '@tauri-apps/api/event';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { ask } from '@/components/Dialogs';
 import { IconChevronLeft } from '@/components/Icons';
@@ -192,6 +192,21 @@ function Guide({ ext, connection, run, busy }: { ext: Extension; connection: Con
   const browser = kept.browser ?? 'chrome';
   const { name, page } = BROWSERS[browser];
 
+  // Without this, the browser can't find Prep, and a button for it was easy
+  // to miss. Choosing the browser was the user's OK. Once for each visit: if
+  // it fails, the reason is shown, and the button tries again.
+  const tried = useRef(false);
+  const needsSetup = step === 'connect' && kept.browser !== null && connection[kept.browser] === 'missing';
+  useEffect(() => {
+    if (step !== 'connect') tried.current = false;
+    if (!needsSetup || busy || tried.current) return;
+    tried.current = true;
+    void run('Setting up the connection…', async () => {
+      await connectBrowser(browser);
+      return `Ready. If ${name} was open, close it completely and open it again. Then connect from the extension.`;
+    });
+  }, [step, needsSetup, busy, run, browser, name]);
+
   function keep(changes: Partial<typeof kept>) {
     const next = { ...kept, ...changes };
     keepGuide(next);
@@ -217,7 +232,11 @@ function Guide({ ext, connection, run, busy }: { ext: Extension; connection: Con
                 onChange={() => keep({ browser: b, loaded: false })}
               />
               {BROWSERS[b].name}
-              {!ext[b].installed && <span className="rt-small"> not found</span>}
+              {!ext[b].installed ? (
+                <span className="rt-small"> not found</span>
+              ) : (
+                BROWSERS[b].untried && <span className="rt-small"> not tested yet</span>
+              )}
             </label>
           ))}
         </div>
@@ -232,8 +251,8 @@ function Guide({ ext, connection, run, busy }: { ext: Extension; connection: Con
         </p>
         <Help>
           <p>
-            Not found? Install Google Chrome or Microsoft Edge (version 116 or newer), then click Try again. Other
-            browsers don’t work. To see whether a browser is managed, open {page.replace('extensions', 'policy')} in it.
+            Not found? Install one of them (with Chromium 116 or newer), then click Try again. Firefox and Safari
+            don’t work. In a browser that isn’t tested yet, something may not work: please report it. To see whether a browser is managed, open {page.replace('extensions', 'policy')} in it.
           </p>
         </Help>
       </>
@@ -301,7 +320,7 @@ function Guide({ ext, connection, run, busy }: { ext: Extension; connection: Con
       <>
         <ol className="bs-steps">
           <li>
-            Let {name} find Prep:{' '}
+            Prep lets {name} find it. This happens by itself; click this only if something doesn’t work:{' '}
             <button
               type="button"
               className="rt-btn rt-btn--sm"
@@ -475,7 +494,12 @@ function Manage({ ext, connection, run, busy }: { ext: Extension; connection: Co
           onClick={() =>
             void run('Checking…', async () => {
               const now = await connectionStatus();
-              if (registered.length === 0) return 'No browser is set up. Follow the steps above.';
+              const { browser } = keptGuide();
+              if (registered.length === 0 && browser) {
+                await connectBrowser(browser);
+                return `The connection wasn’t set up, so Prep did that now. Close ${BROWSERS[browser].name} completely, open it again, and click Check connection in the side panel.`;
+              }
+              if (registered.length === 0) return 'Choose your browser above first.';
               if (!now.helper || !now.listening) return 'Prep’s part of the connection is damaged. Click repair.';
               if (working(now).length === 0) return 'Prep is ready, but no test file has arrived. Click Test connection in the side panel.';
               return 'Prep’s part is fine. To test the browser’s part too, click Test connection in the side panel.';

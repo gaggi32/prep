@@ -16,6 +16,9 @@
     Push $0
     !insertmacro PREP_REMOVE_ENTRY "Google\Chrome"
     !insertmacro PREP_REMOVE_ENTRY "Microsoft\Edge"
+    !insertmacro PREP_REMOVE_ENTRY "BraveSoftware\Brave-Browser"
+    !insertmacro PREP_REMOVE_ENTRY "Vivaldi"
+    !insertmacro PREP_REMOVE_ENTRY "Chromium"
     Pop $0
   ${EndIf}
 !macroend
