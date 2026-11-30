@@ -1438,7 +1438,7 @@ async fn claude_status(app: AppHandle, window: WebviewWindow) -> Result<claude::
     main_only(&window)?;
     off_main(&app, |app| {
         let s = app.state::<AppState>().settings.lock().unwrap().clone();
-        Ok(claude::status(s.claude_path.as_deref(), s.use_api_key))
+        Ok(claude::status(s.claude_path.as_deref(), s.use_env_sign_in))
     })
     .await
 }

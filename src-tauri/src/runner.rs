@@ -285,7 +285,8 @@ fn attempt(
         plugin,
         system_file: &folder.join(runs::SYSTEM_FILE),
     };
-    let mut cmd = claude::command(program, &args.list(), settings.use_api_key);
+    let use_api_key = claude::use_env(settings.use_env_sign_in, &claude::env_sign_in())?;
+    let mut cmd = claude::command(program, &args.list(), use_api_key);
     cmd.current_dir(pack);
     let limits = Limits {
         stall: Duration::from_secs(60 * settings.stall_minutes as u64),
@@ -294,7 +295,7 @@ fn attempt(
     };
     let append = |name: &str| File::options().create(true).append(true).open(folder.join(name));
     let mut log = settings.keep_run_logs.then(|| append("stream.jsonl").ok()).flatten();
-    let mut watch = Watch::new(pack, settings.use_api_key);
+    let mut watch = Watch::new(pack, use_api_key);
     watch.progress = progress;
     watch.set_tasks(match session {
         Session::Resume(id) => runs::session_tasks(&conn, &run.pack_id, id)?,
@@ -487,8 +488,10 @@ fn show_notification(app: &AppHandle, _pack_id: &str, text: &str) -> Result<(), 
 pub struct Tested {
     version: String,
     model: String,
-    /// "none" when the subscription is used.
+    /// "none" for the subscription, but also for a token.
     api_key_source: String,
+    auth_method: Option<String>,
+    other_server: bool,
     duration_ms: u64,
 }
 
@@ -505,13 +508,15 @@ pub fn test(app: &AppHandle) -> Result<Tested, String> {
         "--no-session-persistence", "--model", &settings.model,
     ]
     .map(Into::into);
-    let mut cmd = claude::command(&program, &args, settings.use_api_key);
+    let use_api_key = claude::use_env(settings.use_env_sign_in, &claude::env_sign_in())?;
+    let mut cmd = claude::command(&program, &args, use_api_key);
     cmd.current_dir(&dir);
     let start = Instant::now();
     let done = claude::run_short(cmd, "Reply with the single word OK.", TEST_LIMIT)
         .map_err(|e| format!("Claude Code did not work: {e}."))?;
+    let duration_ms = start.elapsed().as_millis() as u64;
 
-    let mut watch = Watch::new(&dir, settings.use_api_key);
+    let mut watch = Watch::new(&dir, use_api_key);
     let mut init = Json::Null;
     for event in done.stdout.lines().filter_map(|l| serde_json::from_str::<Json>(l).ok()) {
         if event.get("subtype").and_then(Json::as_str) == Some("init") {
@@ -533,6 +538,8 @@ pub fn test(app: &AppHandle) -> Result<Tested, String> {
         version,
         model: text("model"),
         api_key_source: text("apiKeySource"),
-        duration_ms: start.elapsed().as_millis() as u64,
+        auth_method: claude::auth_method(&program, use_api_key),
+        other_server: claude::other_server(use_api_key, std::env::var_os("ANTHROPIC_BASE_URL").as_deref()),
+        duration_ms,
     })
 }

@@ -69,6 +69,25 @@ fn parse_version(out: &str) -> Option<(u64, u64, u64)> {
     parts.next().is_none().then_some(version)
 }
 
+/// The API settings in Prep's environment, which Claude Code would use.
+pub fn env_sign_in() -> Vec<&'static str> {
+    API_ENV.iter().copied().filter(|name| std::env::var_os(name).is_some_and(|v| !v.is_empty())).collect()
+}
+
+/// Whether Claude Code gets them. Nothing starts before the user has chosen:
+/// using them could cost money, and leaving them out by itself would take
+/// away a way to sign in (docs/RUNNER.md §2).
+pub fn use_env(choice: Option<bool>, found: &[&str]) -> Result<bool, String> {
+    match choice {
+        Some(choice) => Ok(choice),
+        None if found.is_empty() => Ok(true),
+        None => Err(format!(
+            "This computer has API settings for Claude ({}). Choose in Settings → claude whether to use them.",
+            found.join(", ")
+        )),
+    }
+}
+
 pub const NOT_FOUND: &str = "Claude Code was not found on this computer.";
 
 /// What Settings and the first-run card show.
@@ -85,6 +104,8 @@ pub struct Status {
     pub auth_method: Option<String>,
     /// "pro", "max" …
     pub plan: Option<String>,
+    /// The names of the API settings in the environment, never what is in them.
+    pub env_names: Vec<&'static str>,
     pub problem: Option<String>,
 }
 
@@ -103,8 +124,30 @@ pub fn check_version(program: &Path) -> Result<String, String> {
     Ok(text)
 }
 
+/// What `claude auth status` answers; null when it can't be asked.
+fn auth_status(program: &Path, use_api_key: bool) -> Json {
+    let args = ["auth", "status"].map(OsString::from);
+    run_short(command(program, &args, use_api_key), "", Duration::from_secs(20))
+        .ok()
+        .and_then(|done| serde_json::from_str(&done.stdout).ok())
+        .unwrap_or_default()
+}
+
+/// How Claude Code signs in: "claude.ai" for a subscription, "api_key",
+/// "oauth_token", "third_party" … It tells a token from a subscription, which
+/// `apiKeySource` doesn't: that is "none" for both.
+pub fn auth_method(program: &Path, use_api_key: bool) -> Option<String> {
+    auth_status(program, use_api_key).get("authMethod").and_then(Json::as_str).map(str::to_owned)
+}
+
+/// Whether Claude Code is sent to the server in ANTHROPIC_BASE_URL. `auth
+/// status` doesn't say: it still answers "claude.ai".
+pub fn other_server(use_api_key: bool, base_url: Option<&OsStr>) -> bool {
+    use_api_key && base_url.is_some_and(|url| !url.is_empty())
+}
+
 /// Everything that can be found out without using tokens.
-pub fn status(chosen: Option<&str>, use_api_key: bool) -> Status {
+pub fn status(chosen: Option<&str>, use_env: Option<bool>) -> Status {
     let Some(program) = find(chosen) else {
         let problem = if chosen.is_some() { "The chosen Claude Code program isn't there any more." } else { NOT_FOUND };
         return Status { path: chosen.map(Into::into), problem: Some(problem.into()), ..Status::default() };
@@ -114,11 +157,7 @@ pub fn status(chosen: Option<&str>, use_api_key: bool) -> Status {
         Ok(version) => version,
         Err(problem) => return Status { path, problem: Some(problem), ..Status::default() },
     };
-    let args = ["auth", "status"].map(OsString::from);
-    let auth = run_short(command(&program, &args, use_api_key), "", Duration::from_secs(20))
-        .ok()
-        .and_then(|done| serde_json::from_str::<Json>(&done.stdout).ok())
-        .unwrap_or_default();
+    let auth = auth_status(&program, use_env.unwrap_or(true));
     // It also answers with the account's email and more, which stays here.
     let text = |key: &str| auth.get(key).and_then(Json::as_str).map(str::to_owned);
     Status {
@@ -128,6 +167,7 @@ pub fn status(chosen: Option<&str>, use_api_key: bool) -> Status {
         signed_in: auth.get("loggedIn").and_then(Json::as_bool),
         auth_method: text("authMethod"),
         plan: text("subscriptionType"),
+        env_names: env_sign_in(),
         problem: None,
     }
 }
@@ -230,7 +270,7 @@ impl ChatArgs<'_> {
 
 pub const FALLBACK_MODEL: &str = "sonnet";
 
-/// `claude` with these arguments, the environment cleaned.
+/// `claude` with these arguments, without the API settings if the user chose that.
 pub fn command(program: &Path, args: &[OsString], use_api_key: bool) -> Command {
     let mut cmd = Command::new(program);
     cmd.args(args).env("DISABLE_AUTOUPDATER", "1");
@@ -651,7 +691,7 @@ mod tests {
     #[test]
     fn a_chosen_program_that_is_gone_is_not_replaced() {
         assert_eq!(find(Some("/no/such/claude")), None);
-        let status = status(Some("/no/such/claude"), false);
+        let status = status(Some("/no/such/claude"), None);
         assert!(!status.usable && status.problem.unwrap().contains("chosen"));
     }
 
@@ -712,6 +752,24 @@ mod tests {
         names.sort();
         assert_eq!(removed(false), names);
         assert!(removed(true).is_empty());
+    }
+
+    #[test]
+    fn prep_never_chooses_how_to_sign_in() {
+        let key = ["ANTHROPIC_API_KEY"];
+        assert!(use_env(None, &key).unwrap_err().contains("ANTHROPIC_API_KEY"));
+        assert_eq!(use_env(None, &[]), Ok(true));
+        for choice in [true, false] {
+            assert_eq!(use_env(Some(choice), &key), Ok(choice));
+        }
+    }
+
+    #[test]
+    fn another_server_counts_only_when_claude_gets_it() {
+        let url = Some(OsStr::new("http://localhost:11434"));
+        assert!(other_server(true, url));
+        assert!(!other_server(false, url));
+        assert!(!other_server(true, Some(OsStr::new(""))) && !other_server(true, None));
     }
 
     #[test]
@@ -858,7 +916,7 @@ mod tests {
     #[test]
     #[ignore = "needs Claude Code installed"]
     fn real_claude_answers_its_status() {
-        let status = status(None, false);
+        let status = status(None, None);
         assert!(status.usable, "{status:?}");
         println!("{} signed in: {:?} via {:?}", status.version.unwrap(), status.signed_in, status.auth_method);
     }

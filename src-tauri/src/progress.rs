@@ -105,6 +105,9 @@ struct Finish {
     numbers: Numbers,
 }
 
+/// What `apiKeySource` says for the key in the environment.
+const ENV_KEY: &str = "ANTHROPIC_API_KEY";
+
 /// Reads one run's stream.
 pub struct Watch {
     pack: PathBuf,
@@ -289,11 +292,12 @@ impl Watch {
     /// The `init` event: what Claude Code really started with.
     fn begin(&mut self, event: &Json) -> Result<(), String> {
         let key = str_of(event, "apiKeySource");
-        if !self.use_api_key && key != "none" {
+        // Only the key the user chose not to use. Any other one belongs to how
+        // they signed in to Claude Code, such as with a Console account.
+        if !self.use_api_key && key == ENV_KEY {
             return Err(format!(
-                "Claude Code wanted to use an API key ({}) instead of your subscription, so Prep stopped it. \
-                 You can allow that in Settings.",
-                brief(key)
+                "Claude Code wanted to use {ENV_KEY}, which you chose not to use, so Prep stopped it. \
+                 You can change that in Settings."
             ));
         }
         if self.chat {
@@ -475,7 +479,7 @@ impl Watch {
         }
         if has(&["invalid api key"]) {
             return Outcome::Failed(
-                "The API key in ANTHROPIC_API_KEY was refused. Fix it, or turn it off in Settings.".into(),
+                "The API key in ANTHROPIC_API_KEY was refused. Fix it, or choose not to use it in Settings.".into(),
             );
         }
         if code == "authentication_failed" || has(&["/login", "not logged in"]) {
@@ -618,8 +622,7 @@ mod tests {
             event[key] = value;
             Watch::new(&here(), false).take(&event, 0).expect_err(key)
         };
-        assert!(refused("apiKeySource", json!("ANTHROPIC_API_KEY")).contains("API key"));
-        assert!(refused("apiKeySource", Json::Null).contains("API key"));
+        assert!(refused("apiKeySource", json!("ANTHROPIC_API_KEY")).contains("chose not to use"));
         assert!(refused("skills", json!(["design"])).contains("skill"));
         assert!(refused("plugins", json!([])).contains("skill"));
         assert!(refused("mcp_servers", json!([{ "name": "blender" }])).contains("MCP"));
@@ -629,6 +632,9 @@ mod tests {
         let mut with_key = init();
         with_key["apiKeySource"] = json!("ANTHROPIC_API_KEY");
         assert!(Watch::new(&here(), true).take(&with_key, 0).is_ok());
+        // Signed in with a Console account: not the key in the environment.
+        with_key["apiKeySource"] = json!("/login managed key");
+        assert!(Watch::new(&here(), false).take(&with_key, 0).is_ok());
     }
 
     #[test]
@@ -647,7 +653,7 @@ mod tests {
         // The rest is checked as for a run.
         let mut with_key = init();
         with_key["apiKeySource"] = json!("ANTHROPIC_API_KEY");
-        assert!(Watch::for_chat(&here(), false).take(&with_key, 0).unwrap_err().contains("API key"));
+        assert!(Watch::for_chat(&here(), false).take(&with_key, 0).unwrap_err().contains("chose not to use"));
     }
 
     #[test]

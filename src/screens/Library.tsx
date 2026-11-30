@@ -315,7 +315,8 @@ export function Library() {
   const version = useDataVersion();
   const live = useCurrentRun();
   const claude = useClaudeStatus();
-  const needsSetup = claude.status !== null && !claudeReady(claude.status);
+  const needsSetup =
+    claude.status !== null && settings !== null && !claudeReady(claude.status, settings.useEnvSignIn);
   const { recheck } = claude;
   const list = useRef<HTMLDivElement>(null);
   const folderList = useRef<HTMLDivElement>(null);

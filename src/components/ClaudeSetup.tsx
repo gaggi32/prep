@@ -5,13 +5,21 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { appInfo, claudeStatus, openLink, type ClaudeStatus } from '@/lib/app/native';
+import { useSettings } from '@/lib/app/settings';
 import { asApiError } from '@/lib/store/errors';
+
+import { Choice } from './Fields';
 
 const INSTALL = 'https://claude.com/claude-code';
 
+/** API settings were found, and it isn't chosen yet whether to use them. */
+export function mustChoose(s: ClaudeStatus, useEnv: boolean | null): boolean {
+  return s.envNames.length > 0 && useEnv === null;
+}
+
 /** Whether packs can be made. Not being able to ask about the sign-in doesn't count against it. */
-export function claudeReady(s: ClaudeStatus): boolean {
-  return s.usable && s.signedIn !== false;
+export function claudeReady(s: ClaudeStatus, useEnv: boolean | null): boolean {
+  return s.usable && s.signedIn !== false && !mustChoose(s, useEnv);
 }
 
 /** "subscription (pro)", as the sign-in is called in the app. */
@@ -33,6 +41,7 @@ export function useClaudeStatus(): {
   const [checking, setChecking] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [round, setRound] = useState(0);
+  const useEnv = useSettings().settings?.useEnvSignIn;
   const recheck = useCallback(() => setRound((n) => n + 1), []);
 
   useEffect(() => {
@@ -49,7 +58,7 @@ export function useClaudeStatus(): {
     return () => {
       current = false;
     };
-  }, [round]);
+  }, [round, useEnv]);
 
   return { status, checking, error, recheck };
 }
@@ -66,10 +75,33 @@ function Step({ ok, title, children }: { ok: boolean; title: string; children: R
   );
 }
 
+export const ENV_HINT = 'Using them can cost money for each use. Without them, Claude Code uses its other sign-in.';
+
+/** Whether Claude Code gets the API settings found on this computer. Prep never chooses. */
+export function EnvChoice({ onError }: { onError: (text: string) => void }) {
+  const { settings, save } = useSettings();
+  if (!settings) return null;
+  const choose = (useEnvSignIn: boolean) =>
+    void save({ ...settings, useEnvSignIn }).catch((err) => onError(asApiError(err).message));
+  return (
+    <Choice
+      label="API settings on this computer"
+      value={settings.useEnvSignIn === null ? '' : settings.useEnvSignIn ? 'use' : 'ignore'}
+      onChange={(v) => choose(v === 'use')}
+      options={[
+        ['use', 'use them'],
+        ['ignore', 'don’t use them'],
+      ]}
+    />
+  );
+}
+
 type Props = { status: ClaudeStatus; checking: boolean; onTest: () => void; onMoveFolder: () => void };
 
 export function ClaudeSetup({ status, checking, onTest, onMoveFolder }: Props) {
   const [packsDir, setPacksDir] = useState('');
+  const [error, setError] = useState('');
+  const { settings } = useSettings();
   useEffect(() => {
     appInfo()
       .then((info) => setPacksDir(info.packsDir))
@@ -79,7 +111,7 @@ export function ClaudeSetup({ status, checking, onTest, onMoveFolder }: Props) {
   return (
     <section className="pp-panel setup">
       <p className="setup__title">Prep makes packs with Claude Code</p>
-      <p className="setup__text">It runs on this computer and uses your Claude subscription.</p>
+      <p className="setup__text">It runs on this computer, with your own sign-in. You need to be 18 or older to use Claude.</p>
       <ol className="setup-steps">
         <Step ok={status.usable} title={status.usable ? `Claude Code ${status.version} is installed` : 'Install Claude Code'}>
           {status.usable ? (
@@ -98,8 +130,17 @@ export function ClaudeSetup({ status, checking, onTest, onMoveFolder }: Props) {
         <Step ok={status.usable && status.signedIn !== false} title={status.signedIn ? 'Signed in' : 'Sign in'}>
           {status.usable && status.signedIn !== false
             ? accountText(status)
-            : 'Open a terminal, run “claude” and type “/login”. Use the account with your subscription.'}
+            : 'Open a terminal, run “claude” and type “/login”. You can use any sign-in Claude Code offers.'}
         </Step>
+        {status.envNames.length > 0 && (
+          <Step ok={!mustChoose(status, settings?.useEnvSignIn ?? null)} title="API settings on this computer">
+            <p>
+              Found {status.envNames.join(', ')}. {ENV_HINT}
+            </p>
+            <EnvChoice onError={setError} />
+            {error && <p>{error}</p>}
+          </Step>
+        )}
         <Step ok title="Packs folder">
           <span className="rt-mono set-path">{packsDir}</span>{' '}
           <button type="button" className="rt-linkbtn" onClick={onMoveFolder}>

@@ -1,7 +1,7 @@
 # The Claude runner
 
 How Prep makes a pack: it runs the **Claude Code CLI** that is installed and signed in on
-this computer (`claude`, the user's Pro/Max subscription) headless in the pack folder,
+this computer (`claude`, with the user's own sign-in) headless in the pack folder,
 with Prep's own skill loaded as a plugin, then checks what came back.
 
 Verified against Claude Code **2.1.332** by running it on the owner's Windows install (M0,
@@ -74,10 +74,15 @@ cwd    = the pack folder
 nothing. Don't use `--add-dir` on the plugin folder instead: with `acceptEdits` it would let
 a run (or a prompt hidden in a PDF) change the skill for every later pack.
 
-Environment of the child: the user's environment **minus** `ANTHROPIC_API_KEY`,
-`ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_BASE_URL`. With an API key in the environment Claude
-Code bills that key instead of the subscription; Prep is meant to use the subscription.
-Settings → Claude → "Use ANTHROPIC_API_KEY from the environment" (off by default) keeps them.
+Environment of the child: the user's environment. **Prep never chooses how Claude Code signs
+in.** Anthropic's [conditions](https://code.claude.com/docs/en/legal-and-compliance) for
+products that run Claude Code don't allow restricting any of its ways to sign in. But with
+`-p` it uses `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` or `ANTHROPIC_BASE_URL` without
+asking, which can cost money. So if one is set, no run, chat or test starts until the user
+has chosen (`useEnvSignIn`, on the first-run card and in Settings): use them, or leave all
+three out. Any other sign-in, such as a Console account or a cloud provider, is left alone;
+`init` is only refused for a key the user chose not to use. Never make a sign-in the default,
+add one of Prep's own, or advertise subscription limits.
 Also set `DISABLE_AUTOUPDATER=1` (no self-update in the middle of a run).
 
 Do **not** use `--bare` (it reads only `ANTHROPIC_API_KEY`, never the subscription login)
@@ -201,8 +206,12 @@ account's email and organisation, which never leave Rust.
 
 **Test** in Settings costs a few tokens and runs, in an empty folder,
 `claude -p --output-format stream-json --verbose --tools "" --restricted --strict-mcp-config --no-session-persistence --model <model>`
-with stdin `Reply with the single word OK.` It shows the model, what pays (`apiKeySource`
-`"none"` = the subscription; plain `json` output doesn't have it) and how long it took.
+with stdin `Reply with the single word OK.` It shows the model, what pays and how long it took. `apiKeySource` (not in plain `json`
+output) is `"none"` for the subscription, but also for a token in `ANTHROPIC_AUTH_TOKEN`.
+So the test also asks `claude auth status`, whose `authMethod` is `"claude.ai"`,
+`"api_key"`, `"oauth_token"` or `"third_party"` (Bedrock). With `ANTHROPIC_BASE_URL` set it
+still says `"claude.ai"`, so Prep looks at that itself. `paidBy` (`claudePays.ts`) says
+"your subscription" only when all of them agree (seen on 2.1.332, 2026-11-30).
 
 ## 8. What M0 confirmed on Windows (2026-11-28, Claude Code 2.1.332)
 

@@ -3,7 +3,7 @@
 Tauri v2 desktop app for Windows and macOS: turns course materials (learning objectives,
 textbook solutions, handouts) into an exam prep pack — a concise study guide (PDF) and
 self-correcting exercises (in the app and as one offline HTML file) — by running the
-Claude Code CLI on the user's own subscription. Packs are folders on disk; Prep shows
+Claude Code CLI with the user's own sign-in. Packs are folders on disk; Prep shows
 every file, lets you practise, and exports. A hotkey overlay practises and shows runs.
 It talks to the network only through the `claude` process it starts and GitHub (its
 updates and the browser extension's releases). The extension is in `C:\dev\prep-extension`;
@@ -65,7 +65,7 @@ Claude integration in `docs/RUNNER.md`, the pack files in
 ## Conventions
 - **Output language.** Every pack has `language` (BCP 47, or `auto`) and an optional `termsLanguage`, chosen in New pack (default in Settings), stored in `request.json` and `pack.json`. The runner puts `languageDirective()` at the top of every prompt *and* in the appended system prompt; `checkPack` rejects a pack whose `result.json`/`exercises.json` language differs or whose texts read as another language (de-CH: also any «ß»), and the repair round fixes it. Exercise buttons and labels come from `uiWords(pack.language)`, never from Claude. The app's own UI is English, like its siblings. Never infer the language from the materials unless the pack says `auto`.
 - **Claude writes data, the app presents it.** Claude writes only Markdown + JSON in the formats.md shapes; rendering, grading, PDF and HTML are the app's. Change a format: schema.ts + formats.md + fixture + tests together, bump `version`, keep a reader for the old one.
-- **Running Claude**: only through `claude.rs` with the fixed flags of RUNNER.md §2 (`--restricted`, `--tools` file tools only, `--strict-mcp-config`, `--permission-prompts none`, cwd = the pack). The UI sends a pack id, a kind of run and its texts, never a path or a flag. Prompt on stdin, system text through a file — nothing with a newline goes through `cmd.exe`. `ANTHROPIC_API_KEY`/`ANTHROPIC_AUTH_TOKEN`/`ANTHROPIC_BASE_URL` are removed from the child's environment unless the setting says otherwise, so the subscription is used.
+- **Running Claude**: only through `claude.rs` with the fixed flags of RUNNER.md §2 (`--restricted`, `--tools` file tools only, `--strict-mcp-config`, `--permission-prompts none`, cwd = the pack). The UI sends a pack id, a kind of run and its texts, never a path or a flag. Prompt on stdin, system text through a file — nothing with a newline goes through `cmd.exe`. Prep never chooses the sign-in: with `ANTHROPIC_API_KEY`/`ANTHROPIC_AUTH_TOKEN`/`ANTHROPIC_BASE_URL` set, nothing starts until the user has chosen whether Claude Code gets them (`use_env`). Never restrict a way to sign in or advertise subscription limits (RUNNER.md §2).
 - **The chat** has its own fixed flags (`ChatArgs`): `--tools "Read,Glob,Grep"` and never `acceptEdits`, which is why it may go on beside a run. The same rules hold for what the UI sends.
 - Pack text and answers are never put into `innerHTML` except through the Markdown renderer with `html: false`.
 - The UI never names a file path or URL for Rust to use: files through native dialogs, Tauri's drag-drop (in Rust) and pack-relative paths that Rust checks stay inside the pack; links through `open_link`'s allow-list.
@@ -87,7 +87,7 @@ As Flashcards: add the version's section to `CHANGELOG.md` (`## [X.Y.Z] — YYYY
 
 After it is published, point the download page (404canvas.ch/projects/prep) at it: in the 404canvas repo, `private/release-prep.json` (version, the three asset URLs, the SHA-256 from the release's `.sha256` files), run its tests, commit "release: Prep vX.Y.Z", push. Before every push here, look for anything private in what changed.
 
-**With the extension:** release Prep first, then the extension (its `docs/RELEASING.md`). Before this Prep is released, fill in `RELEASE_KEY` (`RELEASED` is done), or nobody can install the extension.
+**With the extension:** release Prep first, then the extension (its `docs/RELEASING.md`). Prep has the extension's id (`RELEASED`) and public release key (`RELEASE_KEY`).
 
 ## Only the owner can do
 - The extension's licence, signing key, ids, repo, releases and stores, and tests in real browsers, on macOS and on school sites: steps in its `docs/RELEASING.md`.

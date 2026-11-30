@@ -9,8 +9,9 @@ is right there in the app, and a hotkey brings up a small practice card over wha
 are doing.
 
 Built with Tauri v2 (Rust), React and TypeScript. The writing is done by
-[Claude Code](https://claude.com/claude-code) on your own Claude subscription: Prep runs
-the `claude` command that is installed and signed in on your computer.
+[Claude Code](https://claude.com/claude-code): Prep runs the `claude` command that you
+installed and signed in to on your computer, unchanged. Prep is a free, independent project.
+It is not made, endorsed or supported by Anthropic.
 
 ## What it does
 
@@ -47,6 +48,17 @@ the `claude` command that is installed and signed in on your computer.
    them. Each has its SHA-256 sum beside it.
 2. Install [Claude Code](https://claude.com/claude-code), run `claude` once in a terminal and
    sign in with `/login`. Opening and practising packs works without it.
+
+You can use any sign-in Claude Code offers. For apps made by others, Anthropic
+[prefers](https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account) an
+API key from the Claude Console or a supported cloud provider, paid for by use. Your use of
+Claude is billed to you and is under your own agreement with Anthropic or that provider.
+Prep never sees your password. If it finds API settings such as `ANTHROPIC_API_KEY` on your
+computer, it asks whether to use them before it starts Claude.
+
+You need to be 18 or older to use Claude. Guides, exercises and chat answers are written by
+AI and can be wrong: check them against your materials. Only add materials you may use this
+way, and follow your school's rules on AI.
 
 Prep then offers updates itself, and checks their signature before installing.
 

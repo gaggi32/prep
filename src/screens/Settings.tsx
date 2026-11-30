@@ -6,7 +6,7 @@ import { isEnabled as autostartEnabled } from '@tauri-apps/plugin-autostart';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
-import { accountText, useClaudeStatus } from '@/components/ClaudeSetup';
+import { accountText, ENV_HINT, EnvChoice, mustChoose, useClaudeStatus } from '@/components/ClaudeSetup';
 import { Choice, LanguageSelect, TermsSelect } from '@/components/Fields';
 import { Presence } from '@/components/motion/Presence';
 import { IconChevronLeft } from '@/components/Icons';
@@ -14,6 +14,7 @@ import Link from '@/components/Link';
 import { UpdateNotes } from '@/components/WhatsNew';
 import { latestUpdate, onUpdate } from '@/lib/app/background';
 import { parseGroups } from '@/lib/app/changelog';
+import { paidBy } from '@/lib/app/claudePays';
 import { useDataVersion } from '@/lib/app/events';
 import { eventToChord, formatHotkey, isMacPlatform } from '@/lib/app/hotkey';
 import {
@@ -315,8 +316,7 @@ export function SettingsScreen() {
     claude.recheck();
     try {
       const t = await testClaude();
-      const paid = t.apiKeySource === 'none' ? 'your subscription' : `an API key (${t.apiKeySource})`;
-      say('claude', 'ok', `Claude answered in ${(t.durationMs / 1000).toFixed(1)} s: ${t.model}, using ${paid}.`);
+      say('claude', 'ok', `Claude answered in ${(t.durationMs / 1000).toFixed(1)} s: ${t.model}, using ${paidBy(t)}.`);
     } catch (err) {
       say('claude', 'err', asApiError(err, 'Claude did not answer.').message);
     } finally {
@@ -522,10 +522,18 @@ export function SettingsScreen() {
           />
         </Row>
         <Row
-          label="Use ANTHROPIC_API_KEY"
-          hint="If this computer has an API key set, pay for runs with it instead of using your Claude subscription."
+          label="API settings on this computer"
+          hint={
+            <>
+              {claude.status?.envNames.length
+                ? `Found ${claude.status.envNames.join(', ')}. `
+                : 'Such as ANTHROPIC_API_KEY. '}
+              {ENV_HINT}
+              {claude.status && mustChoose(claude.status, s.useEnvSignIn) && ' Choose one before Claude can start.'}
+            </>
+          }
         >
-          <Switch label="Use ANTHROPIC_API_KEY" on={s.useApiKey} onChange={(v) => void patch({ useApiKey: v })} />
+          <EnvChoice onError={(text) => say('general', 'err', text)} />
         </Row>
         <Row label="Keep run logs" hint="What Claude did in each run, for finding out what went wrong.">
           <Switch label="Keep run logs" on={s.keepRunLogs} onChange={(v) => void patch({ keepRunLogs: v })} />

@@ -533,7 +533,7 @@ fn attempt(app: &AppHandle, job: &Job, model: &str, resume: Option<&str>) -> Res
         chat_id: &job.chat,
         system_file: &job.system_file,
     };
-    let use_api_key = job.settings.use_api_key;
+    let use_api_key = claude::use_env(job.settings.use_env_sign_in, &claude::env_sign_in())?;
     let mut cmd = claude::command(&job.program, &args.list(), use_api_key);
     cmd.current_dir(&job.pack);
 

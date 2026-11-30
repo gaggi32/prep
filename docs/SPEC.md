@@ -3,7 +3,7 @@
 Prep turns course materials (learning objectives, textbook solutions, class handouts,
 notes) into an **exam prep pack**: a concise study guide (PDF) and self-correcting
 exercises (in the app and as one offline HTML file). Claude does the writing through the
-Claude Code CLI on the user's own subscription (`docs/RUNNER.md`); Prep shows every file,
+Claude Code CLI with the user's own sign-in (`docs/RUNNER.md`); Prep shows every file,
 lets you practise, and exports.
 
 Fourth sibling of Dash, Lingo and Flashcards: same shape (Tauri v2 tray app with a main
@@ -47,7 +47,7 @@ under a hash router: `/packs`, `/packs/new`, `/packs/:id/{guide|exercises|covera
 
 ### First run (no Claude Code, or not signed in)
 A card instead of the library: three steps with status dots — "Claude Code installed
-(version)", "Signed in (subscription)", "Packs folder" (default `Documents\Prep`, change
+(version)", "Signed in", (if API settings were found) whether to use them, "Packs folder" (default `Documents\Prep`, change
 button). "Test" re-checks. The library appears when all three are green; a pack can still
 be *opened* without Claude.
 
@@ -220,10 +220,10 @@ answer starts over. Until then, undoing brings them back.
 ### Settings (`/settings`), sections as in Flashcards
 - **overlay**: hotkey (default `CommandOrControl+Alt+P`), size (small/normal/large), hide
   when I click away, stay on top of fullscreen apps.
-- **claude**: status line (found at …, version, signed in · subscription) + Test; Claude
+- **claude**: status line (found at …, version, how it is signed in) + Test; Claude
   Code path (Auto / Choose…); model (Opus / Sonnet / Fable / custom name); effort
   (medium / high); repair rounds (0–3, default 2); timeout (minutes, 40); use
-  ANTHROPIC_API_KEY from the environment (off); keep run logs (on).
+  the API settings found on this computer (not chosen, RUNNER §2); keep run logs (on).
 - **chat**: model (Opus / Sonnet / Fable / Haiku / custom name, Opus); effort (low / medium /
   high, default medium).
 - **new packs**: write packs in (default Deutsch (Schweiz)); technical terms also in

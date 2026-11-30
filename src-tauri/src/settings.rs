@@ -48,9 +48,12 @@ pub struct Settings {
     pub timeout_minutes: u32,
     /// Minutes without output before a run counts as stuck.
     pub stall_minutes: u32,
-    /// Let `claude` use ANTHROPIC_API_KEY from the environment instead of the
-    /// subscription.
-    pub use_api_key: bool,
+    /// Whether `claude` gets the API settings in the environment
+    /// (claude::API_ENV). None until the user has chosen: Prep never chooses.
+    pub use_env_sign_in: Option<bool>,
+    /// What older versions stored. Only "on" was the user's choice.
+    #[serde(rename = "useApiKey", skip_serializing)]
+    pub old_use_api_key: bool,
     pub keep_run_logs: bool,
     // --- chat ---
     /// As `model`, for questions in a pack's chat.
@@ -130,7 +133,8 @@ impl Default for Settings {
             repair_rounds: 2,
             timeout_minutes: 40,
             stall_minutes: 10,
-            use_api_key: false,
+            use_env_sign_in: None,
+            old_use_api_key: false,
             keep_run_logs: true,
             chat_model: "opus".into(),
             chat_effort: "medium".into(),
@@ -218,6 +222,9 @@ impl Settings {
         self.overlay_size = one_of(&self.overlay_size, &["small", "normal", "large"], "normal");
 
         self.claude_path = self.claude_path.filter(|p| !p.trim().is_empty());
+        if std::mem::take(&mut self.old_use_api_key) {
+            self.use_env_sign_in = self.use_env_sign_in.or(Some(true));
+        }
         self.model = self.model.trim().to_string();
         if !valid_model(&self.model) {
             self.model = d.model;
@@ -425,6 +432,16 @@ mod tests {
         let s: Settings = serde_json::from_str(r#"{"theme":"dark","somethingOld":20}"#).unwrap();
         assert_eq!(s, Settings { theme: "dark".into(), ..Settings::default() });
         assert_eq!(s.autostart, None);
+    }
+
+    #[test]
+    fn only_a_chosen_api_key_is_carried_over() {
+        let read = |raw: &str| serde_json::from_str::<Settings>(raw).unwrap().sanitized();
+        assert_eq!(read(r#"{"useApiKey":true}"#).use_env_sign_in, Some(true));
+        assert_eq!(read(r#"{"useApiKey":false}"#).use_env_sign_in, None);
+        assert_eq!(read(r#"{"useApiKey":true,"useEnvSignIn":false}"#).use_env_sign_in, Some(false));
+        let again = serde_json::to_string(&read(r#"{"useApiKey":true}"#)).unwrap();
+        assert!(again.contains(r#""useEnvSignIn":true"#) && !again.contains("useApiKey"));
     }
 
     #[test]

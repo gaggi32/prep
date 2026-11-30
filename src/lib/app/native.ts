@@ -50,7 +50,8 @@ export type Settings = {
   timeoutMinutes: number;
   /** Minutes without output before a run counts as stuck. */
   stallMinutes: number;
-  useApiKey: boolean;
+  /** Whether Claude Code gets the API settings found on this computer; null until chosen. */
+  useEnvSignIn: boolean | null;
   keepRunLogs: boolean;
   // chat
   /** As `model`, for questions in a pack's chat. */
@@ -349,11 +350,21 @@ export type ClaudeStatus = {
   authMethod: string | null;
   /** "pro", "max" … */
   plan: string | null;
+  /** The API settings found on this computer, such as ANTHROPIC_API_KEY (only their names). */
+  envNames: string[];
   problem: string | null;
 };
 export const claudeStatus = () => call<ClaudeStatus>('claude_status');
-/** `apiKeySource` is "none" when the subscription is used. */
-export type ClaudeTest = { version: string; model: string; apiKeySource: string; durationMs: number };
+/** What paid for it: `paidBy` in claudePays.ts; `apiKeySource` alone doesn't say. */
+export type ClaudeTest = {
+  version: string;
+  model: string;
+  apiKeySource: string;
+  authMethod: string | null;
+  /** Claude Code was sent to the server in ANTHROPIC_BASE_URL. */
+  otherServer: boolean;
+  durationMs: number;
+};
 /** Lets Claude answer once, which costs a few tokens. */
 export const testClaude = () => call<ClaudeTest>('test_claude');
 /** Asks for the program in a native dialog; false when cancelled. */
