@@ -3,17 +3,18 @@
 // another screen is shown, and is kept in IndexedDB. Only the main window may
 // load this.
 
-import { listen } from '@tauri-apps/api/event';
+import { emitTo } from '@tauri-apps/api/event';
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { useSyncExternalStore } from 'react';
 
 import { takeImports } from '@/lib/app/materials';
+import { openMain } from '@/lib/app/native';
 
 import { addressIn, readAddress } from './address';
 import { canChoose } from './core/ask';
-import { FetchError, getFile } from './core/fetch';
+import { FetchError, getFile, isSignInPage } from './core/fetch';
 import {
   endingOf,
-  FETCH_MESSAGES,
   looksLikeFile,
   nameFromUrl,
   newItem,
@@ -22,37 +23,19 @@ import {
   type Problem,
 } from './core/items';
 import { MAX_HTML, parse } from './core/parse';
-import { isCode, MESSAGES, PrepError } from './core/protocol';
+import { PrepError } from './core/protocol';
 import { Told } from './core/told';
 import { cleanUrl, isRisky, webUrl } from './core/urls';
 import type { ChatState, ScanState } from './messages';
-import { askClaude, forgetSites, hideSite, MAX_FILE, net, openSite, QUIET, saveFound, settle, signIn, wait } from './net';
+import { askClaude, followPage, forgetSites, MAX_FILE, net, openSite, QUIET, saveFound, settle, showBrowser, wait } from './net';
+import { CALL, DONE, STATE, type Answer, type Call } from './remote';
+import { errorText, problemText } from './words';
 import { Chat } from './worker/chat';
 import * as db from './worker/db';
 import { Scans } from './worker/scan';
 
 /** What Prep takes: TYPES in materials.rs. */
 const TYPES = ['pdf', 'png', 'jpg', 'jpeg', 'txt', 'md', 'docx', 'pptx'];
-
-/** Where the extension's words don't fit. */
-const OWN_WORDS: Partial<Record<Problem, string>> = {
-  no_access: 'This is on another website than the one that was searched.',
-  sign_in: 'The website wants you to sign in first.',
-  redirect: 'This link leads to another website, which wasn’t opened.',
-  web_page: 'This link is a page, not a file.',
-  needs_browser: 'This page only shows its content in a browser.',
-  lost: 'This isn’t here any more. Search again.',
-};
-
-export function problemText(problem: Problem): string {
-  return OWN_WORDS[problem] ?? (isCode(problem) ? MESSAGES[problem] : FETCH_MESSAGES[problem]);
-}
-
-/** Only our own texts: others could have an address or a page's words in them. */
-export function errorText(err: unknown): string {
-  if (err instanceof FetchError) return problemText(err.problem);
-  return err instanceof Told || err instanceof PrepError ? err.message : MESSAGES.internal;
-}
 
 export type SiteState = {
   /** What is for the pack: the document and the files. */
@@ -62,6 +45,11 @@ export type SiteState = {
   /** The address is being looked at, or things are being added. */
   busy: 'opening' | 'adding' | null;
 };
+
+/** The chat is in the browser's window. Without one, nobody gets it. */
+function publish() {
+  void emitTo('browser', STATE, state).catch(() => {});
+}
 
 let state: SiteState = {
   items: [],
@@ -74,6 +62,7 @@ const listeners = new Set<() => void>();
 function set(changes: Partial<SiteState>) {
   state = { ...state, ...changes };
   for (const cb of listeners) cb();
+  publish();
 }
 
 export function useSite(): SiteState {
@@ -116,7 +105,14 @@ const scans: Scans = new Scans({
   async parse(got, whole) {
     const html = await got.data.text();
     if (html.length > MAX_HTML) throw new FetchError('too_large');
-    return parse(html, got.url.href, whole);
+    const page = parse(html, got.url.href, whole);
+    // It was checked and downloaded: now it may be opened, where the user can
+    // watch. One that needs its scripts is read there. Its links are checked
+    // like all others.
+    const shown = await followPage(got.url, page.needsBrowser);
+    if (!shown || shown.length > MAX_HTML || isSignInPage(shown)) return page;
+    const read = parse(shown, got.url.href, whole);
+    return read.needsBrowser ? page : read;
   },
   wait,
   begin: () => () => {},
@@ -135,7 +131,10 @@ const chat: Chat = new Chat({
   missed: () => scans.missed,
   covers: (start) => scans.covers(start),
   isSearching: () => scans.isRunning,
-  search: (start, whole, find, before) => scans.start(start, whole, find, before),
+  search: async (start, whole, find, before) => {
+    await scans.start(start, whole, find, before);
+    await showBrowser('search').catch(() => {});
+  },
   changed,
 });
 
@@ -145,10 +144,12 @@ let starting: Promise<void> | null = null;
 export function startSite(): Promise<void> {
   starting ??= (async () => {
     await Promise.all([scans.restore(), chat.restore()]);
-    await listen('site-closed', () => {
-      // They closed the window after they signed in.
+    const me = getCurrentWebviewWindow();
+    await me.listen('site-closed', () => {
+      // They closed the browser after they signed in.
       if (scans.state()?.state === 'sign_in') void resume().catch(() => {});
     });
+    await me.listen<Call>(CALL, (e) => void answer(e.payload));
     await refresh();
   })().catch((err: unknown) => {
     starting = null;
@@ -209,14 +210,19 @@ async function openSearched() {
 
 export async function resume() {
   if (scans.isRunning || state.busy) return;
-  await hideSite().catch(() => {});
   await openSearched();
   await scans.resume();
 }
 
 export async function showSignIn() {
   await openSearched();
-  await signIn();
+  await showBrowser('sign_in');
+}
+
+/** Its chat needs what is kept. */
+export async function openBrowser() {
+  await startSite();
+  await showBrowser('open');
 }
 
 export const pause = () => scans.halt('pause');
@@ -303,4 +309,40 @@ export async function addChosen(): Promise<{ added: number; failed: number }> {
     if (ids.length > 0) await takeImports([...new Set(ids)]);
     return { added: ids.length, failed: chosen.length - ids.length };
   });
+}
+
+/** For websites where one can't sign in in Prep. */
+const showExtension = () => openMain('/settings/browser');
+
+/** What the chat in the browser's window can do (remote.ts). */
+const actions = {
+  say, resume, showSignIn, pause, endSearch, stopAsking, goOn, select, remove, textOf, clear, signOut,
+  showExtension,
+  add: addChosen,
+};
+export type SiteActions = {
+  [K in keyof typeof actions]: (
+    ...args: Parameters<(typeof actions)[K]>
+  ) => Promise<Awaited<ReturnType<(typeof actions)[K]>>>;
+};
+
+async function run({ name, args }: Call): Promise<unknown> {
+  if (name === 'watch') {
+    publish();
+    return null;
+  }
+  if (!Object.hasOwn(actions, name)) throw new Error('unknown');
+  const action = actions[name] as (...args: unknown[]) => unknown;
+  const done = await action(...args);
+  // What was added is on New pack, which is in this window.
+  if (name === 'add' && (done as Awaited<ReturnType<typeof addChosen>>).failed === 0) await openMain('/packs/new');
+  return done;
+}
+
+async function answer(call: Call) {
+  const reply: Answer = await run(call).then(
+    (value) => ({ id: call.id, value: value ?? null }),
+    (err: unknown) => ({ id: call.id, error: errorText(err) }),
+  );
+  await emitTo('browser', DONE, reply).catch(() => {});
 }

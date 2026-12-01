@@ -1,34 +1,37 @@
-//! Searching a website in Prep itself (docs/SITES.md): a window to sign in, and
-//! downloads that use that sign-in. The page decides what to open
+//! Searching a website in Prep itself (docs/SITES.md): downloads that use the
+//! sign-ins of Prep's browser (tabs.rs). The page decides what to open
 //! (src/lib/site/); here are the limits that hold whatever it asks for:
 //!
 //! - Only GET, only http(s), and only on the one website the user named. No
 //!   redirect is followed: the page gets its address, checks it and asks again.
-//! - Cookies stay here and in the window's own profile. The page never gets
+//! - Cookies stay here and in the browser's own profile. The page never gets
 //!   one, nothing is logged, and Claude isn't asked from here.
-//! - The window shows websites, so it may call nothing of Prep (`is_site`,
-//!   checked for every command) and can't open Prep's own pages.
+//!
+//! The window here is never shown and always empty. It keeps the profile of the
+//! tabs alive and is how their cookies are read. Still, it may call nothing of
+//! Prep (`is_site`, checked for every command).
 
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::Duration;
 
 use reqwest::header::{self, HeaderMap, HeaderValue};
 use serde::{Deserialize, Serialize};
-use tauri::webview::{Cookie, NewWindowResponse, PageLoadEvent};
-use tauri::{AppHandle, Emitter, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::webview::{Cookie, NewWindowResponse};
+use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 use crate::imports::Code;
 use crate::packs::MAX_READ;
-use crate::{is_app_url, main_only, off_main, MAIN};
+use crate::{is_app_url, main_only, off_main, tabs};
 
 const LABEL: &str = "site";
 /// Its own cookies and storage, apart from the app's. Never change it: the
 /// sign-ins would be lost.
-const PROFILE: [u8; 16] = *b"prep-site-signin";
-/// As wry's own, but with SmartScreen: this window shows real websites. Other
-/// options than the app's windows need another data folder, which it has.
-const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI";
+pub const PROFILE: [u8; 16] = *b"prep-site-signin";
+/// As wry's own, but with SmartScreen: the tabs show real websites. Other
+/// options than the app's windows need another data folder, which they have.
+pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI";
 const MAX_ADDRESS: usize = 8_000;
 /// Without anything from the site.
 const QUIET: Duration = Duration::from_secs(25);
@@ -82,6 +85,16 @@ impl Sites {
     fn site(&self) -> Result<Site, Code> {
         self.site.lock().map_err(|_| "internal")?.clone().ok_or("forbidden")
     }
+
+    /// Where the website starts that the user named.
+    pub fn start(&self) -> Option<Url> {
+        self.site().ok().map(|site| site.start)
+    }
+
+    /// Whether this is on that website.
+    pub fn is_named(&self, url: &Url) -> bool {
+        self.start().is_some_and(|start| start.origin() == url.origin())
+    }
 }
 
 /// Prep's own pages, and everything else that Tauri serves as "….localhost".
@@ -91,29 +104,20 @@ fn is_own(url: &Url) -> bool {
 }
 
 /// A website's address, or None.
-fn web_address(text: &str) -> Option<Url> {
+pub fn web_address(text: &str) -> Option<Url> {
     let url = Url::parse(text).ok().filter(|_| text.len() <= MAX_ADDRESS)?;
     let is_web = matches!(url.scheme(), "http" | "https") && url.host_str().is_some_and(|h| !h.is_empty());
     let has_login = !url.username().is_empty() || url.password().is_some();
     (is_web && !has_login && !is_own(&url)).then_some(url)
 }
 
-/// What the window may show. "about" is its empty page, and "blob" what some
+/// What a tab may show. "about" is its empty page, and "blob" what some
 /// sign-ins use; macOS also asks about frames.
-fn may_show(url: &Url) -> bool {
+pub fn may_show(url: &Url) -> bool {
     match url.scheme() {
         "http" | "https" => !is_own(url),
         "about" | "blob" => true,
         _ => false,
-    }
-}
-
-/// Where the user is, without anything a page can choose: they are about to
-/// type a password.
-fn title(url: &Url) -> String {
-    match url.scheme() {
-        "http" | "https" => format!("{} – sign in, then close this window", url.origin().ascii_serialization()),
-        _ => "Prep".into(),
     }
 }
 
@@ -123,74 +127,39 @@ fn empty_page() -> Url {
     Url::parse("about:blank").expect("a fixed address")
 }
 
+/// Where the profile is kept.
+pub fn data_dir(app: &AppHandle) -> tauri::Result<PathBuf> {
+    Ok(app.path().app_local_data_dir()?.join("site"))
+}
+
 fn build(app: &AppHandle) -> tauri::Result<WebviewWindow> {
-    let dir = app.path().app_local_data_dir()?.join("site");
-    let for_popups = app.clone();
     WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(empty_page()))
         .title("Prep")
-        .inner_size(1000.0, 780.0)
-        .min_inner_size(480.0, 400.0)
-        .center()
+        .skip_taskbar(true)
         .focused(false)
         .visible(false)
-        .data_directory(dir)
+        .data_directory(data_dir(app)?)
         .profile_identifier(PROFILE)
         .additional_browser_args(BROWSER_ARGS)
-        // Files dropped here are the website's, not materials.
         .disable_drag_drop_handler()
-        .on_navigation(may_show)
-        // Some sign-ins open a new window: they go on in this one.
-        .on_new_window(move |url, _| {
-            if matches!(url.scheme(), "http" | "https") && may_show(&url) {
-                let app = for_popups.clone();
-                // Not from inside the browser's own event.
-                tauri::async_runtime::spawn(async move {
-                    if let Some(window) = app.get_webview_window(LABEL) {
-                        let _ = window.navigate(url);
-                    }
-                });
-            }
-            NewWindowResponse::Deny
-        })
+        .on_navigation(|url| url.scheme() == "about")
+        .on_new_window(|_, _| NewWindowResponse::Deny)
         .on_download(|_, _| false)
-        .on_page_load(|window, load| {
-            if matches!(load.event(), PageLoadEvent::Started | PageLoadEvent::Finished) {
-                let _ = window.set_title(&title(load.url()));
-            }
-        })
         .build()
 }
 
-/// The window, hidden when it is new. Some sign-ins only last as long as it
-/// is there, so it stays until Prep ends.
-async fn window(app: &AppHandle) -> Result<WebviewWindow, Code> {
+/// The hidden window. Some sign-ins only last as long as their profile is in
+/// use, so it stays until Prep ends.
+pub async fn window(app: &AppHandle) -> Result<WebviewWindow, Code> {
     let sites = app.state::<Sites>();
     let _one = sites.making.lock().await;
     match app.get_webview_window(LABEL) {
         Some(window) => Ok(window),
         None => build(app).map_err(|e| {
-            eprintln!("sign-in window: {e}");
+            eprintln!("website profile: {e}");
             "internal"
         }),
     }
-}
-
-/// Hide it, with nothing running in it. Its sign-in stays.
-fn hide(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window(LABEL) {
-        let _ = window.hide();
-        let _ = window.navigate(empty_page());
-    }
-}
-
-/// The user closed it: the search can go on.
-pub fn closed(app: &AppHandle) {
-    let app = app.clone();
-    // Not from inside the window's own event.
-    tauri::async_runtime::spawn(async move {
-        hide(&app);
-        let _ = app.emit_to(MAIN, "site-closed", ());
-    });
 }
 
 // ---- cookies ----------------------------------------------------------------------
@@ -358,38 +327,14 @@ pub async fn site_wait(window: WebviewWindow, ms: u64) -> Result<(), String> {
     Ok(())
 }
 
-/// Show the website, to sign in there. Where that leads is up to the website.
-#[tauri::command]
-pub async fn site_sign_in(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
-    main_only(&window)?;
-    let site = app.state::<Sites>().site()?;
-    let browser = self::window(&app).await?;
-    let _ = browser.set_title(&title(&site.start));
-    browser.navigate(site.start).map_err(|_| "internal")?;
-    // For tests beside someone who is using the computer.
-    #[cfg(debug_assertions)]
-    if std::env::var_os("PREP_DEV_HIDDEN").is_some() {
-        return Ok(());
-    }
-    let _ = browser.unminimize();
-    browser.show().and_then(|()| browser.set_focus()).map_err(|_| "internal".into())
-}
-
-/// The user goes on in Prep.
-#[tauri::command]
-pub async fn site_hide(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
-    main_only(&window)?;
-    hide(&app);
-    Ok(())
-}
-
-/// Sign out everywhere: all that the window has kept is deleted. Before macOS
+/// Sign out everywhere: the tabs are closed, and all they have kept is deleted. Before macOS
 /// 14 it has no profile of its own, so there the search is deleted too.
 #[tauri::command]
 pub async fn site_forget(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
     main_only(&window)?;
     let browser = self::window(&app).await?;
-    hide(&app);
+    // First: a page that is still there could store something again.
+    tabs::close_all(&app).await?;
     off_main(&app, move |_| browser.clear_all_browsing_data().map_err(|_| "internal".into())).await
 }
 
@@ -425,15 +370,7 @@ mod tests {
             assert!(web_address(bad).is_none(), "{bad}");
         }
         assert!(web_address(&format!("https://school.example/{}", "x".repeat(MAX_ADDRESS))).is_none());
-        assert!(is_site(LABEL) && !is_site(MAIN));
-    }
-
-    #[test]
-    fn the_title_says_where_one_signs_in() {
-        assert!(title(&url("https://school.example/login?next=bank.example")).starts_with("https://school.example – "));
-        assert!(title(&url("http://school.example:8080/")).starts_with("http://school.example:8080 – "));
-        assert!(title(&url("https://bücher.example/")).starts_with("https://xn--bcher-kva.example – "));
-        assert_eq!(title(&empty_page()), "Prep");
+        assert!(is_site(LABEL) && !is_site(crate::MAIN));
     }
 
     #[test]

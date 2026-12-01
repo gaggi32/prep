@@ -1,0 +1,443 @@
+/* Prep's browser (src/browser/). Rust lays the page over .br-page: --br-bar
+   and --br-panel come from there, so both always fit. */
+
+html.browser {
+  scrollbar-gutter: auto;
+}
+html.browser,
+html.browser body {
+  height: 100%;
+  overflow: hidden;
+}
+.br {
+  display: grid;
+  grid-template: var(--br-bar) minmax(0, 1fr) / minmax(0, 1fr) var(--br-panel);
+  grid-template-areas: 'bar bar' 'page side';
+  height: 100vh;
+  overflow: hidden;
+  font-family: var(--pp-font);
+}
+
+/* ---------- the window comes and goes ----------
+   data-open is Rust's, once the window can be seen. The bar comes down, the
+   chat comes from its side, and the start page follows. They use translate,
+   so that what else moves them (transform) is left alone. Going takes 200 ms
+   at most: LEAVE in tabs.rs. */
+.br > * {
+  transition:
+    translate 0.42s var(--ease-out),
+    opacity 0.3s ease;
+}
+.br[data-open='true'] > .br-side {
+  transition-delay: 0.07s;
+}
+.br[data-open='true'] > .br-page {
+  transition-delay: 0.12s;
+}
+.br[data-open='false'] > * {
+  opacity: 0;
+  transition-duration: 0.18s;
+  transition-timing-function: ease-in;
+}
+.br[data-open='false'] > .br-bar {
+  translate: 0 -100%;
+}
+.br[data-open='false'] > .br-side {
+  translate: 100% 0;
+}
+.br[data-open='false'] > .br-page {
+  translate: 0 16px;
+}
+:root[data-motion='calm'] .br > * {
+  translate: none !important;
+}
+.br.is-wide {
+  grid-template-columns: minmax(0, 1fr) 0;
+}
+.br-bar {
+  position: relative;
+  grid-area: bar;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-bottom: 1px solid var(--pp-line-strong);
+  background: var(--rt-panel-2);
+}
+.br-tabs {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 4px;
+  height: 42px;
+  padding: 0 8px;
+}
+.br-tabs__list {
+  display: flex;
+  min-width: 0;
+  isolation: isolate;
+}
+.br-tab {
+  position: relative;
+  display: flex;
+  /* Always as wide: titles change with every page of a search. */
+  flex: 0 1 auto;
+  width: 200px;
+  align-items: center;
+  min-width: 0;
+  height: 34px;
+  padding: 0 4px 0 0;
+  border-radius: var(--pp-radius-sm) var(--pp-radius-sm) 0 0;
+  color: var(--rt-ink-soft);
+  transition: background-color 0.15s ease;
+}
+.br-tab:not(.is-active):hover {
+  background: var(--pp-track);
+}
+.br-tab.is-active {
+  color: var(--rt-ink);
+}
+/* Slides from tab to tab, behind their names. */
+.br-tab__mark {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--rt-panel);
+  transform-origin: 0 50%;
+}
+/* The others make room and close up, as its width changes. */
+.br-tab:not([data-state='still']) {
+  overflow: hidden;
+}
+@keyframes br-tab-in {
+  from {
+    width: 0;
+    opacity: 0;
+  }
+}
+@keyframes br-tab-out {
+  to {
+    width: 0;
+    opacity: 0;
+  }
+}
+.br-tab[data-state='in'] {
+  animation: br-tab-in 0.24s var(--ease-out) backwards;
+}
+.br-tab[data-state='out'] {
+  animation: br-tab-out 0.2s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+}
+.br-tab__name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 4px 0 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+}
+.br-tab__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.br-tab__search {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--pp-accent-soft);
+  color: var(--pp-accent);
+  font-size: 11.5px;
+}
+/* A search is going on. */
+.br-tab__search.is-busy {
+  animation: si-live 1.6s ease-in-out infinite;
+}
+.br-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  transition: background-color 0.15s ease;
+}
+.br-icon:hover:not(:disabled),
+.br-icon[aria-pressed='true'] {
+  background: var(--pp-track);
+}
+.br-icon:disabled {
+  opacity: 0.35;
+}
+.br-tab__close {
+  width: 22px;
+  height: 22px;
+}
+.br-icon:focus-visible,
+.br-tab__name:focus-visible {
+  outline: 2px solid var(--pp-accent);
+  outline-offset: -2px;
+}
+.br-tools {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 8px;
+  background: var(--rt-panel);
+}
+.br-address {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 160px;
+  height: 34px;
+  margin: 0 6px;
+  padding: 0 14px;
+  border: 1px solid var(--pp-line-strong);
+  border-radius: 999px;
+  background: var(--rt-paper);
+  font-size: 13.5px;
+}
+.br-address:focus-within {
+  border-color: var(--pp-accent);
+}
+.br-address__warn {
+  flex: none;
+  color: var(--rt-rust);
+  font-size: 12px;
+}
+.br-address__field {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.br-address input {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--rt-ink);
+  font: inherit;
+}
+.br-address input.is-covered {
+  color: transparent;
+}
+.br-address__parts {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--rt-ink-soft);
+  pointer-events: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.br-address__parts strong {
+  color: var(--rt-ink);
+  font-weight: 500;
+}
+.br-note[data-state='in'] {
+  animation: br-note-in 0.24s var(--ease-out) backwards;
+}
+.br-note[data-state='out'] {
+  animation: br-note-out 0.18s ease-in forwards;
+}
+@keyframes br-note-in {
+  from {
+    opacity: 0;
+    translate: 14px 0;
+  }
+}
+@keyframes br-note-out {
+  to {
+    opacity: 0;
+    translate: 14px 0;
+  }
+}
+:root[data-motion='calm'] .br-note {
+  translate: none !important;
+}
+.br-note {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--rt-ink-soft);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.br-loading {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  overflow: hidden;
+}
+/* How long it takes isn't known: it gets slower, and runs to the end once
+   the page is there. */
+.br-loading > span {
+  display: block;
+  height: 100%;
+  background: var(--pp-accent);
+  transform: scaleX(0.9);
+  transform-origin: 0 50%;
+  animation: br-load 7s cubic-bezier(0.1, 0.75, 0.2, 1) backwards;
+}
+@keyframes br-load {
+  from {
+    transform: scaleX(0);
+  }
+}
+/* On the bar too, which Presence waits for. */
+.br-loading[data-state='out'] {
+  animation: fx-fade-out 0.26s ease-in forwards;
+}
+.br-loading[data-state='out'] > span {
+  animation: br-load-end 0.2s var(--ease-out) forwards;
+}
+@keyframes br-load-end {
+  to {
+    transform: scaleX(1);
+  }
+}
+:root[data-motion='calm'] .br-loading > span {
+  transform: none;
+  animation: none;
+}
+.br-page {
+  grid-area: page;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 24px;
+  color: var(--rt-ink-soft);
+  text-align: center;
+}
+
+/* The start page: its parts follow each other, in each new tab. */
+.br-start {
+  max-width: 46ch;
+}
+.br-start > * {
+  animation: fx-rise 0.4s var(--ease-out) backwards;
+}
+.br-start > :nth-child(2) {
+  animation-delay: 0.06s;
+}
+.br-start > :nth-child(3) {
+  animation-delay: 0.12s;
+}
+.br-start__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: var(--pp-accent-soft);
+  color: var(--pp-accent);
+}
+.br-start h1 {
+  margin: 18px 0 6px;
+  color: var(--rt-ink);
+  font-size: 22px;
+  font-weight: 600;
+}
+.br-start p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+/* A page that is on its way. */
+.br-ghost {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-self: start;
+  width: min(680px, 100%);
+  padding-top: 32px;
+}
+.br-ghost > span {
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, var(--pp-track) 30%, var(--pp-line-strong) 50%, var(--pp-track) 70%) 100% 0 / 300%
+    100%;
+  animation:
+    fx-rise 0.36s var(--ease-out) backwards,
+    br-shimmer 1.5s linear infinite;
+}
+.br-ghost > span:first-child {
+  height: 30px;
+  margin-bottom: 8px;
+}
+.br-ghost > span:nth-child(2) {
+  animation-delay: 0.04s, 0.04s;
+}
+.br-ghost > span:nth-child(3) {
+  animation-delay: 0.08s, 0.08s;
+}
+.br-ghost > span:nth-child(n + 4) {
+  animation-delay: 0.12s, 0.12s;
+}
+@keyframes br-shimmer {
+  to {
+    background-position: 0 0;
+  }
+}
+:root[data-motion='calm'] :is(.br-start > *, .br-ghost > span) {
+  animation: fx-fade 0.3s ease backwards;
+}
+/* Its classes are for how buttons and fields look, not for a whole page. */
+.rt-page.pp-page.br-side {
+  grid-area: side;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 16px;
+  overflow-y: auto;
+  border-left: 1px solid var(--pp-line-strong);
+}
+/* Shown and hidden with its button (usePanel in Browser.tsx). */
+.br-side[data-state='in'] {
+  animation: ct-in 0.3s var(--ease-out) backwards;
+}
+.br-side[data-state='out'] {
+  animation: ct-out 0.24s cubic-bezier(0.4, 0, 0.7, 0.4) forwards;
+}
+:root[data-motion='calm'] .br-side[data-state='in'] {
+  animation-name: fx-fade;
+}
+:root[data-motion='calm'] .br-side[data-state='out'] {
+  animation-name: fx-fade-out;
+}
+.br-side__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 34px;
+  margin-bottom: 10px;
+}
+.br-side__head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+.br-use {
+  margin-top: 8px;
+}

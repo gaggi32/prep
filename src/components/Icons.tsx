@@ -115,6 +115,15 @@ export function IconChevronRight({ size = 16 }: { size?: number }) {
   );
 }
 
+export function IconReload({ size = 16 }: { size?: number }) {
+  return (
+    <Frame size={size}>
+      <path d="M20 12a8 8 0 1 1-2.5-5.8L20 8.5" />
+      <path d="M20 3.5v5h-5" />
+    </Frame>
+  );
+}
+
 export function IconSettings({ size = 18 }: { size?: number }) {
   return (
     <Frame size={size}>

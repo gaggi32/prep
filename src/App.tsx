@@ -20,7 +20,6 @@ import { Library } from '@/screens/Library';
 import { NewPack } from '@/screens/NewPack';
 import { PackScreen } from '@/screens/Pack';
 import { SettingsScreen } from '@/screens/Settings';
-import { SiteScreen } from '@/screens/Site';
 
 /** Rust's tray menu and the overlay ask for a screen with a `navigate` event. */
 function NavigationListener() {
@@ -138,7 +137,6 @@ export function App() {
                 <Route path="/packs" element={<Library />} />
                 <Route path="/packs/new" element={<NewPack />} />
                 <Route path="/packs/imports" element={<ImportsScreen />} />
-                <Route path="/packs/site" element={<SiteScreen />} />
                 <Route path="/packs/:id/:tab?" element={<PackScreen />} />
                 <Route path="/settings/browser" element={<BrowserSetupScreen />} />
                 <Route path="/settings" element={<SettingsScreen />} />

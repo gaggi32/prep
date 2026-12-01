@@ -12,9 +12,12 @@ import { App } from './App';
 import { startBackgroundJobs } from './lib/app/background';
 import { installLinkGuard } from './lib/app/guard';
 import { applyCachedTheme } from './lib/app/theme';
+import { startSite } from './lib/site/site';
 
 applyCachedTheme();
 installLinkGuard();
 startBackgroundJobs();
+// The browser's chat needs this window. When it fails, opening the browser tries again.
+startSite().catch(() => {});
 
 createRoot(document.getElementById('root')!).render(<App />);

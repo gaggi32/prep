@@ -57,8 +57,17 @@ export async function openSite(url: URL): Promise<void> {
   starts.add(url.href);
 }
 
-export const signIn = () => invoke<void>('site_sign_in');
-export const hideSite = () => invoke<void>('site_hide');
+/** Prep's browser: as it is, with the website to sign in, or with the search's pages. */
+export const showBrowser = (what: 'open' | 'sign_in' | 'search') => invoke<void>('tabs_show', { what });
+
+/**
+ * Show a page of the search in the browser, if it is open. With `read`, what
+ * is on it once its scripts have run; null when it can't be read. The search
+ * goes on without it.
+ */
+export const followPage = (url: URL, read: boolean): Promise<string | null> =>
+  invoke<string | null>('tabs_follow', { url: url.href, read }).catch(() => null);
+
 export const forgetSites = () => invoke<void>('site_forget');
 
 /** The answer of site_get: the length of the head, the head as JSON, the content. */

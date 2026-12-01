@@ -1309,6 +1309,46 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+/* What was found: one after another, and what is removed closes up. */
+.si-item[data-state='in']:nth-child(2) {
+  animation-delay: 0.05s;
+}
+.si-item[data-state='in']:nth-child(n + 3) {
+  animation-delay: 0.1s;
+}
+.si-item[data-state='out'] {
+  overflow: hidden;
+  animation: si-item-out 0.24s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+}
+@keyframes si-item-out {
+  to {
+    block-size: 0;
+    padding-block: 0;
+    border-color: transparent;
+    opacity: 0;
+  }
+}
+.si-live {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--pp-accent-soft);
+  color: var(--pp-accent);
+}
+.si-live {
+  animation:
+    fx-appear 0.24s var(--ease-out) backwards,
+    si-live 1.6s ease-in-out 0.24s infinite;
+}
+@keyframes si-live {
+  50% {
+    opacity: 0.5;
+  }
+}
+:root[data-motion='calm'] :is(.si-live, .br-tab__search.is-busy),
+:root[data-motion='off'] :is(.si-live, .br-tab__search.is-busy) {
+  animation: none;
+}
 .si-form {
   display: flex;
   align-items: flex-end;

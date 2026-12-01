@@ -24,6 +24,7 @@ mod runs;
 mod settings;
 mod share;
 mod site;
+mod tabs;
 mod tree;
 
 use std::path::{Path, PathBuf};
@@ -2318,9 +2319,17 @@ pub fn run() {
             site::site_open,
             site::site_get,
             site::site_wait,
-            site::site_sign_in,
-            site::site_hide,
             site::site_forget,
+            tabs::tabs_show,
+            tabs::tabs_follow,
+            tabs::tabs_state,
+            tabs::tabs_new,
+            tabs::tabs_select,
+            tabs::tabs_close,
+            tabs::tabs_go,
+            tabs::tabs_move,
+            tabs::tabs_panel,
+            tabs::tabs_ready,
             extension_app::extension_status,
             extension_app::check_extension,
             extension_app::install_extension,
@@ -2331,9 +2340,11 @@ pub fn run() {
         ]);
     let app = builder
         .invoke_handler(move |invoke| {
-            // Tauri refuses websites by their address already. This holds
-            // whatever that window shows.
-            if site::is_site(invoke.message.webview_ref().label()) {
+            // Websites are in tabs, which can't call anything (tabs.rs). This
+            // is for the windows around them: the profile's, and the
+            // browser's, which has only what it needs.
+            let label = invoke.message.webview_ref().label();
+            if site::is_site(label) || (tabs::is_browser(label) && !tabs::may_call(invoke.message.command())) {
                 invoke.resolver.reject("Not available in this window.");
                 return true;
             }
@@ -2367,10 +2378,14 @@ pub fn run() {
                 api.prevent_close();
                 let _ = window.hide();
             }
-            // Its sign-in can end with the window, so it is only hidden.
-            WindowEvent::CloseRequested { api, .. } if site::is_site(window.label()) => {
+            // Some sign-ins end with it.
+            WindowEvent::CloseRequested { api, .. } if site::is_site(window.label()) => api.prevent_close(),
+            WindowEvent::CloseRequested { api, .. } if tabs::is_browser(window.label()) => {
                 api.prevent_close();
-                site::closed(window.app_handle());
+                tabs::closed(window.app_handle());
+            }
+            WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } if tabs::is_browser(window.label()) => {
+                tabs::lay_out(window.app_handle());
             }
             _ => {}
         })
@@ -2419,6 +2434,7 @@ pub fn run() {
             });
 
             app.manage(site::Sites::new()?);
+            app.manage(tabs::Browser::default());
 
             // The lists of materials start empty.
             if let Ok(dir) = pasted_dir(&handle) {

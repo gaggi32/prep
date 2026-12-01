@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "browser",
+  "description": "The window around the browser's tabs: only events. The tabs themselves are not Tauri's and have nothing (tabs.rs).",
+  "windows": ["browser"],
+  "permissions": ["core:event:default"]
+}

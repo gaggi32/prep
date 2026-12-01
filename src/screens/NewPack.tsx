@@ -10,6 +10,7 @@ import { IconChevronLeft, IconClose, IconPlus } from '@/components/Icons';
 import { FileTree } from '@/components/FileTree';
 import { LanguageStamp } from '@/components/LanguageStamp';
 import Link from '@/components/Link';
+import { OpenWebsite } from '@/components/OpenWebsite';
 import { Presence } from '@/components/motion/Presence';
 import { useFlip } from '@/components/motion/useFlip';
 import { formatSize } from '@/lib/app/format';
@@ -242,7 +243,7 @@ function Form({ settings }: { settings: Settings }) {
             </p>
           )}
           <p className="rt-small">
-            <Link href="/packs/site">Get them from a website</Link> · <Link href="/packs/imports">web imports</Link>
+            <OpenWebsite>Get them from a website</OpenWebsite> · <Link href="/packs/imports">web imports</Link>
           </p>
         </div>
         {tree.length > 0 && <FileTree key={tree[0].id} entries={tree} staged={files.length} disabled={adding || making} />}

@@ -30,7 +30,8 @@ function pdfDecoders(): Plugin {
 }
 
 // One bundle for the full window (index.html), the hotkey overlay
-// (overlay.html) and the hidden window a PDF is printed from (print.html).
+// (overlay.html), what is around the pages in Prep's browser (browser.html)
+// and the hidden window a PDF is printed from (print.html).
 export default defineConfig({
   plugins: [react(), pdfDecoders()],
   resolve: { alias: [{ find: '@', replacement: at('./src') }] },
@@ -44,7 +45,7 @@ export default defineConfig({
   build: {
     target: 'es2022',
     rollupOptions: {
-      input: { main: at('./index.html'), overlay: at('./overlay.html'), print: at('./print.html') },
+      input: { main: at('./index.html'), overlay: at('./overlay.html'), browser: at('./browser.html'), print: at('./print.html') },
     },
   },
   test: {

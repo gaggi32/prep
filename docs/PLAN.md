@@ -365,6 +365,13 @@ Name a website, say what you need, and get it into a new pack, with nothing to i
       screen, and adding to New pack.
 - [x] Tested in the real hidden app with an invented website (`scripts/site-e2e.mjs`): what was
       tested, found and not tested is in SITES.md.
+- [x] Prep's own browser, following and reading a search in it (the owner, 2026-12-01). Tested as above.
+- [x] New pack: "Add folder", and files that are only context. Unit tests only: not the native
+      dialog, nor what Claude makes of context files in a real run.
+- [x] The browser opens directly, without the screen before it, and has animations (the owner,
+      2026-12-01).
+- [ ] The owner: look at the browser and how it moves: pages where they belong, also after resizing, hiding the chat
+      and on another screen; a search that can be watched; closing the window.
 - [ ] The owner: sign in to the real course site, search it, and add the result to a pack. Does the
       sign-in work, is everything there, and is it little enough? It decides about the extension.
 - [ ] macOS.

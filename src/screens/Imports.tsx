@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router';
 import { ask } from '@/components/Dialogs';
 import { IconChevronLeft } from '@/components/Icons';
 import Link from '@/components/Link';
+import { OpenWebsite } from '@/components/OpenWebsite';
 import { deleteImports, listImports, roomLeft, siteOf, type WebImport, type WebImports } from '@/lib/app/browser';
 import { formatSize } from '@/lib/app/format';
 import { refreshFiles, takeImports, useMaterials } from '@/lib/app/materials';
@@ -120,7 +121,7 @@ export function ImportsScreen() {
           </p>
           {items.length === 0 ? (
             <p>
-              Nothing here yet. What you <Link href="/packs/site">get from a website</Link> or send with Prep’s browser
+              Nothing here yet. What you <OpenWebsite>get from a website</OpenWebsite> or send with Prep’s browser
               extension appears here.
             </p>
           ) : (

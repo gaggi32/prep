@@ -176,6 +176,13 @@ accent underline, over whatever highlight it is in.
 - Tabs: the new one fades up, the line under its name is drawn from the middle.
 - Highlights: a marker runs along the lines (calm: fades); a removed one fades. Like ink: the
   text keeps its colour.
+- Prep's browser (browser.css): as the window opens, the bar comes down, the chat comes from its
+  side and the start page rises after them; closing, they leave the same way. Tabs grow and
+  shrink, and the mark of the one in front slides to the next. The chat leaves before the page
+  takes its room. A page on its way is a shimmering outline, and the line under the bar runs to
+  the end once it is there. In a search, each new address rises into its place, the number of
+  pages rolls, and a light runs down each page that was read (full only).
+- Lists whose items leave: `useLeaving` (tabs, what was found).
 - Solutions open and close (exercises.css, also in the exported HTML; an older web view just
   shows them). The overlay's next question comes in from the right, and so does the next
   section of its guide (the one before from the left).
