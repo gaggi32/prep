@@ -1,7 +1,7 @@
 // Searching a website in the real Prep (Windows): Prep's browser and its tabs,
 // the downloads with their sign-in, the chat in both windows, and New pack. The website is invented
 // and on this computer, and a script stands in for Claude. The app stays
-// hidden, as in browser-e2e.mjs, which says how to build it:
+// hidden, as test-app.mjs says:
 //
 //   node scripts/site-e2e.mjs <folder of that prep.exe> [folder for pictures]
 
@@ -145,7 +145,7 @@ async function test() {
   writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), claudePath: join(temp, 'claude.cmd') }));
   startApp();
   page = await mainPage();
-  await until('the app is ready', () => page.invoke('browser_status'));
+  await until('the app is ready', () => page.invoke('list_imports'));
   const text = () => browser.run(`document.querySelector('.br-side').innerText`);
   const says = (words, ms) => until(`"${words}"`, async () => (await text()).includes(words), ms);
   const type = (selector, value) =>
@@ -342,7 +342,7 @@ async function test() {
   await until('the third result', () => browser.run(`document.querySelectorAll('.si-msg--result').length === 3`), 30_000);
   check('the same address again opens nothing', scanned().length === looked, scanned().slice(looked));
   await page.run('location.reload()').catch(() => {});
-  await until('the main window again', () => page.invoke('browser_status'));
+  await until('the main window again', () => page.invoke('list_imports'));
   await browser.run('location.reload()').catch(() => {});
   await until('the chat after a reload of both', () => browser.run(`document.querySelectorAll('.si-msg--result').length === 3`));
   check('the chat is kept', true);

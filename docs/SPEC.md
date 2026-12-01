@@ -13,11 +13,9 @@ reference: when in doubt, do what Flashcards does.
 ## Principles
 
 - **Local.** Packs are folders on disk the user can open in Explorer. Prep talks to the
-  network only through the `claude` process it runs, GitHub (its own updates, and the
-  browser extension's releases when the user looks for or installs them) and a website the user
-  names ("From a website"). In its own browser, the user can open any website. It opens no port. The optional extension makes its requests in the browser,
-  on sites the user allowed, and passes chosen files to Prep over a local connection for this
-  user only. Claude's no-network flags stay as they are.
+  network only through the `claude` process it runs, GitHub (its own updates) and a website the
+  user names ("From a website"). In its own browser, the user can open any website. It opens no
+  port. Claude's no-network flags stay as they are.
 - **The language is chosen, not guessed.** Every pack has an output language, picked when
   it is made (default from Settings), written into `request.json`, put into the prompt
   and the system prompt, checked after the run, and repaired if wrong. The app UI is
@@ -125,16 +123,10 @@ search go from page to page. "Add to the new pack" puts what is chosen into Web 
 New pack. "Sign out of all websites" deletes the sign-ins. Design: `docs/SITES.md`.
 
 ### Web imports (`/packs/imports`)
-Files from "From a website" and from the browser extension, until they are deleted, also after a restart. Each shows its
+Files from "From a website", until they are deleted, also after a restart. Each shows its
 size, date, page title and site (the link is kept without secrets). Shown on top: the space they
 use, of 2 GB. Chosen files are added to New pack and stay here; more than still fit in a pack
 (40) can't be added, and it says how many to deselect. Only the user starts Claude.
-
-### Browser extension (`/settings/browser`)
-From Settings and New pack: a guide that goes on where it was left, then connected browsers, check,
-repair, disconnect, diagnostics and remove. A step is done only when Prep can see it. "Connected"
-needs a test file from the browser. Before that, Prep asks whether the browser may connect (Enter
-says no). Design: `docs/EXTENSION.md`.
 
 ### Pack view (`/packs/:id/…`)
 Header: title, subject, language stamp, exam date, status. Actions: **Practise in overlay**,
@@ -252,8 +244,7 @@ answer starts over. Until then, undoing brings them back.
   when I click away, stay on top of fullscreen apps, questions per round (10).
 - **data** – files and backups: drag packs out as (PDF + HTML, or pack file); packs folder (Open,
   Move…); daily backup of the database (always, keep 2), and one with the settings before each
-  new version starts (keep 5). Without that one, the database isn't changed. Websites: the
-  browser extension, for websites where one can't sign in in Prep's browser.
+  new version starts (keep 5). Without that one, the database isn't changed.
 
 A pack is saved as a `.preppack` with Export → Pack file (⋯ before it is made) and opened with the
 library's ⋯ menu or by dropping it there: a zip with pack.json, request.json, `sources/`,
@@ -356,8 +347,9 @@ Flashcards' `db.rs`: `db_select` / `db_batch`, bound parameters only, schema fil
   `src/lib/store/highlights.ts`.
 - `folders(id, name)` and `filed(pack_id, folder_id)` — the library's folders and which pack
   is in which. An id is never used twice.
-- `imports`, `import_transfers` and `pairings` (only a hash of each browser's secret): the browser
-  extension's, written by Rust alone. The files are in `imports/` in the app data dir.
+- `imports`: Web imports, written by Rust alone. The files are in `imports/` in the app data dir.
+  `import_transfers` and `pairings` were the browser extension's. They are emptied at each start,
+  and stay so that older versions of Prep can open the database.
 - `chats(id, pack_id, title, session_id, created_at, updated_at)` — the session is only there
   after a finished answer (RUNNER §10).
 - `chat_messages(id, chat_id, role, text, context, status, error, wait_until, model, at)` —
@@ -391,8 +383,6 @@ Flashcards' `db.rs`: `db_select` / `db_batch`, bound parameters only, schema fil
 - Dropped folders and ZIP files (`tree.rs`): the page gets ids and names to show. Links are never
   followed. At most 2000 files and 8 levels. ZIPs: names as in a `.preppack`, no doubles, encrypted files or ZIPs
   in ZIPs. Only chosen files are unpacked, 100 MB each and 1 GB in all, counted as they come out.
-- The browser extension (`docs/EXTENSION.md`): exact ids, a question in Prep, and only messages to
-  send files, cancel its own and show Web imports. Its releases are checked with a key of their own.
 - From a website (`docs/SITES.md`): only GET, only on the website the user named, and no redirect
   is followed in Rust. The browser's tabs have no way to call Prep and can't open its pages. Its
   search tab stays on that website. Cookies stay in Rust and in the browser's own profile.

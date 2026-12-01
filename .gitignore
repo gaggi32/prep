@@ -18,7 +18,3 @@ dev.json
 
 # private, only on the owner's computer: never publish
 /docs/reference/
-
-# the helper's own builds
-/src-tauri/bridge/target/
-/src-tauri/binaries/

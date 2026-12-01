@@ -716,18 +716,6 @@ export function SettingsScreen() {
         {noteFor('data')}
       </Section>
 
-      <Section tab="data" title="websites">
-        <Row
-          label="Browser extension"
-          hint="Only for websites where you can’t sign in in Prep’s own browser (New pack → From a website)."
-          find="chrome edge import"
-        >
-          <Link href="/settings/browser" className="rt-btn rt-btn--sm">
-            set up extension
-          </Link>
-        </Row>
-      </Section>
-
       <Section id="updates" tab="general" title="system">
         <Row label="Start with the computer" find="autostart login" hint="Starts quietly in the tray, so the hotkey always works.">
           <Switch

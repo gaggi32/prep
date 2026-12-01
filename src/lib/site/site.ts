@@ -1,5 +1,5 @@
-// Searching a website in Prep (docs/SITES.md): the extension's chat and
-// search, with Prep's own downloads, Claude and Web imports. It goes on while
+// Searching a website (docs/SITES.md): ties the chat and the search to Prep's
+// downloads, Claude and Web imports. It goes on while
 // another screen is shown, and is kept in IndexedDB. Only the main window may
 // load this.
 
@@ -311,13 +311,9 @@ export async function addChosen(): Promise<{ added: number; failed: number }> {
   });
 }
 
-/** For websites where one can't sign in in Prep. */
-const showExtension = () => openMain('/settings/browser');
-
 /** What the chat in the browser's window can do (remote.ts). */
 const actions = {
   say, resume, showSignIn, pause, endSearch, stopAsking, goOn, select, remove, textOf, clear, signOut,
-  showExtension,
   add: addChosen,
 };
 export type SiteActions = {

@@ -29,15 +29,10 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "rus
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 uuid = { version = "1", features = ["v4"] }
-# The helper between the browser extension and Prep (docs/EXTENSION.md).
-prep-bridge = { path = "bridge" }
-# Files from it: their hash, and their pieces.
+# Web imports: the same file is kept once.
 sha2 = "0.11"
-base64 = "0.22"
-# Whether a release of the extension is genuine. The updater uses it too.
-minisign-verify = "0.3"
-# The connection to the helper runs on Tauri's runtime, which is this one.
-tokio = { version = "1", features = ["io-util", "sync", "time"] }
+# Tauri's runtime is this one.
+tokio = { version = "1", features = ["macros", "sync", "time"] }
 # The tabs of Prep's browser (tabs.rs): Tauri's own web views, without its way
 # to call the app. The version and features Tauri uses, so there is only one.
 wry = { version = "0.58.2", default-features = false, features = ["os-webview"] }
@@ -73,9 +68,7 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Securit
 libc = "0.2"
 
 [dev-dependencies]
-# Throwaway keys, to sign releases in the tests.
-minisign = "0.7"
-tokio = { version = "1", features = ["macros", "rt"] }
+tokio = { version = "1", features = ["rt"] }
 
 [profile.release]
 codegen-units = 1

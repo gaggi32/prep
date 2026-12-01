@@ -20,7 +20,7 @@ export type Deps = {
   fetch: (url: string, init: RequestInit) => Promise<Response>;
   /** Where the redirect of this request leads; null when it wasn't seen. */
   redirectOf: (url: string) => Promise<string | null>;
-  /** Whether the extension may ask this site. */
+  /** Whether this site may be asked: only the one the user named. */
   hasAccess: (url: URL) => Promise<boolean>;
 };
 

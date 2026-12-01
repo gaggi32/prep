@@ -2,20 +2,17 @@
 //! may call. The UI is local-only; nothing here loads remote content.
 
 mod ask;
-mod browser;
-mod browser_app;
-mod browser_setup;
 mod chat;
 mod claude;
 mod db;
 mod dragout;
 mod export;
-mod extension_app;
-mod extension_release;
 mod extract;
 mod history;
 mod imports;
+mod imports_app;
 mod materials;
+mod old_extension;
 mod packs;
 mod print;
 mod progress;
@@ -2303,19 +2300,13 @@ pub fn run() {
             overlay_fit,
             overlay_state,
             open_main,
-            browser_app::browser_status,
-            browser_app::connect_browser,
-            browser_app::remove_browser,
-            browser_app::disconnect_browser,
-            browser_app::browser_news,
-            browser_app::answer_browser,
-            browser_app::list_imports,
-            browser_app::delete_imports,
-            browser_app::stage_imports,
-            browser_app::site_ask,
-            browser_app::site_answer,
-            browser_app::site_stop_ask,
-            browser_app::site_save,
+            imports_app::list_imports,
+            imports_app::delete_imports,
+            imports_app::stage_imports,
+            imports_app::site_ask,
+            imports_app::site_answer,
+            imports_app::site_stop_ask,
+            imports_app::site_save,
             site::site_open,
             site::site_get,
             site::site_wait,
@@ -2329,14 +2320,7 @@ pub fn run() {
             tabs::tabs_go,
             tabs::tabs_move,
             tabs::tabs_panel,
-            tabs::tabs_ready,
-            extension_app::extension_status,
-            extension_app::check_extension,
-            extension_app::install_extension,
-            extension_app::restore_extension,
-            extension_app::delete_extension,
-            extension_app::show_extension_folder,
-            extension_app::extension_diagnostics
+            tabs::tabs_ready
         ]);
     let app = builder
         .invoke_handler(move |invoke| {
@@ -2462,9 +2446,9 @@ pub fn run() {
             spawn_topmost_watch(handle.clone(), topmost);
             runner::start(handle.clone());
             chat::tidy(&handle);
-            // Prep works without the extension, so this never stops a start.
-            if let Err(e) = browser_app::start(&handle) {
-                eprintln!("browser extension: {e}");
+            // It never stops a start. What it couldn't remove, it tries again next time.
+            if let Err(e) = imports_app::start(&handle) {
+                eprintln!("web imports: {e}");
             }
 
             if let Err(e) = register_hotkey(&handle, &prefs.hotkey) {
@@ -2485,7 +2469,7 @@ pub fn run() {
             let state = app.state::<AppState>();
             state.runner.quit();
             state.chats.quit();
-            browser_app::quit(app);
+            imports_app::quit(app);
         }
         // macOS: clicking the Dock icon with no window showing.
         #[cfg(target_os = "macos")]

@@ -9,21 +9,21 @@ export type Status = 'new' | 'sent' | 'changed' | 'unsupported' | 'failed';
 export type Problem = Code | keyof typeof FETCH_MESSAGES;
 
 export const FETCH_MESSAGES = {
-  no_access: 'The extension has no access to this site.',
-  sign_in: 'The site asks you to sign in. Sign in there, then try again.',
+  no_access: 'This is on another website than the one that was searched.',
+  sign_in: 'The website wants you to sign in first.',
   not_found: 'The site doesn’t have this file any more.',
   forbidden_site: 'The site doesn’t let you open this.',
   too_many: 'The site asks for a pause. Try again later.',
   site_error: 'The site answered with an error.',
   offline: 'The site could not be reached.',
   slow: 'This took too long to open.',
-  redirect: 'This link leads to another place, which the extension doesn’t open without your OK.',
+  redirect: 'This link leads to another website, which wasn’t opened.',
   risky: 'This link might change something on the site, so it wasn’t opened.',
-  web_page: 'This link is a web page, not a file. Open it and choose “This page”.',
+  web_page: 'This link is a page, not a file.',
   empty: 'There is nothing in it.',
   not_saved: 'The browser could not save this file. Look at its downloads list.',
-  needs_browser: 'This page only shows its content in a tab. Open it there and choose “This page”.',
-  lost: 'What was collected is gone. Collect it again.',
+  needs_browser: 'This page only shows its content in a browser.',
+  lost: 'This isn’t here any more. Search again.',
 } as const;
 
 export type Item = {

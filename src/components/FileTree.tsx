@@ -3,8 +3,8 @@
 
 import { useState } from 'react';
 
-import type { TreeEntry } from '@/lib/app/browser';
-import { roomLeft } from '@/lib/app/browser';
+import type { TreeEntry } from '@/lib/app/imports';
+import { roomLeft } from '@/lib/app/imports';
 import { formatSize } from '@/lib/app/format';
 import { closeTree, takeFromTree } from '@/lib/app/materials';
 

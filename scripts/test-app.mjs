@@ -1,6 +1,8 @@
 // Prep as a test app (Windows): hidden, with its own identifier, data, packs
-// folder and registry key, all removed at the end. Used by browser-e2e.mjs and
-// by the extension's own test.
+// folder and registry key, all removed at the end. Build it first:
+//
+//   npx tauri build --debug --no-bundle --config '{"identifier":"com.gaggi32.prep.exttest"}'
+//   node scripts/<test>.mjs <folder of that prep.exe> [folder for pictures]
 
 import { execFileSync, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -9,9 +11,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 export const IDENTIFIER = 'com.gaggi32.prep.exttest';
-export const ORIGIN = 'chrome-extension://dbchnhnoknlbhiabfkbbhcbdanmeemaa/';
 const PORT = 9341;
-const KEY = `Software\com.gaggi32.prep.test-${randomUUID()}`;
+/** Under HKCU: its browsers' entries. */
+export const KEY = `Software\\com.gaggi32.prep.test-${randomUUID()}`;
 const [bin, pictures] = process.argv.slice(2).map((p) => resolve(p));
 const exe = join(bin, 'prep.exe');
 const dirs = [process.env.APPDATA, process.env.LOCALAPPDATA].map((d) => join(d, IDENTIFIER));
@@ -132,7 +134,7 @@ export async function runTest(test) {
     if (safeToClean) {
       await stopApp().catch((err) => (failed ??= err));
       try {
-        execFileSync('reg', ['delete', `HKCU\${KEY}`, '/f'], { stdio: 'ignore' });
+        execFileSync('reg', ['delete', `HKCU\\${KEY}`, '/f'], { stdio: 'ignore' });
       } catch {
         // It was never made.
       }

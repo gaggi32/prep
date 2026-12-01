@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { roomLeft, siteOf } from './browser';
+import { roomLeft, siteOf } from './imports';
 import { formatSize } from './format';
 
 describe('web imports', () => {

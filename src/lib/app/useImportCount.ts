@@ -1,7 +1,7 @@
 import { listen } from '@tauri-apps/api/event';
 import { useEffect, useState } from 'react';
 
-import { listImports } from './browser';
+import { listImports } from './imports';
 
 /** How many files wait in Web imports, kept current. */
 export function useImportCount(): number {

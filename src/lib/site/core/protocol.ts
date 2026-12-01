@@ -1,5 +1,4 @@
-// What the shared files need of the extension's protocol.ts, in Prep's own
-// words. The only file in here that isn't a copy of the extension's.
+// What can go wrong, in words.
 
 /** The codes of ask.rs, imports.rs and site.rs. */
 export const MESSAGES = {
@@ -8,8 +7,6 @@ export const MESSAGES = {
   busy: 'Claude is answering something else. Try again in a moment.',
   unsupported_type: 'Prep can’t use this type of file.',
   type_mismatch: 'What was downloaded is not this type of file. It may be a sign-in or error page.',
-  bad_offset: 'This could not be saved. Try again.',
-  bad_hash: 'This could not be saved. Try again.',
   store_full: 'Web imports is full. Delete some files there, then try again.',
   disk_full: 'The disk is full.',
   cancelled: 'Cancelled.',

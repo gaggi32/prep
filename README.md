@@ -68,13 +68,11 @@ Prep then offers updates itself, and checks their signature before installing.
 - Your materials go only to Claude, through Claude Code, under your own account.
   Claude runs with file access to the pack's folder only, without a shell, web access or
   other tools.
-- The update check asks GitHub for the newest version and nothing else. If you use the browser
-  extension (not published yet), Prep also looks there for its releases when you ask it to.
+- The update check asks GitHub for the newest version and nothing else.
 - Prep only opens a website when you name one to get materials from. You sign in on the
-  website's own page, in a separate window. The sign-in is kept on your computer until you sign out
+  website's own page, in Prep's browser, where you can also open other websites. The sign-in is kept on your computer until you sign out
   in Prep or it ends, and never goes to Claude. The names of what is found and the text of pages
-  that may fit go to Claude. The extension does the same in your browser, and sends
-  what you choose to Prep without leaving your computer.
+  that may fit go to Claude.
 
 ## Development
 

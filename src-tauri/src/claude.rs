@@ -268,7 +268,7 @@ impl ChatArgs<'_> {
     }
 }
 
-/// A question from the browser extension: no tools, and nothing is kept of it.
+/// A question about what was found on a website: no tools, and nothing is kept of it.
 pub struct AskArgs<'a> {
     pub model: &'a str,
     pub effort: &'a str,

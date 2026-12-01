@@ -314,9 +314,9 @@ Run on 2.1.332 (2026-11-29). Haiku, outside the app: `init.tools` is Glob, Grep,
 outside the folder is refused; the first words came after 1.6 to 3.6 s. Opus (medium), in
 the app: after 12 to 13 s for an exercise, and 14 to 19 s when it read three PDFs.
 
-## 11. Questions from the browser extension and "From a website"
+## 11. Questions of "From a website"
 
-Each question of the extension or of Prep's own search (`plan`, `choose` or `pick`) is one start of `claude` (`ask.rs`), in a new empty
+Each question of a search (`plan`, `choose` or `pick`) is one start of `claude` (`ask.rs`), in a new empty
 folder in `<appdata>/asks/`, deleted afterwards:
 
 ```
@@ -339,7 +339,7 @@ folder in `<appdata>/asks/`, deleted afterwards:
 - `choose` and `pick` are only read as known numbers. Claude names passages as ranges. Half an
   answer (no list, or a wrong range) is `claude_failed`, never an empty choice.
 - One at a time. It ends after 90 s without output, 180 s in all, when the user stops it, 30 s
-  after the extension last asked for the answer, or when Prep ends.
+  after the page last asked for the answer, or when Prep ends.
 
-Run on 2.1.332 (2026-12-01), see EXTENSION.md §9. For `pick`, haiku lost 3 of 15 facts; sonnet
+Run on 2.1.332 (2026-12-01). For `pick`, haiku lost 3 of 15 facts; sonnet
 and opus lost none.

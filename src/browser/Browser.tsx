@@ -225,11 +225,10 @@ function About({ site, onDone }: { site: SiteState; onDone: (text: string) => vo
         sign-in doesn’t.
       </p>
       <p>
-        Can’t sign in here?{' '}
-        <button type="button" className="si-link" onClick={() => void remoteActions.showExtension().catch(() => {})}>
-          Use the browser extension
-        </button>{' '}
-        ·{' '}
+        Some websites, such as Google, don’t let anyone sign in inside an app. Download the files in your own browser
+        and add them to New pack instead.
+      </p>
+      <p>
         <button
           type="button"
           className="si-link"

@@ -1,4 +1,4 @@
-// Web imports (docs/SPEC.md): what the browser extension sent. The user looks
+// Web imports (docs/SPEC.md): what was found on websites. The user looks
 // through it here and adds what they choose to New pack. Page titles and
 // addresses come from websites, so they are only ever shown as text.
 
@@ -10,7 +10,7 @@ import { ask } from '@/components/Dialogs';
 import { IconChevronLeft } from '@/components/Icons';
 import Link from '@/components/Link';
 import { OpenWebsite } from '@/components/OpenWebsite';
-import { deleteImports, listImports, roomLeft, siteOf, type WebImport, type WebImports } from '@/lib/app/browser';
+import { deleteImports, listImports, roomLeft, siteOf, type WebImport, type WebImports } from '@/lib/app/imports';
 import { formatSize } from '@/lib/app/format';
 import { refreshFiles, takeImports, useMaterials } from '@/lib/app/materials';
 import { asApiError } from '@/lib/store/errors';

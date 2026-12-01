@@ -1,12 +1,35 @@
 // Finding things in the real Prep (Windows): packs, settings, menus and what
-// New pack offers. Run it as browser-e2e.mjs.
+// New pack offers. Run it as test-app.mjs says.
 
-import { check, mainPage, runTest, sleep, startApp, until } from './test-app.mjs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { check, dataDir, IDENTIFIER, KEY, mainPage, runTest, sleep, startApp, until } from './test-app.mjs';
+
+/** What a browser has for Prep, or for another program. */
+const entry = (browser) => `HKCU\\${KEY}\\${browser}\\NativeMessagingHosts\\${IDENTIFIER}`;
+const reg = (...args) => execFileSync('reg', args, { stdio: 'ignore' });
+const hasEntry = (browser) => {
+  try {
+    reg('query', entry(browser));
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 await runTest(async () => {
+  // ---- as after an update from a Prep with the browser extension
+  const old = join(dataDir, 'browser');
+  mkdirSync(join(old, 'host/1'), { recursive: true });
+  writeFileSync(join(old, 'browsers.json'), '["chrome"]');
+  writeFileSync(join(old, 'host/1/prep-bridge.exe'), 'x');
+  reg('add', entry('Google\\Chrome'), '/ve', '/d', join(old, `${IDENTIFIER}.json`), '/f');
+  reg('add', entry('Microsoft\\Edge'), '/ve', '/d', 'C:\\other\\program.json', '/f');
   startApp();
   const page = await mainPage();
-  await until('the app is ready', () => page.invoke('browser_status'));
+  await until('the app is ready', () => page.invoke('list_imports'));
   const text = (selector) => page.run(`[...document.querySelectorAll(${JSON.stringify(selector)})].map((e) => e.innerText.trim())`);
   const type = (label, value) =>
     page.run(`(() => {
@@ -25,6 +48,9 @@ await runTest(async () => {
     await until(hash, () => page.run(`!!document.querySelector(${JSON.stringify(ready)})`));
     await sleep(700);
   };
+
+  await until('the old extension is gone', () => !existsSync(old));
+  check('its entry is gone too, and another program’s stays', !hasEntry('Google\\Chrome') && hasEntry('Microsoft\\Edge'));
 
   // ---- a pack: everything about it is there
   const id = await page.invoke('load_example_pack');
@@ -86,7 +112,7 @@ await runTest(async () => {
     if (!(await rows()).includes(label)) lost.push(label);
   }
   check('each is found by its name', lost.length === 0, lost);
-  for (const [words, label] of [['dark', 'Theme'], ['animations', 'Motion'], ['shortcut', 'Hotkey'], ['api key', 'API settings on this computer'], ['chrome', 'Browser extension']]) {
+  for (const [words, label] of [['dark', 'Theme'], ['animations', 'Motion'], ['shortcut', 'Hotkey'], ['api key', 'API settings on this computer']]) {
     await type('Find a setting', words);
     await until(`"${words}" finds ${label}`, async () => (await rows()).includes(label));
   }

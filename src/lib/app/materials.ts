@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { asApiError } from '@/lib/store/errors';
 
-import { stageFromTree, stageImports, type TreeEntry } from './browser';
+import { stageFromTree, stageImports, type TreeEntry } from './imports';
 import {
   MAX_FILE_MB,
   pickFolders,

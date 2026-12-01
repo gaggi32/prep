@@ -26,7 +26,7 @@ function open(): Promise<IDBDatabase> {
       }
     };
     request.onsuccess = () => {
-      // Another version of the extension wants to change it.
+      // Another version of Prep wants to change it.
       request.result.onversionchange = () => {
         request.result.close();
         opened = null;

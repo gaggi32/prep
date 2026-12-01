@@ -1,4 +1,4 @@
-// The types the shared files have in the extension's messages.ts.
+// The types of the chat and the search, as they are shown.
 
 import type { Scan } from './core/scan';
 

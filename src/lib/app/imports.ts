@@ -1,4 +1,5 @@
-// The browser extension's side of Prep: the commands in browser_app.rs.
+// Web imports, and files in folders and ZIP files: the commands in
+// imports_app.rs and lib.rs.
 
 import { invoke, type InvokeArgs } from '@tauri-apps/api/core';
 
@@ -14,7 +15,7 @@ async function call<T>(cmd: string, args?: InvokeArgs): Promise<T> {
   }
 }
 
-/** A file the extension sent. The page knows its id, never its path. */
+/** A file from a website. The page knows its id, never its path. */
 export type WebImport = {
   id: string;
   name: string;
@@ -34,11 +35,6 @@ export type TreeEntry = { id: number; folder: string; name: string; size: number
 export const stageFromTree = (ids: number[]) => call<Staged>('stage_from_tree', { ids });
 
 export const stageImports = (ids: string[]) => call<Staged>('stage_imports', { ids });
-
-/** An extension that wants to be approved. */
-export type BrowserQuestion = { id: string; extension: string };
-export const browserNews = () => call<{ question: BrowserQuestion | null; show: boolean }>('browser_news');
-export const answerBrowser = (id: string, yes: boolean) => call<void>('answer_browser', { id, yes });
 
 /** How many more files would fit than are chosen; below 0 is too many. */
 export function roomLeft(sources: number, staged: number, chosen: number): number {

@@ -1,5 +1,5 @@
 // Folders and ZIP files dropped on New pack and on the overlay, in the real
-// Prep (Windows). Run it as browser-e2e.mjs. The drop itself is simulated:
+// Prep (Windows). Run it as test-app.mjs says. The drop itself is simulated:
 // PREP_DEV_DROP says what counts as dropped.
 
 import { execFileSync } from 'node:child_process';
@@ -33,7 +33,7 @@ await runTest(async () => {
   try {
     startApp();
     const page = await mainPage();
-    await until('the app is ready', () => page.invoke('browser_status'));
+    await until('the app is ready', () => page.invoke('list_imports'));
     await page.run(`location.hash = '#/packs/new'`);
     await until('New pack', () => page.run(`!!document.querySelector('.np-drop')`));
     const dropped = (label) =>

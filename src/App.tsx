@@ -5,7 +5,6 @@ import { listen } from '@tauri-apps/api/event';
 import { ViewTransition, useEffect, useState, type ReactNode } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 
-import { BrowserNews } from '@/components/BrowserNews';
 import { DialogHost, ask } from '@/components/Dialogs';
 import { IconPack, IconSettings } from '@/components/Icons';
 import Link from '@/components/Link';
@@ -15,7 +14,6 @@ import { latestUpdate, onUpdate } from '@/lib/app/background';
 import { quitApp, type UpdateInfo } from '@/lib/app/native';
 import { SettingsProvider } from '@/lib/app/settings';
 import { useImportCount } from '@/lib/app/useImportCount';
-import { BrowserSetupScreen } from '@/screens/BrowserSetup';
 import { ImportsScreen } from '@/screens/Imports';
 import { Library } from '@/screens/Library';
 import { NewPack } from '@/screens/NewPack';
@@ -127,7 +125,6 @@ export function App() {
       <HashRouter>
         <NavigationListener />
         <QuitQuestion />
-        <BrowserNews />
         <div className="rt-page pp-page">
           <div className="pp-app">
             <AppBar />
@@ -138,7 +135,6 @@ export function App() {
                 <Route path="/packs/new" element={<NewPack />} />
                 <Route path="/packs/imports" element={<ImportsScreen />} />
                 <Route path="/packs/:id/:tab?" element={<PackScreen />} />
-                <Route path="/settings/browser" element={<BrowserSetupScreen />} />
                 <Route path="/settings" element={<SettingsScreen />} />
                 <Route path="*" element={<Navigate to="/packs" replace />} />
               </Routes>

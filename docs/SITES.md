@@ -2,8 +2,8 @@
 
 Prep searches a website by itself (the owner, 2026-12-01): the user names it, says what they
 need and what not, and gets one short document and few files for a new pack. Nothing has to be
-installed. The browser extension (EXTENSION.md) does the same in the browser, and **stays for
-websites where signing in doesn't work in Prep's browser**.
+installed. Until 0.5.1 there also was a browser extension, which was never released (the owner
+removed it on 2026-12-01). `old_extension.rs` takes out what it left on a computer.
 
 ## How it works
 
@@ -13,16 +13,42 @@ websites where signing in doesn't work in Prep's browser**.
 2. `settle()` opens that address once, to see where it leads on the same site
    ("school.example" → "www.school.example/home/").
 3. Claude plans from the user's words and the host only. Then comes the search, the choice and the
-   document, as EXTENSION.md §5 says ("From many pages to one document").
+   document (below).
 4. When one has to sign in, the search waits. **Sign in** opens the website in a tab of Prep's
    browser. "I'm signed in", or closing the browser, goes on. During a search, the browser shows
    its pages (below).
-5. **Add to the new pack** downloads the chosen files, checks everything as if it came from the
-   extension, and puts it into Web imports and New pack.
+5. **Add to the new pack** downloads the chosen files, checks the size and content of everything
+   (`imports.rs`), and puts it into Web imports and New pack.
 
 It is a chat with the result. **It has no lists of sources.** What was left out can be
 asked for, and the result says how many pages could not be opened or read, and whether there were
 more than one search goes through (500 pages, 5 links deep).
+
+## From many pages to one document
+
+In `condense.ts` and `worker/chat.ts`:
+
+1. **plan**: what to do with the message. Only the user's words and the host go to Claude, so
+   the search may start without another click. `wants` puts all messages together.
+2. **Search** (`scan.ts`): everything found is kept
+   (`place: found`), so that "also week 3" needs no new search.
+3. **choose**, over all that was found: pages generously, files sparingly (the final version, one
+   type, no repetition). In as many questions as it takes.
+4. **Passages**: each chosen page is split into blocks. Code, formulas and tables stay whole.
+   What is there again on another page is left out, but the first is always kept, and a short
+   text only counts as repeated when it is on many pages ("Answer: yes").
+5. **pick**, over all passages: Claude names ranges to keep and the order of the pages.
+6. **Document**: the kept passages word for word, with the headings above them, and an
+   introduction ("The types are:") stays with its list. Only links become their text, and headings
+   go two levels down. It is split between pages above 160,000 characters.
+
+Why numbers and not a summary: a summary can lose or make up something, costs more, and lets
+a page write into the document. An answer that makes no sense is asked for once more; then all of
+it ends, and nothing was changed ("Go on"). More than 12 `pick` questions are too many: what fits
+best comes first, and the number of unread pages is said.
+
+Addresses kept with files have no user info, fragments or parameters that look like secrets. A hash
+of each searched address and its content says which pages changed since.
 
 ## Prep's browser
 
@@ -40,8 +66,7 @@ website in it, but only the one that was named is searched: typed, or put in the
   Nothing in `browser.html` can be drawn over a page: it would be behind it.
 - **The search tab** shows each page of a search **after** it was checked and downloaded, for 4
   seconds at most. A page that shows nothing without its scripts (`needsBrowser`) is read there:
-  up to 12 seconds, until its text stays the same. This is in Prep's `parse` (`site.ts`), so the
-  files shared with the extension stay the same. With the browser closed, only those pages are
+  up to 12 seconds, until its text stays the same. This is in `parse` (`site.ts`). With the browser closed, only those pages are
   opened, hidden. A search that can't show or read a page goes on without it.
 - **The chat** is only in the browser's window. The main window does the work and has the
   database, from its start (`main.tsx`), and the chat gets its state and calls it with events
@@ -57,14 +82,12 @@ website in it, but only the one that was named is searched: typed, or put in the
 - `src-tauri/src/tabs.rs`: the browser. `src/browser/`, `src/lib/site/tabs.ts` and `remote.ts`: its
   window. `src/components/SiteChat.tsx`: the chat. `OpenWebsite.tsx`: the link that opens it.
 - `src-tauri/src/site.rs`: the profile, its cookies, and one download at a time.
-  `browser_app.rs` (`site_*`): Claude's questions (`ask.rs`) and Web imports for it.
-- `src/lib/site/core/`, `adapters/` and `worker/`: **exact copies of the extension's files**,
-  only `core/protocol.ts` is Prep's own. They use nothing of a browser or of Tauri. Change them in
-  both repos: `sync.test.ts` compares them when both are there.
+  `imports_app.rs` (`site_*`): Claude's questions (`ask.rs`) and Web imports for it.
+- `src/lib/site/core/`, `adapters/` and `worker/`: the search and the chat. They use nothing of
+  Tauri: that comes in with `App` and `Deps`.
 - `src/lib/site/`: `address.ts` (what the user named), `net.ts` (downloads, sign-in, Claude),
   `site.ts` (ties it together).
-- What was found, the search and the chat are in the main window's IndexedDB, as in the
-  extension. After a restart, a search waits for **Resume**.
+- What was found, the search and the chat are in the main window's IndexedDB. After a restart, a search waits for **Resume**.
 
 ## Signing in
 
@@ -90,7 +113,7 @@ redirects to other websites are not followed.
 | A page's scripts during a search | Only pages that passed the checks are opened. The search tab shows no page of another website. On Windows, requests for one, also in frames, are answered with 403 before they are sent (`refuse_elsewhere`): the navigation handler alone is too late for that. A page is only read if it is still at the address that was asked for. What it says is untrusted, as a downloaded page is: it is parsed without running anything, and its links are checked like all others |
 | A page makes the search go elsewhere | Rust only gets addresses on the origin that was named, only with GET, and follows no redirect. The page checks each one (`core/fetch.ts`, `isRisky`) |
 | Cookies leak | Only Rust reads them, and only for the address it gets. The page never gets `Set-Cookie`, and nothing is logged. A download can set cookies for its own host only |
-| Text meant to steer Claude | As EXTENSION.md §3: Claude has no tools and answers with numbers about pages, and no page is in the question that starts a search |
+| Text meant to steer Claude | A search is planned from the user's words and the host only: that question has no field for a page. About pages, Claude (no tools, empty folder) only answers with numbers of a list, which Prep checks, and Prep copies the passages itself. Addresses are taken out of the texts |
 
 **This is an exception to "the UI never names a URL for Rust to use"**: the user types the
 address. `site_open` takes any website, so code that ran in the main window could have one
@@ -108,7 +131,8 @@ the websites are kept apart by their addresses only, and signing out also delete
 ## Limits
 
 - **Google** usually refuses to let anyone sign in inside an app. Some Microsoft accounts only
-  allow managed browsers. Passkeys and password managers may not work. Use the extension there.
+  allow managed browsers. Passkeys and password managers may not work. There, the
+  user downloads the files in their own browser and adds them to New pack.
 - Pages that need scripts can't be read if they take longer than 12 seconds, change their own
   address, or have almost no text. The result says how many. A hidden tab is slower.
 - What is in a sign-in's popup can't talk to the page that opened it: they are separate tabs.

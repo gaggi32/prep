@@ -50,7 +50,6 @@ export const remoteActions: SiteActions = {
   textOf: remote('textOf'),
   clear: remote('clear'),
   signOut: remote('signOut'),
-  showExtension: remote('showExtension'),
   add: remote('add'),
 };
 

@@ -374,6 +374,9 @@ Name a website, say what you need, and get it into a new pack, with nothing to i
       library, pack files where packs are, grouped menus, and the ways to add material beside
       each other. Tested with `scripts/overview-e2e.mjs`. The extension stays as a way out, in
       Settings → data, until the owner has signed in to the real course site.
+- [x] The browser extension is out of Prep (the owner, 2026-12-01). What it left on a computer goes
+      at the first start: tested in the real hidden app, with an invented entry of Prep's and one
+      of another program. The repo `prep-extension` stays as it is. In v0.6.0.
 - [ ] The owner: look at the browser and how it moves: pages where they belong, also after resizing, hiding the chat
       and on another screen; a search that can be watched; closing the window.
 - [ ] The owner: sign in to the real course site, search it, and add the result to a pack. Does the

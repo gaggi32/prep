@@ -1,14 +1,13 @@
-//! What the browser extension asks Claude (docs/EXTENSION.md, "Ask"). There are
-//! three questions, and an answer is only ever read as what it is for:
+//! What searching a website asks Claude (docs/SITES.md). There are three questions, and an answer is only ever read as what it is for:
 //!
 //! - **plan**: what to do with the user's message. It has no field for anything
 //!   of a website, so no page can make a search start.
 //! - **choose**: which of the listed pages and files fit. Numbers only.
-//! - **pick**: which passages of pages to keep. Numbers only; the extension
+//! - **pick**: which passages of pages to keep. Numbers only; the page
 //!   copies the passages word for word.
 //!
 //! Claude has no tools and starts in an empty folder. So what a web page says
-//! can at worst make it choose wrongly. The extension sends what was found,
+//! can at worst make it choose wrongly. The page sends what was found,
 //! never a prompt or a flag.
 
 use std::collections::{BTreeSet, HashSet};
@@ -31,7 +30,7 @@ use crate::settings::Settings;
 
 const LIMITS: Limits =
     Limits { stall: Duration::from_secs(90), total: Duration::from_secs(180), exit: Duration::from_secs(10) };
-/// Nobody waits for the answer any more, such as when the browser was closed.
+/// Nobody waits for the answer any more, such as when the page was loaded anew.
 const ALONE: Duration = Duration::from_secs(30);
 
 const MAX_TEXT: usize = 4_000;
@@ -257,7 +256,6 @@ pub fn tidy(work: &Path) {
 
 struct Current {
     id: Uuid,
-    pairing: String,
     stop: Arc<AtomicBool>,
     /// When its answer was last asked for.
     asked_at: Arc<Mutex<Instant>>,
@@ -265,8 +263,8 @@ struct Current {
     result: Option<Result<Reply, Code>>,
 }
 
-/// The question being answered. Claude takes a while and a connection answers
-/// one message at a time, so the extension asks again and again.
+/// The question being answered, one at a time. Its answer is asked for again
+/// and again.
 #[derive(Default, Clone)]
 pub struct Asks(Arc<Mutex<Option<Current>>>);
 
@@ -274,15 +272,13 @@ impl Asks {
     /// Begin. `work` gets what says whether to stop.
     pub fn start(
         &self,
-        pairing: &str,
         work: impl FnOnce(&dyn Fn() -> bool) -> Result<Reply, Code> + Send + 'static,
     ) -> Result<Uuid, Code> {
-        self.start_for(pairing, ALONE, work)
+        self.start_for(ALONE, work)
     }
 
     fn start_for(
         &self,
-        pairing: &str,
         alone: Duration,
         work: impl FnOnce(&dyn Fn() -> bool) -> Result<Reply, Code> + Send + 'static,
     ) -> Result<Uuid, Code> {
@@ -295,7 +291,7 @@ impl Asks {
                 return Err("busy");
             }
             *current =
-                Some(Current { id, pairing: pairing.into(), stop: stop.clone(), asked_at: asked_at.clone(), result: None });
+                Some(Current { id, stop: stop.clone(), asked_at: asked_at.clone(), result: None });
         }
         let asks = self.clone();
         thread::spawn(move || {
@@ -313,16 +309,16 @@ impl Asks {
     }
 
     /// Its answer, or None while there is none yet.
-    pub fn result(&self, pairing: &str, id: &Uuid) -> Result<Option<Reply>, Code> {
+    pub fn result(&self, id: &Uuid) -> Result<Option<Reply>, Code> {
         let current = self.0.lock().map_err(|_| "internal")?;
-        let found = current.as_ref().filter(|c| c.id == *id && c.pairing == pairing).ok_or("cancelled")?;
+        let found = current.as_ref().filter(|c| c.id == *id).ok_or("cancelled")?;
         *found.asked_at.lock().map_err(|_| "internal")? = Instant::now();
         found.result.clone().transpose()
     }
 
-    pub fn stop(&self, pairing: &str, id: &Uuid) {
+    pub fn stop(&self, id: &Uuid) {
         if let Ok(current) = self.0.lock() {
-            if let Some(c) = current.as_ref().filter(|c| c.id == *id && c.pairing == pairing) {
+            if let Some(c) = current.as_ref().filter(|c| c.id == *id) {
                 c.stop.store(true, Ordering::SeqCst);
             }
         }
@@ -341,10 +337,10 @@ impl Asks {
 }
 
 #[cfg(test)]
-pub mod tests {
+mod tests {
     use super::*;
 
-    pub fn question() -> Json {
+    fn question() -> Json {
         json!({
             "kind": "choose", "wants": "Only the brakes",
             "items": [
@@ -372,7 +368,7 @@ pub mod tests {
         serde_json::from_value(json).unwrap()
     }
 
-    pub fn reply(_: &str) -> Reply {
+    fn reply() -> Reply {
         Reply::Choose { include: vec![1] }
     }
 
@@ -449,7 +445,7 @@ pub mod tests {
 
     fn wait(asks: &Asks, id: &Uuid) -> Result<Reply, Code> {
         for _ in 0..200 {
-            if let Some(done) = asks.result("a", id).transpose() {
+            if let Some(done) = asks.result(id).transpose() {
                 return done;
             }
             thread::sleep(Duration::from_millis(10));
@@ -465,23 +461,23 @@ pub mod tests {
     }
 
     #[test]
-    fn one_question_at_a_time_and_only_for_who_asked() {
+    fn one_question_at_a_time() {
         let asks = Asks::default();
-        let id = asks.start("a", until_stopped).unwrap();
-        assert_eq!(asks.start("a", |_| Ok(reply("x"))), Err("busy"));
-        assert_eq!(asks.result("a", &id), Ok(None));
-        assert_eq!(asks.result("b", &id), Err("cancelled"));
-        asks.stop("b", &id);
-        assert_eq!(asks.result("a", &id), Ok(None), "another browser can't stop it");
-        asks.stop("a", &id);
+        let id = asks.start(until_stopped).unwrap();
+        assert_eq!(asks.start(|_| Ok(reply())), Err("busy"));
+        assert_eq!(asks.result(&id), Ok(None));
+        asks.stop(&Uuid::new_v4());
+        assert_eq!(asks.result(&id), Ok(None), "another one was meant");
+        assert_eq!(asks.result(&Uuid::new_v4()), Err("cancelled"));
+        asks.stop(&id);
         assert_eq!(wait(&asks, &id), Err("cancelled"));
 
-        let id = asks.start("a", |_| Ok(reply("x"))).unwrap();
-        assert_eq!(wait(&asks, &id), Ok(reply("x")));
-        assert_eq!(wait(&asks, &id), Ok(reply("x")), "again is safe");
-        let id = asks.start("a", |_| panic!("a bug")).unwrap();
+        let id = asks.start(|_| Ok(reply())).unwrap();
+        assert_eq!(wait(&asks, &id), Ok(reply()));
+        assert_eq!(wait(&asks, &id), Ok(reply()), "again is safe");
+        let id = asks.start(|_| panic!("a bug")).unwrap();
         assert_eq!(wait(&asks, &id), Err("internal"));
-        let id = asks.start("a", until_stopped).unwrap();
+        let id = asks.start(until_stopped).unwrap();
         asks.quit();
         assert_eq!(wait(&asks, &id), Err("cancelled"));
     }
@@ -542,8 +538,8 @@ pub mod tests {
     #[test]
     fn it_ends_when_nobody_waits_for_it() {
         let asks = Asks::default();
-        let id = asks.start_for("a", Duration::from_millis(50), until_stopped).unwrap();
+        let id = asks.start_for(Duration::from_millis(50), until_stopped).unwrap();
         thread::sleep(Duration::from_millis(400));
-        assert_eq!(asks.result("a", &id), Err("cancelled"));
+        assert_eq!(asks.result(&id), Err("cancelled"));
     }
 }
