@@ -121,8 +121,7 @@ export function ImportsScreen() {
           </p>
           {items.length === 0 ? (
             <p>
-              Nothing here yet. What you <OpenWebsite>get from a website</OpenWebsite> or send with Prep’s browser
-              extension appears here.
+              Nothing here yet. What you <OpenWebsite>get from a website</OpenWebsite> appears here.
             </p>
           ) : (
             <>

@@ -1,13 +1,14 @@
-// Settings, in SPEC.md's sections: overlay, claude, new packs, practice, look,
-// data, system.
+// Settings, in tabs as in SPEC.md. What is typed in "Find a setting" is looked
+// for in all of them.
 
 import { listen } from '@tauri-apps/api/event';
 import { isEnabled as autostartEnabled } from '@tauri-apps/plugin-autostart';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import { accountText, ENV_HINT, EnvChoice, mustChoose, useClaudeStatus } from '@/components/ClaudeSetup';
 import { Choice, LanguageSelect, TermsSelect } from '@/components/Fields';
+import { Find } from '@/components/Find';
 import { Presence } from '@/components/motion/Presence';
 import { IconChevronLeft } from '@/components/Icons';
 import Link from '@/components/Link';
@@ -15,7 +16,7 @@ import { UpdateNotes } from '@/components/WhatsNew';
 import { latestUpdate, onUpdate } from '@/lib/app/background';
 import { parseGroups } from '@/lib/app/changelog';
 import { paidBy } from '@/lib/app/claudePays';
-import { useDataVersion } from '@/lib/app/events';
+import { fits, wordsOf } from '@/lib/app/find';
 import { eventToChord, formatHotkey, isMacPlatform } from '@/lib/app/hotkey';
 import {
   appInfo,
@@ -28,10 +29,8 @@ import {
   movePacksFolder,
   openDataFolder,
   openDownloadPage,
-  openPackFile,
   openPacksFolder,
   resumeHotkey,
-  savePackFile,
   setAutostart as setLoginItem,
   stampNow,
   suspendHotkey,
@@ -44,18 +43,33 @@ import { libraryHref } from '@/lib/app/library';
 import { useSettings } from '@/lib/app/settings';
 import { CHAT_EFFORTS, CHAT_MODELS, RUN_MODELS } from '@/lib/app/models';
 import { asApiError } from '@/lib/store/errors';
-import { listPacks, type PackRow } from '@/lib/store/packs';
 
-function Section({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
+const TABS = ['general', 'packs', 'claude', 'overlay', 'data'] as const;
+type Tab = (typeof TABS)[number];
+
+/** The tab that is open, or the words that are looked for instead. */
+const Shown = createContext<{ tab: Tab; words: string[] }>({ tab: 'general', words: [] });
+const InSection = createContext('');
+
+function Section({ id, tab, title, children }: { id?: string; tab: Tab; title: string; children: ReactNode }) {
+  const shown = useContext(Shown);
+  if (shown.words.length === 0 && shown.tab !== tab) return null;
+  // While something is looked for, one without rows is hidden (app.css).
   return (
     <section className="rt-section set-section" id={id}>
       <div className="rt-label">{title}</div>
-      <div className="pp-panel set-panel">{children}</div>
+      <div className="pp-panel set-panel">
+        <InSection value={`${tab} ${title}`}>{children}</InSection>
+      </div>
     </section>
   );
 }
 
-function Row({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
+/** `find`: more words it is found by. */
+function Row({ label, hint, find = '', children }: { label: string; hint?: ReactNode; find?: string; children: ReactNode }) {
+  const { words } = useContext(Shown);
+  const section = useContext(InSection);
+  if (!fits(words, section, label, typeof hint === 'string' ? hint : '', find)) return null;
   return (
     <div className="set-row">
       <div className="set-row__text">
@@ -233,12 +247,7 @@ export function SettingsScreen() {
   const [backingUp, setBackingUp] = useState(false);
   const [moving, setMoving] = useState(false);
   const [testing, setTesting] = useState(false);
-  const [packs, setPacks] = useState<PackRow[]>([]);
-  /** The pack to save as a file; the first until one is picked. */
-  const [picked, setPicked] = useState<string | null>(null);
-  /** One is being saved or opened. */
-  const [sharing, setSharing] = useState(false);
-  const version = useDataVersion();
+  const [query, setQuery] = useState('');
   const claude = useClaudeStatus();
   const loaded = settings !== null;
 
@@ -251,31 +260,23 @@ export function SettingsScreen() {
     });
   }, []);
 
-  useEffect(() => {
-    let current = true;
-    listPacks()
-      .then((found) => current && setPacks(found.filter((p) => p.status !== 'missing')))
-      .catch(() => {});
-    return () => {
-      current = false;
-    };
-  }, [version]);
-
   // Again when the packs folder moved.
   const packsDir = settings?.packsDir;
   useEffect(() => {
     appInfo().then(setInfo).catch(() => {});
   }, [packsDir]);
 
-  // /settings#updates from the app bar. Not again after each save.
+  // A tab, or "updates" from the app bar, which is in the first one.
+  const at = location.hash.replace('#', '');
+  const tab = TABS.find((t) => t === at) ?? 'general';
+  const words = wordsOf(query);
+  // Not again after each save.
   useEffect(() => {
-    const id = location.hash.replace('#', '');
-    if (id && loaded) document.getElementById(id)?.scrollIntoView({ block: 'start' });
-  }, [location.hash, loaded]);
+    if (at === 'updates' && loaded) document.getElementById(at)?.scrollIntoView({ block: 'start' });
+  }, [at, loaded]);
 
   if (!settings) return <main className="rt-boot settings"><div className="pp-skel" style={{ height: 200 }} /></main>;
   const s = settings;
-  const shared = packs.find((p) => p.id === picked) ?? packs[0];
 
   function say(at: string, kind: 'ok' | 'err', text: string) {
     setNote({ at, kind, text });
@@ -350,31 +351,6 @@ export function SettingsScreen() {
     }
   }
 
-  async function doSavePack(pack: PackRow) {
-    setSharing(true);
-    clearNote('data');
-    try {
-      if (await savePackFile(pack.id)) say('data', 'ok', `“${pack.title}” is saved.`);
-    } catch (err) {
-      say('data', 'err', asApiError(err, 'Could not save the pack.').message);
-    } finally {
-      setSharing(false);
-    }
-  }
-
-  async function doOpenPack() {
-    setSharing(true);
-    clearNote('data');
-    try {
-      const id = await openPackFile();
-      if (id) void navigate(`/packs/${id}`);
-    } catch (err) {
-      say('data', 'err', asApiError(err, 'Could not open the pack.').message);
-    } finally {
-      setSharing(false);
-    }
-  }
-
   async function doExample() {
     clearNote('data');
     try {
@@ -431,10 +407,32 @@ export function SettingsScreen() {
       <div className="rt-pagehead pp-pagehead">
         <h1>settings</h1>
       </div>
+      <div className="set-head">
+        <nav className="pk-tabs__nav" aria-label="Settings">
+          {TABS.map((t) => {
+            const isOpen = t === tab && words.length === 0;
+            return (
+              <Link
+                key={t}
+                href={`/settings#${t}`}
+                replace
+                className={`pk-tab${isOpen ? ' is-active' : ''}`}
+                aria-current={isOpen ? 'page' : undefined}
+                onClick={() => setQuery('')}
+              >
+                {t}
+              </Link>
+            );
+          })}
+        </nav>
+        <Find label="Find a setting" value={query} onChange={setQuery} />
+      </div>
       {noteFor('general')}
 
-      <Section id="overlay" title="overlay">
-        <Row label="Hotkey" hint="Opens the overlay from any app. Pressing it again hides it.">
+      <Shown value={{ tab, words }}>
+      <div key={words.length > 0 ? 'found' : tab} className={`set-body fx-appear${words.length > 0 ? ' is-found' : ''}`}>
+      <Section tab="overlay" title="overlay">
+        <Row label="Hotkey" find="shortcut keyboard" hint="Opens the overlay from any app. Pressing it again hides it.">
           <HotkeyRecorder value={s.hotkey} onSave={async (hotkey) => void (await save({ ...s, hotkey }))} />
         </Row>
         <Row label="Size" hint="On top of the size it takes by itself, which follows the screen it opens on.">
@@ -459,11 +457,21 @@ export function SettingsScreen() {
             onChange={(v) => void patch({ overlayTopmostWatch: v })}
           />
         </Row>
+        <Row label="Questions per round">
+          <NumberField
+            label="Questions per overlay round"
+            value={s.overlayRound}
+            min={1}
+            max={100}
+            onChange={(n) => void patch({ overlayRound: n })}
+          />
+        </Row>
       </Section>
 
-      <Section id="claude" title="claude">
+      <Section tab="claude" title="making packs">
         <Row
           label="Claude Code"
+          find="version account sign in login test"
           hint={
             <>
               {claude.error ??
@@ -523,6 +531,7 @@ export function SettingsScreen() {
         </Row>
         <Row
           label="API settings on this computer"
+          find="anthropic api key token environment"
           hint={
             <>
               {claude.status?.envNames.length
@@ -540,7 +549,7 @@ export function SettingsScreen() {
         </Row>
       </Section>
 
-      <Section id="chat" title="chat">
+      <Section tab="claude" title="chat">
         <Row label="Model" hint="Who answers in a pack's chat. You can change it there too. Sonnet and Haiku use less of your limit.">
           <ModelChoice
             label="Chat model"
@@ -559,7 +568,7 @@ export function SettingsScreen() {
         </Row>
       </Section>
 
-      <Section id="new-packs" title="new packs">
+      <Section tab="packs" title="new packs">
         <Row label="Write packs in" hint="Each pack can still choose its own.">
           <LanguageSelect
             className="set-select"
@@ -605,26 +614,17 @@ export function SettingsScreen() {
         </Row>
       </Section>
 
-      <Section id="practice" title="practice">
+      <Section tab="packs" title="practice">
         <Row label="Shuffle answers" hint="Multiple-choice options in a new order each time.">
           <Switch label="Shuffle answers" on={s.shuffleOptions} onChange={(v) => void patch({ shuffleOptions: v })} />
         </Row>
         <Row label="Start in exam mode" hint="Shows a timer, and solutions only after you check your answer.">
           <Switch label="Start in exam mode" on={s.examMode} onChange={(v) => void patch({ examMode: v })} />
         </Row>
-        <Row label="Questions per overlay round">
-          <NumberField
-            label="Questions per overlay round"
-            value={s.overlayRound}
-            min={1}
-            max={100}
-            onChange={(n) => void patch({ overlayRound: n })}
-          />
-        </Row>
       </Section>
 
-      <Section id="look" title="look">
-        <Row label="Theme">
+      <Section tab="general" title="look">
+        <Row label="Theme" find="light dark mode colour">
           <Choice
             label="Theme"
             value={s.theme}
@@ -639,7 +639,7 @@ export function SettingsScreen() {
         <Row label="Eye comfort" hint="Warmer colours, less blue light and softer contrast.">
           <Switch label="Eye comfort" on={s.eyeComfort} onChange={(v) => void patch({ eyeComfort: v })} />
         </Row>
-        <Row label="Motion" hint="Calm keeps the feedback, without celebrations or screens sliding.">
+        <Row label="Motion" find="animations" hint="Calm keeps the feedback, without celebrations or screens sliding.">
           <Choice
             label="Motion"
             value={s.motion}
@@ -653,7 +653,7 @@ export function SettingsScreen() {
         </Row>
       </Section>
 
-      <Section id="data" title="data">
+      <Section tab="data" title="files and backups">
         <Row
           label="Drag packs out as"
           hint={
@@ -686,40 +686,6 @@ export function SettingsScreen() {
             </button>
           </div>
         </Row>
-        <Row
-          label="Save a pack as a file"
-          hint="To keep or to pass on: the materials, guide and exercises. Not your scores, highlights, chats or exports."
-        >
-          <div className="rt-btnrow set-share">
-            <select
-              className="rt-input set-select"
-              aria-label="Pack to save"
-              disabled={packs.length === 0}
-              value={shared?.id ?? ''}
-              onChange={(e) => setPicked(e.target.value)}
-            >
-              {packs.length === 0 && <option value="">No packs</option>}
-              {packs.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.title}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              className="rt-btn rt-btn--sm"
-              disabled={!shared || sharing}
-              onClick={() => shared && void doSavePack(shared)}
-            >
-              save…
-            </button>
-          </div>
-        </Row>
-        <Row label="Open a pack file" hint="Adds the pack in a .preppack file as a new one.">
-          <button type="button" className="rt-btn rt-btn--sm" disabled={sharing} onClick={() => void doOpenPack()}>
-            open…
-          </button>
-        </Row>
         {info?.dev && (
           <Row label="Example pack" hint="A finished pack about bicycles. Only in development builds.">
             <button type="button" className="rt-btn rt-btn--sm" onClick={() => void doExample()}>
@@ -750,16 +716,20 @@ export function SettingsScreen() {
         {noteFor('data')}
       </Section>
 
-      <Section id="browser" title="browser extension">
-        <Row label="Collect from websites" hint="Send pages and files from Chrome or Edge to Prep.">
+      <Section tab="data" title="websites">
+        <Row
+          label="Browser extension"
+          hint="Only for websites where you can’t sign in in Prep’s own browser (New pack → From a website)."
+          find="chrome edge import"
+        >
           <Link href="/settings/browser" className="rt-btn rt-btn--sm">
             set up extension
           </Link>
         </Row>
       </Section>
 
-      <Section id="updates" title="system">
-        <Row label="Start with the computer" hint="Starts quietly in the tray, so the hotkey always works.">
+      <Section id="updates" tab="general" title="system">
+        <Row label="Start with the computer" find="autostart login" hint="Starts quietly in the tray, so the hotkey always works.">
           <Switch
             label="Start with the computer"
             on={autostart === true}
@@ -772,6 +742,7 @@ export function SettingsScreen() {
         </Row>
         <Row
           label={`Version ${info?.version ?? ''}`}
+          find="update install download"
           hint={
             update
               ? update.newer
@@ -824,6 +795,11 @@ export function SettingsScreen() {
         {noteFor('update')}
         {noteFor('system')}
       </Section>
+      </div>
+      </Shown>
+      <p className="rt-empty set-none" role="status">
+        No setting found for “{query.trim()}”.
+      </p>
     </main>
   );
 }

@@ -59,6 +59,8 @@ be *opened* without Claude.
   objective, coloured by how well its exercises went (as in Coverage).
 - A pack being made shows its checklist position and a slow shimmer; failed/needs-review
   packs carry a rust or gold mark.
+- "Find a pack" looks through all packs, also those in folders, by title, subject and folder
+  (`find.ts`). Found ones show their folder. Its ⋯ menu opens a pack file and the packs folder.
 - Grouped by subject, whatever its case (collapsible; the packs without one last). The group
   with the first pack comes first. Sort: exam date, recent (changed or practised), name.
   Both are kept.
@@ -86,7 +88,8 @@ be *opened* without Claude.
 
 ### New pack (`/packs/new`)
 One screen, top to bottom:
-1. **Materials**: drop zone, pasting, "Add files" and "Add folder" (native dialogs, Rust). Pasted can be copied
+1. **Materials**: drop zone, pasting, "Add files" and "Add folder" (native dialogs, Rust), and
+   "From a website" beside them. Web imports only appear, here and in the app bar, when there are some. Pasted can be copied
    files and pictures such as screenshots, also while a text field has the focus, unless
    there is text to paste too. Added folders and dropped folders and ZIP files are shown as a list by folder:
    the user chooses, files that can't be used say why, and more than fit can't be added. (The overlay
@@ -113,7 +116,7 @@ One screen, top to bottom:
    `generate` run, goes to the pack's guide tab (which shows the run).
 
 ### From a website
-"Get them from a website" on New pack opens Prep's browser at once. The user names a website, in its field or in the message, and says what they need
+"From a website" on New pack opens Prep's browser at once. The user names a website, in its field or in the message, and says what they need
 and what not. Prep goes through its pages, shows how far it is, and makes one document of the
 parts that fit, word for word, with only the files that are needed. It is a chat: another wish
 needs no new search. There are **no lists of sources**. The browser has a window of
@@ -231,27 +234,31 @@ questions and answers, not the title, hints or explanations. When it is another 
 (changed, translated, made again, repaired, edited by hand), they don't count, and the next
 answer starts over. Until then, undoing brings them back.
 
-### Settings (`/settings`), sections as in Flashcards
-- **overlay**: hotkey (default `CommandOrControl+Alt+P`), size (small/normal/large), hide
-  when I click away, stay on top of fullscreen apps.
-- **claude**: status line (found at …, version, how it is signed in) + Test; Claude
+### Settings (`/settings#<tab>`), in five tabs
+"Find a setting" looks through all tabs, by a setting's name, hint, section and a few other words
+(`Row`'s `find`). What is about one pack is on that pack, not here.
+- **general** – look: theme (system/light/dark), eye comfort, motion (full/calm/off). System: start
+  with the computer, check for updates, version + What's new.
+- **packs** – new packs: write packs in (default Deutsch (Schweiz)); technical terms also in
+  (default none); depth (normal); exercises (normal); export automatically when ready (on).
+  Practice: shuffle multiple-choice options (on); exam mode by default (off).
+- **claude** – making packs: status line (found at …, version, how it is signed in) + Test; Claude
   Code path (Auto / Choose…); model (Opus / Sonnet / Fable / custom name); effort
   (medium / high); repair rounds (0–3, default 2); timeout (minutes, 40); use
   the API settings found on this computer (not chosen, RUNNER §2); keep run logs (on).
-- **chat**: model (Opus / Sonnet / Fable / Haiku / custom name, Opus); effort (low / medium /
+  Chat: model (Opus / Sonnet / Fable / Haiku / custom name, Opus); effort (low / medium /
   high, default medium).
-- **new packs**: write packs in (default Deutsch (Schweiz)); technical terms also in
-  (default none); depth (normal); exercises (normal); export automatically when ready (on).
-- **practice**: shuffle multiple-choice options (on); exam mode by default (off); overlay
-  questions per round (10).
-- **look**: theme (system/light/dark), eye comfort, motion (full/calm/off).
-- **data**: drag packs out as (PDF + HTML, or pack file); packs folder (Open, Move…); save a pack as a `.preppack` file and open one (a zip
-  with pack.json, request.json, `sources/`, `work/`, `out/` and `files/`; no history, exports, session,
-  scores, highlights or chats). An opened one is always a new pack; daily backup of the
-  database (always, keep 2), and one with the settings before each new version starts (keep 5).
-  Without that one, the database isn't changed.
-- **browser extension**: opens its page.
-- **system**: start with the computer, check for updates, version + What's new.
+- **overlay** – hotkey (default `CommandOrControl+Alt+P`), size (small/normal/large), hide
+  when I click away, stay on top of fullscreen apps, questions per round (10).
+- **data** – files and backups: drag packs out as (PDF + HTML, or pack file); packs folder (Open,
+  Move…); daily backup of the database (always, keep 2), and one with the settings before each
+  new version starts (keep 5). Without that one, the database isn't changed. Websites: the
+  browser extension, for websites where one can't sign in in Prep's browser.
+
+A pack is saved as a `.preppack` with Export → Pack file (⋯ before it is made) and opened with the
+library's ⋯ menu or by dropping it there: a zip with pack.json, request.json, `sources/`,
+`work/`, `out/` and `files/`; no history, exports, session, scores, highlights or chats. An opened
+one is always a new pack.
 
 ## Overlay (hotkey, 480×400 at normal size)
 

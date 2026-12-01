@@ -20,12 +20,15 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { ClaudeSetup, claudeReady, useClaudeStatus } from '@/components/ClaudeSetup';
 import { ask } from '@/components/Dialogs';
 import { ExamDate } from '@/components/ExamDate';
+import { Find } from '@/components/Find';
+import { HeadMenu } from '@/components/HeadMenu';
 import { IconChevronLeft, IconChevronRight, IconFolder, IconFolderPlus, IconPlus } from '@/components/Icons';
 import { LanguageStamp } from '@/components/LanguageStamp';
 import Link from '@/components/Link';
 import { Presence } from '@/components/motion/Presence';
 import { useFlip } from '@/components/motion/useFlip';
 import { useCurrentRun, useDataVersion } from '@/lib/app/events';
+import { fits, wordsOf } from '@/lib/app/find';
 import { examDay } from '@/lib/app/format';
 import {
   folderIn,
@@ -41,6 +44,8 @@ import { takeDropped, useFileDrop } from '@/lib/app/materials';
 import {
   movePacksFolder,
   openDroppedPacks,
+  openPackFile,
+  openPacksFolder,
   readPackOutputs,
   type CurrentRun,
   type Settings,
@@ -130,6 +135,8 @@ function Progress({ score, objectives }: Pick<Look, 'score' | 'objectives'>) {
 
 type StackProps = {
   pack: PackRow;
+  /** The folder it is in, when that isn't clear. */
+  place?: string;
   run: RunRow | undefined;
   live: CurrentRun | null;
   version: number;
@@ -141,7 +148,7 @@ type StackProps = {
   onRest: () => void;
 };
 
-function PackStack({ pack, run, live, version, isNew, dragged, onPress, onRest }: StackProps) {
+function PackStack({ pack, place, run, live, version, isNew, dragged, onPress, onRest }: StackProps) {
   const [look, setLook] = useState<Look | null>(null);
   const rest = useRef(0);
   useEffect(() => () => window.clearTimeout(rest.current), []);
@@ -199,6 +206,12 @@ function PackStack({ pack, run, live, version, isNew, dragged, onPress, onRest }
       <span className="pk-tile__info">
         <span className="pk-tile__name">{pack.title}</span>
         <span className="pk-tile__facts">
+          {place && (
+            <span className="pk-tile__place">
+              <IconFolder size={13} />
+              {place}
+            </span>
+          )}
           <ExamDate date={pack.examDate} />
           {state.kind !== 'ready' && (
             <span className={COLOURS[state.kind]}>
@@ -304,6 +317,7 @@ export function Library() {
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const [query, setQuery] = useState('');
   const [packs, setPacks] = useState<PackRow[] | null>(null);
   const [folders, setFolders] = useState<Folder[]>([]);
   /** Goes up to read everything again after a change made here. */
@@ -322,6 +336,8 @@ export function Library() {
   const folderList = useRef<HTMLDivElement>(null);
   useFlip(list);
   useFlip(folderList);
+  const results = useRef<HTMLDivElement>(null);
+  useFlip(results);
   // One that was removed shows all packs.
   const folder = folders.find((f) => f.id === folderIn(params)) ?? null;
   const folderId = folder?.id ?? null;
@@ -361,6 +377,15 @@ export function Library() {
     } else {
       setChanges((n) => n + 1);
     }
+  }
+
+  /** The same from a dialog. */
+  async function openFile() {
+    setError(null);
+    const id = await openPackFile();
+    if (!id) return;
+    if (folderId !== null) await filePack(id, folderId);
+    go(`/packs/${id}`);
   }
 
   const dragging = useFileDrop(() => void perform(takeFiles(), 'Could not open what was dropped.'));
@@ -459,6 +484,31 @@ export function Library() {
     return groupPacks(sortPacks(here, sort), sort);
   }, [packs, sort, folderId]);
 
+  // In all folders, wherever one is.
+  const words = useMemo(() => wordsOf(query), [query]);
+  const folderName = (p: PackRow) => folders.find((f) => f.id === p.folderId)?.name ?? '';
+  const isSearching = words.length > 0 && packs !== null;
+  const found = isSearching
+    ? sortPacks(packs.filter((p) => fits(words, p.title, p.subject, folderName(p))), sort)
+    : [];
+
+  function stack(p: PackRow, place?: string) {
+    return (
+      <PackStack
+        key={p.id}
+        pack={p}
+        place={place}
+        run={runs.get(p.id)}
+        live={live?.packId === p.id ? live : null}
+        version={version}
+        isNew={fresh.has(p.id)}
+        dragged={drag?.packId === p.id}
+        onPress={(e) => press(e, p.id)}
+        onRest={() => makeReady(p)}
+      />
+    );
+  }
+
   function choose(changes: typeof chosen) {
     const all = { ...chosen, ...changes };
     setChosen(all);
@@ -479,8 +529,43 @@ export function Library() {
       <div className="rt-pagehead pp-pagehead">
         <h1>packs</h1>
         <span className="pp-bar__spacer" />
-        {packs && packs.length > 1 && (
-          // Quieter than "New pack" beside it.
+        {packs && !folder && (
+          <button
+            type="button"
+            className={`rt-btn rt-btn--sm${drag?.over === 'new' ? ' is-over' : ''}`}
+            title="Make a folder. You can also drop a pack here to put it in a new one."
+            data-drop="new"
+            onClick={() => void perform(newFolder(), 'Could not make the folder.')}
+          >
+            <IconFolderPlus />
+            New folder
+          </button>
+        )}
+        <HeadMenu
+          label="More"
+          face="⋯"
+          end
+          items={[
+            {
+              label: 'Open a pack file…',
+              hint: 'shared with you',
+              run: () => void perform(openFile(), 'Could not open the pack.'),
+            },
+            {
+              label: 'Open packs folder',
+              hint: 'on disk',
+              run: () => void perform(openPacksFolder(), 'Could not open the folder.'),
+            },
+          ]}
+        />
+        <Link href={withFolder('/packs/new', folderId)} className="rt-btn rt-btn--sm rt-btn--primary">
+          <IconPlus />
+          New pack
+        </Link>
+      </div>
+      {packs && packs.length > 1 && (
+        <div className="pk-find">
+          <Find label="Find a pack" value={query} onChange={setQuery} />
           <div className="pp-tabs" role="group" aria-label="Sort by">
             {SORTS.map((s) => (
               <button
@@ -494,24 +579,8 @@ export function Library() {
               </button>
             ))}
           </div>
-        )}
-        {packs && !folder && (
-          <button
-            type="button"
-            className={`rt-btn rt-btn--sm${drag?.over === 'new' ? ' is-over' : ''}`}
-            title="Make a folder. You can also drop a pack here to put it in a new one."
-            data-drop="new"
-            onClick={() => void perform(newFolder(), 'Could not make the folder.')}
-          >
-            <IconFolderPlus />
-            New folder
-          </button>
-        )}
-        <Link href={withFolder('/packs/new', folderId)} className="rt-btn rt-btn--sm rt-btn--primary">
-          <IconPlus />
-          New pack
-        </Link>
-      </div>
+        </div>
+      )}
       {/* Packs that are there can be opened without Claude. */}
       {needsSetup && claude.status && (
         <ClaudeSetup
@@ -527,7 +596,17 @@ export function Library() {
       <Presence when={error ?? unread} motion="fold">
         {(text) => <div className="rt-note rt-note--err">{text}</div>}
       </Presence>
-      {folder && (
+      {isSearching && (
+        <section aria-label="Found packs">
+          <div className="rt-label" role="status">
+            {found.length === 0 ? 'nothing found' : found.length === 1 ? '1 pack found' : `${found.length} packs found`}
+          </div>
+          <div ref={results} className="pk-list">
+            {found.map((p) => stack(p, folderName(p)))}
+          </div>
+        </section>
+      )}
+      {!isSearching && folder && (
         <div className="pk-crumbs">
           <Link
             href="/packs"
@@ -560,7 +639,7 @@ export function Library() {
           </button>
         </div>
       )}
-      {packs && !folder && folders.length > 0 && (
+      {packs && !isSearching && !folder && folders.length > 0 && (
         <section className="pk-folders" aria-label="Folders">
           <div className="rt-label">folders</div>
           <div ref={folderList} className="pk-list">
@@ -580,7 +659,7 @@ export function Library() {
           )}
         </section>
       )}
-      {packs === null ? (
+      {isSearching ? null : packs === null ? (
         !unread &&
         <div className="pp-loading">
           <div className="pp-skel" style={{ height: 160 }} />
@@ -614,19 +693,7 @@ export function Library() {
               plain={groups.length === 1 && (!group.key || folder !== null)}
               folded={folded.includes(group.key)}
               onFold={() => fold(group.key)}
-              tile={(p) => (
-                <PackStack
-                  key={p.id}
-                  pack={p}
-                  run={runs.get(p.id)}
-                  live={live?.packId === p.id ? live : null}
-                  version={version}
-                  isNew={fresh.has(p.id)}
-                  dragged={drag?.packId === p.id}
-                  onPress={(e) => press(e, p.id)}
-                  onRest={() => makeReady(p)}
-                />
-              )}
+              tile={(p) => stack(p)}
             />
           ))}
         </div>

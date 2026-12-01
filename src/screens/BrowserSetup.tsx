@@ -72,7 +72,7 @@ function Update({ ext, run, busy }: { ext: Extension; run: Busy; busy: boolean }
       const found = await checkExtension();
       setOffer(found);
       if (found.unreleased) return 'The browser extension hasn’t been released yet.';
-      if (found.version === null && found.updatePrep) return 'The extension needs a newer Prep. Update Prep first (Settings → system).';
+      if (found.version === null && found.updatePrep) return 'The extension needs a newer Prep. Update Prep first (Settings → general).';
       if (found.version === null) return 'GitHub has no release of the extension that works with this Prep.';
       if (!found.newer && !folder.broken) return 'You have the newest version that works with this Prep.';
     });
@@ -102,7 +102,7 @@ function Update({ ext, run, busy }: { ext: Extension; run: Busy; busy: boolean }
         <p className="rt-rust">The extension’s folder is damaged. Download it again: it stays in the same place.</p>
       )}
       {offer?.updatePrep && offer.version && (
-        <p>There is an even newer version, but it needs a newer Prep (Settings → system).</p>
+        <p>There is an even newer version, but it needs a newer Prep (Settings → general).</p>
       )}
       <div className="rt-btnrow">
         {!shown && (
@@ -164,7 +164,7 @@ function Guide({ ext, connection, run, busy }: { ext: Extension; connection: Con
         // Prep is ready for it either way: the folder can also come from elsewhere.
         const offer = ext.available ? await checkExtension() : null;
         if (!offer || offer.unreleased) return 'The extension isn’t released yet. If you already have its folder, go on with step 2.';
-        if (!offer.version) return offer.updatePrep ? 'Update Prep first (Settings → system), then click your browser again.' : 'No version of the extension fits this Prep.';
+        if (!offer.version) return offer.updatePrep ? 'Update Prep first (Settings → general), then click your browser again.' : 'No version of the extension fits this Prep.';
         await installExtension(offer.version);
       }
       await showExtensionFolder();
@@ -461,7 +461,7 @@ export function BrowserSetupScreen() {
 
   return (
     <main className="rt-boot np bs">
-      <Link href="/settings" className="rt-backlink">
+      <Link href="/settings#data" className="rt-backlink">
         <IconChevronLeft />
         Settings
       </Link>

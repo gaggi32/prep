@@ -28,6 +28,7 @@ import {
 } from '@/lib/app/materials';
 import { createPack, type Material, type Settings } from '@/lib/app/native';
 import { useSettings } from '@/lib/app/settings';
+import { useImportCount } from '@/lib/app/useImportCount';
 import { languageRefOf } from '@/lib/pack/language';
 import { guessRole, guessTitle, languageHint, type SourceRole } from '@/lib/pack/materials';
 import { SOURCE_ROLES } from '@/lib/pack/schema';
@@ -118,6 +119,7 @@ function Form({ settings }: { settings: Settings }) {
   const folder = folderIn(useSearchParams()[0]);
   const id = useId();
   const { files, pdfs, problems, adding, tree } = useMaterials();
+  const imports = useImportCount();
   const [draft, setDraft] = useState(kept);
   const [subjects, setSubjects] = useState<string[]>([]);
   const [making, setMaking] = useState(false);
@@ -231,20 +233,21 @@ function Form({ settings }: { settings: Settings }) {
               <IconPlus />
               Add folder
             </button>
+            <OpenWebsite button>From a website</OpenWebsite>
           </div>
-          <p className="rt-small">
-            PDF, pictures, text, Word and PowerPoint. You can also drop folders and ZIP files. From a folder, you choose
-            which files to add.
-          </p>
+          <p className="rt-small">PDF, pictures, text, Word and PowerPoint. You can also drop folders and ZIP files.</p>
           {files.length > 0 && (
             <p className="rt-small">
-              Set a file to “context” if it should only show Claude the course, the level or what matters, such as an
-              old exam. It gets no part of the guide or exercises of its own.
+              Set an old exam or a summary to “context”: Claude then only uses it for the level and what matters.
             </p>
           )}
-          <p className="rt-small">
-            <OpenWebsite>Get them from a website</OpenWebsite> · <Link href="/packs/imports">web imports</Link>
-          </p>
+          {imports > 0 && (
+            <p className="rt-small">
+              <Link href="/packs/imports">
+                {imports === 1 ? '1 file from websites is' : `${imports} files from websites are`} in Web imports
+              </Link>
+            </p>
+          )}
         </div>
         {tree.length > 0 && <FileTree key={tree[0].id} entries={tree} staged={files.length} disabled={adding || making} />}
         <Presence when={problems.length > 0 && problems} motion="fold">

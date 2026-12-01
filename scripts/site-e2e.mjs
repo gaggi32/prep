@@ -159,7 +159,7 @@ async function test() {
   check('nothing is downloaded before a website was named', (await refused('site_get', { url: school, max: 100 }))?.includes('forbidden'));
 
   await page.run(`location.hash = '#/packs/new'`);
-  await page.click('Get them from a website');
+  await page.click('From a website');
   browser = await mainPage(/\/browser\.html$/);
   await until('the browser is open, with its chat', () => browser.run(`document.querySelector('.br')?.dataset.open === 'true' && !!document.querySelector('.si-form textarea')`));
   check('it opens at once, and New pack stays', (await page.run('location.hash')) === '#/packs/new');

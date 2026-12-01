@@ -370,6 +370,10 @@ Name a website, say what you need, and get it into a new pack, with nothing to i
       dialog, nor what Claude makes of context files in a real run.
 - [x] The browser opens directly, without the screen before it, and has animations (the owner,
       2026-12-01).
+- [x] Easier to find things (the owner, 2026-12-01): tabs and a search in Settings, a search in the
+      library, pack files where packs are, grouped menus, and the ways to add material beside
+      each other. Tested with `scripts/overview-e2e.mjs`. The extension stays as a way out, in
+      Settings → data, until the owner has signed in to the real course site.
 - [ ] The owner: look at the browser and how it moves: pages where they belong, also after resizing, hiding the chat
       and on another screen; a search that can be watched; closing the window.
 - [ ] The owner: sign in to the real course site, search it, and add the result to a pack. Does the

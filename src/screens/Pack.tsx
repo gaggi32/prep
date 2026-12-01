@@ -23,6 +23,7 @@ import {
   packFiles,
   readPackOutputs,
   revealInFolder,
+  savePackFile,
   setOverlayPref,
   showOverlay,
   undoChange,
@@ -348,8 +349,23 @@ export function PackScreen() {
     setExporting(false);
   }
 
+  /** To keep or to pass on, for another Prep. It says itself where it is. */
+  function packFileItem(p: PackRow): HeadItem {
+    return {
+      label: 'Pack file…',
+      hint: 'opens in Prep',
+      disabled: run?.status === 'running',
+      run: () => void perform(savePackFile(p.id).then(() => {})),
+    };
+  }
+
   function exportItems(p: PackRow): HeadItem[] {
-    if (!raw || !made) return [];
+    if (!made) return [];
+    return [...fileItems(p), { ...packFileItem(p), line: true }];
+  }
+
+  function fileItems(p: PackRow): HeadItem[] {
+    if (!raw) return [];
     const pdf = () => makePdf(p, raw);
     const html = () => makeHtml(p, raw, settings?.shuffleOptions ?? true);
     const items: HeadItem[] = [];
@@ -383,23 +399,29 @@ export function PackScreen() {
     setStarting(false);
   }
 
+  /** About it, its content, its files, and deleting it. */
   function moreItems(p: PackRow): HeadItem[] {
     const there = p.status !== 'missing';
     const busy = !!active || starting;
     const items: HeadItem[] = [];
     if (there) items.push({ label: 'Edit details…', hint: 'title, subject, exam date', disabled: busy, run: () => setEditing(true) });
+    items.push({ label: p.folderId === null ? 'Put in a folder…' : 'Move to a folder…', run: () => void perform(file(p)) });
     if (made) {
-      items.push({ label: 'Change language…', disabled: busy, run: () => setChangeAt('language') });
+      items.push({ label: 'Change language…', line: true, disabled: busy, run: () => setChangeAt('language') });
       items.push({ label: 'Make again…', hint: 'from the materials', disabled: busy, run: () => void remake(p) });
       if (changed) {
         items.push({ label: 'Undo last change…', hint: formatWhen(changed.at), disabled: busy, run: () => void undo(changed) });
       }
     }
-    items.push({ label: p.folderId === null ? 'Put in a folder…' : 'Move to a folder…', run: () => void perform(file(p)) });
-    if (there) items.push({ label: 'Open folder', hint: 'on disk', run: () => void perform(revealInFolder(p.id)) });
+    if (there) {
+      // Once it is made, it is under Export.
+      if (!made) items.push({ ...packFileItem(p), label: 'Save as pack file…', line: true });
+      items.push({ label: 'Open folder', hint: 'on disk', line: made, run: () => void perform(revealInFolder(p.id)) });
+    }
     items.push({
       label: there ? 'Delete pack…' : 'Remove from list…',
       danger: true,
+      line: true,
       // Not while Claude works in its folder.
       disabled: run?.status === 'running',
       run: () => void remove(p),

@@ -7,7 +7,7 @@ websites where signing in doesn't work in Prep's browser**.
 
 ## How it works
 
-1. New pack → **Get them from a website** opens Prep's browser at once; the main window stays on
+1. New pack → **From a website** opens Prep's browser at once; the main window stays on
    New pack, where what is found goes. The address is in its field, or in the message
    with `https://` or `www.`.
 2. `settle()` opens that address once, to see where it leads on the same site
@@ -27,7 +27,7 @@ more than one search goes through (500 pages, 5 links deep).
 ## Prep's browser
 
 A window of its own (the owner, 2026-12-01) with tabs, back, forward, reload and an address bar,
-and the chat beside the page. **Get them from a website** opens it, and so do **Sign in** and
+and the chat beside the page. **From a website** opens it, and so do **Sign in** and
 the start of a search (the owner, 2026-12-01: directly, with no screen before it). A search only does so while the user is in Prep. One can go to any
 website in it, but only the one that was named is searched: typed, or put in the chat's field with
 **use the page I'm on**.

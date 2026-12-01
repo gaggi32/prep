@@ -115,6 +115,24 @@ export function IconChevronRight({ size = 16 }: { size?: number }) {
   );
 }
 
+export function IconSearch({ size = 16 }: { size?: number }) {
+  return (
+    <Frame size={size}>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m16 16 4.5 4.5" />
+    </Frame>
+  );
+}
+
+export function IconGlobe({ size = 16 }: { size?: number }) {
+  return (
+    <Frame size={size}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z" />
+    </Frame>
+  );
+}
+
 export function IconReload({ size = 16 }: { size?: number }) {
   return (
     <Frame size={size}>

@@ -139,6 +139,15 @@
 .xm-item:focus-visible {
   background: var(--rt-panel-2);
 }
+.xm--end > .xm-menu {
+  right: 0;
+  left: auto;
+}
+.xm-line {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--pp-line);
+}
 .xm-item:disabled {
   background: none;
   opacity: 0.5;

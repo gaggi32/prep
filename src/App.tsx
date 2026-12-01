@@ -9,12 +9,13 @@ import { BrowserNews } from '@/components/BrowserNews';
 import { DialogHost, ask } from '@/components/Dialogs';
 import { IconPack, IconSettings } from '@/components/Icons';
 import Link from '@/components/Link';
+import { Presence } from '@/components/motion/Presence';
 import { WhatsNew } from '@/components/WhatsNew';
 import { latestUpdate, onUpdate } from '@/lib/app/background';
 import { quitApp, type UpdateInfo } from '@/lib/app/native';
 import { SettingsProvider } from '@/lib/app/settings';
+import { useImportCount } from '@/lib/app/useImportCount';
 import { BrowserSetupScreen } from '@/screens/BrowserSetup';
-import { listImports } from '@/lib/app/browser';
 import { ImportsScreen } from '@/screens/Imports';
 import { Library } from '@/screens/Library';
 import { NewPack } from '@/screens/NewPack';
@@ -60,13 +61,7 @@ function AppBar() {
   // undo and nothing can jump.
   const [turning, setTurning] = useState(false);
   useEffect(() => onUpdate(setUpdate), []);
-  const [imports, setImports] = useState(0);
-  useEffect(() => {
-    const count = () => void listImports().then((l) => setImports(l.items.length)).catch(() => {});
-    const off = listen('imports-changed', count);
-    void off.then(count).catch(count);
-    return () => void off.then((f) => f()).catch(() => {});
-  }, []);
+  const imports = useImportCount();
   return (
     <div className="pp-bar">
       <Link href="/packs" className="pp-bar__title app-bar__home">
@@ -79,9 +74,14 @@ function AppBar() {
           update {update.latest}
         </Link>
       )}
-      <Link href="/packs/imports" className="rt-btn rt-btn--sm" title="Files from websites">
-        Web imports{imports > 0 && ` (${imports})`}
-      </Link>
+      {/* Only when something waits there. */}
+      <Presence when={imports} motion="pop">
+        {(n) => (
+          <Link href="/packs/imports" className="rt-btn rt-btn--sm" title="Files from websites that aren’t in a pack yet">
+            Web imports ({n})
+          </Link>
+        )}
+      </Presence>
       <Link
         href="/settings"
         className="app-bar__settings"

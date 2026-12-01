@@ -1,10 +1,13 @@
-// A button with a small menu, in a pack's head: "Export" and "⋯".
+// A button with a small menu: "Export" and "⋯" of a pack, "⋯" of the library.
 
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 
 import { Presence } from './motion/Presence';
 
-export type HeadItem = { label: string; hint?: string; danger?: boolean; disabled?: boolean; run: () => void };
+export type HeadItem = { label: string; hint?: string; danger?: boolean; disabled?: boolean; run: () => void;
+  /** A new kind of things begins here. */
+  line?: boolean;
+};
 
 type Props = {
   /** Its name; the button shows `face` instead when there is one. */
@@ -14,9 +17,11 @@ type Props = {
   /** What the button says while it can't be used. */
   busy?: string | false;
   disabled?: boolean;
+  /** It opens to the left: the button is at the right edge. */
+  end?: boolean;
 };
 
-export function HeadMenu({ label, face, items, busy = false, disabled = false }: Props) {
+export function HeadMenu({ label, face, items, busy = false, disabled = false, end = false }: Props) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -50,7 +55,7 @@ export function HeadMenu({ label, face, items, busy = false, disabled = false }:
   }, [open]);
 
   return (
-    <div ref={box} className="xm">
+    <div ref={box} className={`xm${end ? ' xm--end' : ''}`}>
       <button
         ref={button}
         type="button"
@@ -72,9 +77,10 @@ export function HeadMenu({ label, face, items, busy = false, disabled = false }:
         )}
       </button>
       <Presence when={open} motion="pop" className="xm-menu" role="menu" aria-label={label}>
-          {items.map((item) => (
+          {items.map((item, i) => (
+            <Fragment key={item.label}>
+            {item.line && i > 0 && <div className="xm-line" role="separator" />}
             <button
-              key={item.label}
               type="button"
               role="menuitem"
               className={`xm-item${item.danger ? ' is-danger' : ''}`}
@@ -88,6 +94,7 @@ export function HeadMenu({ label, face, items, busy = false, disabled = false }:
               {item.label}
               {item.hint && <span className="xm-item__hint">{item.hint}</span>}
             </button>
+            </Fragment>
           ))}
       </Presence>
     </div>

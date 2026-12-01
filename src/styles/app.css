@@ -35,7 +35,73 @@
   border-radius: 999px;
 }
 
+/* ---------- finding by words (components/Find.tsx) ---------- */
+.fi {
+  position: relative;
+  flex: 0 1 260px;
+  min-width: 160px;
+}
+.fi > svg {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 11px;
+  translate: 0 -50%;
+  color: var(--rt-ink-faint);
+  pointer-events: none;
+}
+.rt-page.pp-page .fi__input {
+  width: 100%;
+  padding: 6px 34px;
+  font-size: 14px;
+}
+.fi__clear {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+}
+.pk-find {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin: 14px 0 20px;
+}
+.pk-tile__place {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 /* ---------- settings ---------- */
+.set-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 22px;
+  margin-top: 14px;
+  border-bottom: 1px solid var(--pp-line-strong);
+}
+.set-head .pk-tab::first-letter {
+  text-transform: uppercase;
+}
+.set-head .fi {
+  margin-bottom: 8px;
+}
+/* Of what was looked for, only what was found. */
+.set-body.is-found > .set-section:not(:has(.set-row)),
+.set-body.is-found .pp-news,
+.set-none {
+  display: none;
+}
+.set-body.is-found:not(:has(.set-row)) + .set-none {
+  display: block;
+}
 .set-section {
   scroll-margin-top: 12px;
 }

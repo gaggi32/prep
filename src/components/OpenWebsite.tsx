@@ -3,9 +3,11 @@
 
 import { useState } from 'react';
 
+import { IconGlobe } from '@/components/Icons';
 import { openBrowser, useSite } from '@/lib/site/site';
 
-export function OpenWebsite({ children }: { children: string }) {
+/** `button`: beside other buttons. Else it is a link in a text. */
+export function OpenWebsite({ children, button = false }: { children: string; button?: boolean }) {
   const isSearching = useSite().scan?.state === 'running';
   const [state, setState] = useState<'opening' | 'failed' | null>(null);
 
@@ -19,7 +21,8 @@ export function OpenWebsite({ children }: { children: string }) {
 
   return (
     <>
-      <button type="button" className="si-link" disabled={state === 'opening'} onClick={open}>
+      <button type="button" className={button ? 'rt-btn rt-btn--sm' : 'si-link'} disabled={state === 'opening'} onClick={open}>
+        {button && <IconGlobe />}
         {children}
       </button>
       {isSearching && <span className="si-live fx-appear">searching</span>}
