@@ -2,7 +2,7 @@
 
 All notable changes to Prep. Newest first. Each release: Added / Changed / Fixed / Removed, one line per change a user would notice.
 
-## [Unreleased]
+## [0.6.0] — 2026-12-01
 
 ### Added
 - Get materials from a website: name it and say what you need and what not. Prep goes through its pages and makes one short document, word for word, with only the files you need. Change what you want without a new search, then add the result to a new pack.
