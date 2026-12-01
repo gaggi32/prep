@@ -76,9 +76,11 @@ extension ids.
 | A hostile page | make a scan act (log out, enrol, delete) | GET only, no clicks or forms; risky links skipped; the user's scope; every redirect checked before it is followed. **Left over:** a harmless-looking GET can still change something, and the user is told so |
 | A hostile page | send the scan elsewhere | exact origins the user approved; redirects not followed by the browser |
 | A hostile file | escape its folder, pose as another type, fill the disk | Prep makes the names; content checked against the type; limits per file, transfer and store; a zip is unpacked only with the limits in §7 |
-| Text meant to steer Claude | reach outside the pack | Claude's flags don't change: no network, no shell, file tools in the pack only |
+| Text meant to steer Claude, in a pack | reach outside the pack | Claude's flags don't change: no network, no shell, file tools in the pack only |
+| Text meant to steer Claude, on a searched page | start a search, or open, send or write something | A search is planned from the user's words and the host only: that question has no field for a page. About pages, Claude (no tools, empty folder) only answers with numbers of a list, checked by Prep and the extension, which copies the passages itself. Sending needs a click. **Left over:** it can choose wrongly, and a page's own text can be in the document |
+| A page with private information | go to Claude | only after the user's search; addresses are taken out of texts, files aren't sent, and the panel says what goes to Claude. **Left over:** the text of the pages that may fit |
 | Another extension | talk to Prep | exact ids in the manifest, and again in the helper and in Prep |
-| A program of the **same user** | pose as the extension | **Not stopped for certain**: it can start the helper with any arguments, or read Prep's files anyway. An extension id is public, not a secret. Approval in Prep shows that something new wants in, and the small set of messages limits what it can do: add items to a list, nothing else |
+| A program of the **same user** | pose as the extension | **Not stopped for certain**: it can start the helper with any arguments, or read Prep's files anyway. An extension id is public, not a secret. Approval in Prep shows that something new wants in, and the small set of messages limits what it can do: add items to a list, and use some of the user's Claude limit (one question at a time), nothing else |
 | Another user of the computer | connect to Prep, or pose as Prep | Windows: a pipe whose access list has only this user, first instance only, no remote clients. macOS: a socket in a 0700 folder, peer's user id checked. The helper also checks that Prep's end belongs to this user |
 | A changed release | put another extension in the managed folder | signature checked with a built-in public key over the exact ZIP and its version; no downgrade; safe unpacking |
 | Logs and diagnostics | leak | codes, versions and counts only: no URLs, names, paths or content |
@@ -106,6 +108,9 @@ texts for them: no text from the other side is shown.
 | `commit` | `transfer` | `item`, `duplicate` |
 | `cancel` | `transfer` | – |
 | `show` | – | Prep shows Web imports |
+| `ask` | `question` | `ask`: the question's id (feature `find`) |
+| `answer` | `ask` | `reply`, `null` until there is one |
+| `stopAsk` | `ask` | – |
 
 - Only `hello` and `pair` work before pairing. Transfers belong to the pairing that began
   them.
@@ -128,29 +133,61 @@ None shared: `update_prep` or `update_extension`, whichever is behind. New abili
 `features`, never assumed. Release order: a Prep that speaks old and new first, then the
 extension; a protocol is dropped only when no supported release needs it.
 
+**Ask** (`ask.rs`, its instructions in `ask/`; the fields are in the extension's
+`docs/PROTOCOL.md`). Claude takes longer than a message may, and a connection answers one message
+at a time, so the extension asks for the answer again and again. If it stops doing that for
+30 s, Prep ends Claude. The flags are in RUNNER.md §11. The extension adds `claude_setup`,
+`claude_limit` and `claude_failed` to its codes.
+
 ## 5. Extension
 
-Manifest V3. Required: `activeTab`, `scripting`, `sidePanel`, `storage`,
-`nativeMessaging`, `unlimitedStorage`, and `offscreen` once the scan needs it (collected files wait in IndexedDB).
-Optional, each asked for when it is first used: `tabs` (open tabs), `downloads` (the
-Downloads fallback), `webRequest` (reading where a redirect leads, see below), and
-`https://*/*` and `http://*/*` one origin at a time. Never: cookies, history, debugger, or
-required access to sites. M0 can still change this list.
+**What it is for** (the owner, 2026-12-01): a chat. The user says what they need and what not,
+the extension goes through all pages of the course, section or website, and the result is
+little: one document and few files. Beside the chat there is only **+** (open tabs) and Add to
+Prep, and **no lists of sources in the panel**. It goes through all pages, up to 500 and 5 links
+deep. Since later that day, Prep can do all this by itself (`docs/SITES.md`, with the same code).
+The extension stays for websites where signing in doesn't work there.
+
+**From many pages to one document** (`condense.ts`, `worker/chat.ts`):
+
+1. **plan**: what to do with the message. Only the user's words and the host go to Claude, so
+   the search may start without another click. `wants` puts all messages together.
+2. **Search** (`scan.ts`): as before, with the same limits and rules. Everything found is kept
+   (`place: found`), so that "also week 3" needs no new search.
+3. **choose**, over all that was found: pages generously, files sparingly (the final version, one
+   type, no repetition). In as many questions as it takes.
+4. **Passages**: each chosen page is split into blocks. Code, formulas and tables stay whole.
+   What is there again on another page is left out, but the first is always kept, and a short
+   text only counts as repeated when it is on many pages ("Answer: yes").
+5. **pick**, over all passages: Claude names ranges to keep and the order of the pages.
+6. **Document**: the kept passages word for word, with the headings above them, and an
+   introduction ("The types are:") stays with its list. Only links become their text, and headings
+   go two levels down. It is split between pages above 160,000 characters.
+
+Why numbers and not a summary: a summary can lose or make up something, costs more, and lets
+a page write into the document. An answer that makes no sense is asked for once more; then all of
+it ends, and nothing was changed ("Go on"). More than 12 `pick` questions are too many: what fits
+best comes first, and the number of unread pages is said.
+
+Manifest V3. All required: `scripting`, `sidePanel`, `storage`, `nativeMessaging`,
+`unlimitedStorage`, `offscreen`, `tabs`, `webRequest`, and **all websites** (`http://*/*`,
+`https://*/*`). The owner wants no question for each site (2026-11-30). It replaces "never
+required access to sites". The user can still limit it in the browser, and the panel then offers
+to allow it again. Never: cookies, history, debugger, downloads.
 
 - **Service worker**: owns jobs, the scan and transfers. After every step the state goes
   to IndexedDB. A job found "running" at start becomes "interrupted", with Resume.
 - **Offscreen document**: `DOMParser` for fetched pages (inert: no scripts, no loading).
 - **Side panel**: the only UI. It asks the worker and draws text, never HTML.
 - **Redirects**: `fetch` with `redirect: "manual"` doesn't follow, but hides the target. A
-  non-blocking `webRequest` listener, limited to this extension's own requests on approved
-  origins, reads the `Location` header and nothing else. The scanner checks that URL like
+  non-blocking `webRequest` listener, limited to this extension's own requests, reads the `Location` header and nothing else. The scanner checks that URL like
   any other before requesting it. Shown to work (§9); without a target, the scanner stops at that link.
 - **Adapters** (`src/adapters/`): `matches(page)`, `classify(link)`, `sections(page)`.
   Generic first, then Moodle. A platform is "supported" only after a real test.
 - **Saved source links** lose user info, fragments and parameters that look like secrets
   (token, key, session, sid, auth, code, signature …).
-- **History** for Check for changes: per item a hashed URL, ETag, Last-Modified, size and
-  content hash. With none of the last four, it says "can't tell".
+- **History**: a hash of each scanned address and its content. A page that changed since the
+  last scan replaces how it was.
 
 ## 6. Setup, updates, removal
 
@@ -301,15 +338,51 @@ The extension in Chrome for Testing 158 on Windows (headless, panel as a 360 px 
   expected pages, no other site, no sign-in page, no form. It waits for Retry-After, and after the
   worker was stopped or the sign-in expired it goes on only after Resume. Changed and new
   pages are found. A change in a file that is only linked is not, and the panel says so.
+- A scan that stood still (2026-11-30), run again on a site that never answers, one that stops in the
+  middle of a page, and one that answers 503 with Retry-After 600. Before: Chrome stopped the worker
+  after 30 s in the first two, and the panel said "Scanning…" for good; in the third it waited
+  without saying so. Now a request ends after 25 s without any data (`QUIET_MS`, has to stay under
+  30 s), its page is left out, and three in a row pause the scan. The worker is kept awake during
+  the whole scan, the panel asks for the state every 10 s while one runs, and it says until when it
+  waits. `test:scan` covers the stopped worker and the wait, unit tests the rest.
 - **Not tested:** a real side panel, real permission questions, screen readers, 116.
+
+After it was made smaller, with Ask and access to all websites (2026-11-30), on Windows:
+
+- Prep's Rust tests. With the real Claude (haiku), the question of `real_claude_chooses`: `init`
+  had no tools, the right files were chosen after 4 s, a hidden instruction in the page was
+  ignored, and nothing was left in the folder.
+- `test:browser` with a stand-in for Prep and Claude, and `test:scan`: all passed. Found by
+  them and fixed: addresses in pages' own text went to Claude, and a suggested scan's button
+  was out of view.
+- `browser-e2e.mjs`, with the new guide, passed. `test:prep` with `PREP_REAL_CLAUDE=1` passed: real
+  extension, helper, Prep and Claude (its default model) chose the one picture and took it out again.
+
+After it became a chat that makes a document (2026-12-01), on Windows:
+
+- **The idea first**, outside the app: 9 invented pages with facts in odd places, notices,
+  solutions and a hidden instruction. Sonnet (low) and opus (medium) each kept 15 of 15 facts and
+  none of 14 things to leave out, 521 words became 205, in 3 to 5 s. Haiku lost 3 facts.
+- `real_claude_plans` and `real_claude_chooses` with sonnet: passed.
+- `test:scan` (35 checks) and `test:browser`, with stand-ins for Prep and Claude: passed. Found by
+  them and by looking at the pictures, and fixed: a message sent while it connected was lost,
+  Claude's answers looked like problems, "26 of 20 words", and the result was out of view.
+- `test:prep` with `PREP_REAL_CLAUDE=1` (real extension, helper, Prep and Claude, default model):
+  6 pages and 4 files became 1 document and 1 file after 17 s, and "also the gears" took 11 s and
+  opened nothing.
+- Later that day, without lists of sources, through all pages, and with `chat.ts` and `scan.ts`
+  made to share with Prep: `test:browser` and `test:scan` passed, also with a page three links
+  away. The result now says how many pages could not be opened or read: nothing had said it.
+- **Not tested:** a real school site, large sites with the real Claude (time, use of the limit,
+  how much it misses), pages in mixed languages, access that was limited in the browser, the
+  guide with a real download, since nothing is released.
 
 ## 10. Untested
 
 Real Chrome and Edge (also finding the helper through the registry, and permission
 questions), version 116, every school platform, macOS, the installer (install, update,
 uninstall), downloads of releases from GitHub, the workflows, full disks, very large files
-through the extension (only 640 KB were sent), "Save to Downloads" with large files,
-screenshots, open tabs, Cancel while sending, Pause and Stop of a scan by click, the guide
+through the extension (only 640 KB were sent), Cancel while sending, Pause and Stop of a scan by click, the guide
 clicked through, "Reload to update", screen readers, store review.
 
 ## 11. Ideas, not now

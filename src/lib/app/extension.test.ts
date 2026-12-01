@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { nextStep, progress, type Connection, type Extension } from './extension';
+import { currentBrowser, stageOf, type Connection, type Extension } from './extension';
 
 const ext = (folder: Partial<Extension['folder']> = {}): Extension => ({
   chrome: { installed: true, managed: false },
@@ -28,35 +28,30 @@ const connection = (changes: Partial<Connection> = {}): Connection => ({
 
 describe('the setup guide', () => {
   it('is connected only after the test file has arrived', () => {
-    expect(progress('chrome', ext(), connection(), false).connect).toBe('done');
+    expect(stageOf('chrome', ext(), connection())).toBe('connected');
     for (const missing of [
       { pairings: [] },
       { pairings: [{ ...pairing, testedAt: null }] },
-      { chrome: 'other' as const },
       { helper: false },
       { listening: false },
     ]) {
-      expect(progress('chrome', ext(), connection(missing), true).connect).toBe('todo');
+      expect(stageOf('chrome', ext(), connection(missing))).toBe('add');
+    }
+    // The extension can be from somewhere else than Prep's folder.
+    expect(stageOf('chrome', ext({ version: null }), connection())).toBe('connected');
+  });
+
+  it('begins with a browser that is there and set up', () => {
+    expect(stageOf(null, ext(), connection())).toBe('choose');
+    expect(stageOf('edge', ext(), connection({ edge: 'ours' }))).toBe('choose');
+    for (const entry of ['missing', 'other'] as const) {
+      expect(stageOf('chrome', ext(), connection({ chrome: entry }))).toBe('choose');
     }
   });
 
-  it('takes the user’s word for what it can’t see, but marks that', () => {
-    const not = connection({ pairings: [] });
-    expect(progress('chrome', ext(), not, true).install).toBe('said');
-    expect(progress('chrome', ext(), not, false).install).toBe('todo');
-    // From somewhere else than Prep's folder.
-    expect(progress('chrome', ext({ version: null }), not, true).install).toBe('said');
-    expect(progress('chrome', ext({ broken: true }), not, true).install).toBe('todo');
-    // Connecting proves it, also for one from the store.
-    expect(progress('chrome', ext({ version: null }), connection(), false).install).toBe('done');
-  });
-
-  it('goes on at the first step that needs something', () => {
-    const not = connection({ chrome: 'missing', pairings: [] });
-    expect(nextStep(progress(null, ext(), not, false))).toBe('browser');
-    expect(nextStep(progress('edge', ext(), not, true))).toBe('browser');
-    expect(nextStep(progress('chrome', ext(), not, false))).toBe('install');
-    expect(nextStep(progress('chrome', ext(), not, true))).toBe('connect');
-    expect(nextStep(progress('chrome', ext(), connection(), false))).toBe('finish');
+  it('goes on with the chosen browser, or one that is set up', () => {
+    expect(currentBrowser('edge', connection())).toBe('edge');
+    expect(currentBrowser(null, connection())).toBe('chrome');
+    expect(currentBrowser(null, connection({ chrome: 'missing' }))).toBe(null);
   });
 });

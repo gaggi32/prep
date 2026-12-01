@@ -313,3 +313,33 @@ Run on 2.1.332 (2026-11-29). Haiku, outside the app: `init.tools` is Glob, Grep,
 `apiKeySource` is "none"; `--resume` remembers, and takes the new system text; a file
 outside the folder is refused; the first words came after 1.6 to 3.6 s. Opus (medium), in
 the app: after 12 to 13 s for an exercise, and 14 to 19 s when it read three PDFs.
+
+## 11. Questions from the browser extension and "From a website"
+
+Each question of the extension or of Prep's own search (`plan`, `choose` or `pick`) is one start of `claude` (`ask.rs`), in a new empty
+folder in `<appdata>/asks/`, deleted afterwards:
+
+```
+<claude> -p
+  --output-format stream-json --verbose
+  --model <settings.chatModel>  --fallback-model sonnet  --effort <settings.chatEffort>
+  --no-session-persistence                 # nothing to go on with, nothing kept
+  --permission-mode manual  --permission-prompts none
+  --restricted  --tools ""  --strict-mcp-config
+  --system-prompt-file <appdata>/asks/<uuid>.txt     # ask/plan.md, choose.md or pick.md
+  --system-prompt-snapshot off
+```
+
+- **No tools at all.** `Watch::for_ask` ends it when `init.tools` has any. The sign-in is as
+  for every other start (§2).
+- Rust makes the prompt from the question's fields, as JSON. What websites say and what the
+  user says are apart, and nothing in a page can end its part.
+- `plan` has only the user's words and the host. `deny_unknown_fields` refuses anything else, so
+  nothing of a page can be in the question that starts a search.
+- `choose` and `pick` are only read as known numbers. Claude names passages as ranges. Half an
+  answer (no list, or a wrong range) is `claude_failed`, never an empty choice.
+- One at a time. It ends after 90 s without output, 180 s in all, when the user stops it, 30 s
+  after the extension last asked for the answer, or when Prep ends.
+
+Run on 2.1.332 (2026-12-01), see EXTENSION.md §9. For `pick`, haiku lost 3 of 15 facts; sonnet
+and opus lost none.

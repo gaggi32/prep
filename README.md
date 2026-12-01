@@ -69,8 +69,11 @@ Prep then offers updates itself, and checks their signature before installing.
   Claude runs with file access to the pack's folder only, without a shell, web access or
   other tools.
 - The update check asks GitHub for the newest version and nothing else. If you use the browser
-  extension (not published yet), Prep also looks there for its releases when you ask it to. Prep
-  never opens websites: the extension does that in your browser, on sites you allow, and sends
+  extension (not published yet), Prep also looks there for its releases when you ask it to.
+- Prep only opens a website when you name one to get materials from. You sign in on the
+  website's own page, in a separate window. The sign-in is kept on your computer until you sign out
+  in Prep or it ends, and never goes to Claude. The names of what is found and the text of pages
+  that may fit go to Claude. The extension does the same in your browser, and sends
   what you choose to Prep without leaving your computer.
 
 ## Development

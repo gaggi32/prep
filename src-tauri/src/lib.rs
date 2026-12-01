@@ -1,6 +1,7 @@
 //! Prep: tray, global hotkey, the two windows, and every command the UI
 //! may call. The UI is local-only; nothing here loads remote content.
 
+mod ask;
 mod browser;
 mod browser_app;
 mod browser_setup;
@@ -22,6 +23,7 @@ mod runner;
 mod runs;
 mod settings;
 mod share;
+mod site;
 mod tree;
 
 use std::path::{Path, PathBuf};
@@ -2193,8 +2195,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init());
     #[cfg(not(windows))]
     let builder = builder.plugin(tauri_plugin_notification::init());
-    let app = builder
-        .invoke_handler(tauri::generate_handler![
+    let commands: Box<dyn Fn(tauri::ipc::Invoke<Wry>) -> bool + Send + Sync> = Box::new(tauri::generate_handler![
             db_select,
             db_batch,
             backup_now,
@@ -2284,6 +2285,16 @@ pub fn run() {
             browser_app::list_imports,
             browser_app::delete_imports,
             browser_app::stage_imports,
+            browser_app::site_ask,
+            browser_app::site_answer,
+            browser_app::site_stop_ask,
+            browser_app::site_save,
+            site::site_open,
+            site::site_get,
+            site::site_wait,
+            site::site_sign_in,
+            site::site_hide,
+            site::site_forget,
             extension_app::extension_status,
             extension_app::check_extension,
             extension_app::install_extension,
@@ -2291,7 +2302,17 @@ pub fn run() {
             extension_app::delete_extension,
             extension_app::show_extension_folder,
             extension_app::extension_diagnostics
-        ])
+        ]);
+    let app = builder
+        .invoke_handler(move |invoke| {
+            // Tauri refuses websites by their address already. This holds
+            // whatever that window shows.
+            if site::is_site(invoke.message.webview_ref().label()) {
+                invoke.resolver.reject("Not available in this window.");
+                return true;
+            }
+            commands(invoke)
+        })
         .on_window_event(|window, event| match event {
             WindowEvent::Focused(false) if window.label() == OVERLAY => {
                 let state = window.state::<AppState>();
@@ -2319,6 +2340,11 @@ pub fn run() {
             WindowEvent::CloseRequested { api, .. } if window.label() == MAIN => {
                 api.prevent_close();
                 let _ = window.hide();
+            }
+            // Its sign-in can end with the window, so it is only hidden.
+            WindowEvent::CloseRequested { api, .. } if site::is_site(window.label()) => {
+                api.prevent_close();
+                site::closed(window.app_handle());
             }
             _ => {}
         })
@@ -2365,6 +2391,8 @@ pub fn run() {
                     .https_only(true)
                     .build()?,
             });
+
+            app.manage(site::Sites::new()?);
 
             // The lists of materials start empty.
             if let Ok(dir) = pasted_dir(&handle) {
@@ -2415,6 +2443,7 @@ pub fn run() {
             let state = app.state::<AppState>();
             state.runner.quit();
             state.chats.quit();
+            browser_app::quit(app);
         }
         // macOS: clicking the Dock icon with no window showing.
         #[cfg(target_os = "macos")]

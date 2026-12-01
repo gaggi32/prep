@@ -119,7 +119,10 @@ export function ImportsScreen() {
             computer. Claude reads them only after you make a pack with them.
           </p>
           {items.length === 0 ? (
-            <p>Nothing here yet. Files you send with Prep’s browser extension appear here.</p>
+            <p>
+              Nothing here yet. What you <Link href="/packs/site">get from a website</Link> or send with Prep’s browser
+              extension appears here.
+            </p>
           ) : (
             <>
               <label className="np-check">

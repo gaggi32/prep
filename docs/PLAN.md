@@ -358,6 +358,17 @@ DESIGN → Motion).
 - [ ] v0.1.0 installed, updating itself to v0.1.1.
 **Done when** v0.1.0 installs from GitHub on Windows and updates itself to v0.1.1.
 
+## M8 · From a website (the owner, 2026-12-01)
+Name a website, say what you need, and get it into a new pack, with nothing to install
+(`docs/SITES.md`). The extension stays, in case a sign-in doesn't work there.
+- [x] The sign-in window, downloads with its sign-in, the extension's chat and search in Prep, the
+      screen, and adding to New pack.
+- [x] Tested in the real hidden app with an invented website (`scripts/site-e2e.mjs`): what was
+      tested, found and not tested is in SITES.md.
+- [ ] The owner: sign in to the real course site, search it, and add the result to a pack. Does the
+      sign-in work, is everything there, and is it little enough? It decides about the extension.
+- [ ] macOS.
+
 ## Later (not now)
 - Web version like Flashcards' (exercise practice only; generation needs the CLI).
 - Spaced repetition over exercise items.

@@ -13,9 +13,9 @@ reference: when in doubt, do what Flashcards does.
 ## Principles
 
 - **Local.** Packs are folders on disk the user can open in Explorer. Prep talks to the
-  network only through the `claude` process it runs and GitHub (its own updates, and the
-  browser extension's releases when the user looks for or installs them). It never opens a
-  website itself and opens no port. The optional extension makes its requests in the browser,
+  network only through the `claude` process it runs, GitHub (its own updates, and the
+  browser extension's releases when the user looks for or installs them) and a website the user
+  names ("From a website"), with the sign-in window for it. It opens no port. The optional extension makes its requests in the browser,
   on sites the user allowed, and passes chosen files to Prep over a local connection for this
   user only. Claude's no-network flags stay as they are.
 - **The language is chosen, not guessed.** Every pack has an output language, picked when
@@ -110,8 +110,16 @@ One screen, top to bottom:
 6. "Make pack" → creates the folder, copies sources, writes `request.json`, queues a
    `generate` run, goes to the pack's guide tab (which shows the run).
 
+### From a website (`/packs/site`)
+From New pack. The user names a website, in its field or in the message, and says what they need
+and what not. Prep goes through its pages, shows how far it is, and makes one document of the
+parts that fit, word for word, with only the files that are needed. It is a chat: another wish
+needs no new search. There are **no lists of sources**. When one has to sign in, the website opens
+in a window; closing it goes on. "Add to the new pack" puts what is chosen into Web imports and
+New pack. "Sign out of all websites" deletes the sign-ins. Design: `docs/SITES.md`.
+
 ### Web imports (`/packs/imports`)
-Files sent by the browser extension, until they are deleted, also after a restart. Each shows its
+Files from "From a website" and from the browser extension, until they are deleted, also after a restart. Each shows its
 size, date, page title and site (the link is kept without secrets). Shown on top: the space they
 use, of 2 GB. Chosen files are added to New pack and stay here; more than still fit in a pack
 (40) can't be added, and it says how many to deselect. Only the user starts Claude.
@@ -375,4 +383,7 @@ Flashcards' `db.rs`: `db_select` / `db_batch`, bound parameters only, schema fil
   in ZIPs. Only chosen files are unpacked, 100 MB each and 1 GB in all, counted as they come out.
 - The browser extension (`docs/EXTENSION.md`): exact ids, a question in Prep, and only messages to
   send files, cancel its own and show Web imports. Its releases are checked with a key of their own.
+- From a website (`docs/SITES.md`): only GET, only on the website the user named, and no redirect
+  is followed in Rust. Its window may call no command and can't open Prep's pages. Cookies stay
+  in Rust and in the window's own profile.
 - A change sends Rust the languages at most, never a whole request.

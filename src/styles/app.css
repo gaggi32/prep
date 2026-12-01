@@ -1119,47 +1119,66 @@
 }
 
 /* The browser extension's guide. */
-.bs-progress {
+.bs-guide {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
-  margin: 0 0 14px;
+  flex-direction: column;
+  gap: 22px;
+  margin: 18px 0 6px;
   padding: 0;
-  color: var(--rt-ink-soft);
   list-style: none;
+  counter-reset: step;
 }
-.bs-progress [aria-current='step'] {
+.bs-guide > li {
+  position: relative;
+  padding-left: 44px;
+  counter-increment: step;
+}
+.bs-guide > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--pp-accent-soft);
   color: var(--pp-accent);
   font-weight: 600;
 }
-.bs-progress [data-done='done'] .rt-small {
+.bs-guide > li[data-done='true']::before {
+  content: '✓';
   color: var(--rt-teal);
 }
+.bs-guide > li[data-off='true'] {
+  color: var(--rt-ink-soft);
+}
+.bs-guide h2,
+.bs-done h2 {
+  margin: 0 0 8px;
+  font-size: 1.1em;
+  font-weight: 600;
+  line-height: 28px;
+}
+.bs-wait {
+  margin-top: 8px;
+  color: var(--pp-accent);
+  font-weight: 600;
+}
+.bs-manage summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.bs-message {
+  margin-bottom: 12px;
+}
 .bs-steps {
+  list-style: lower-alpha;
   display: flex;
   flex-direction: column;
   gap: 10px;
   margin: 12px 0;
   padding-left: 22px;
-}
-.bs-choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 24px;
-  margin: 12px 0;
-}
-.bs-picture {
-  margin: 8px 0 0;
-}
-.bs-window {
-  fill: var(--rt-panel-2);
-  stroke: var(--pp-line-strong);
-}
-.bs-line {
-  stroke: var(--pp-line-strong);
-}
-.bs-mark {
-  fill: var(--pp-accent);
 }
 .bs-help {
   margin: 10px 0;
@@ -1198,4 +1217,125 @@
   padding-left: 22px;
   overflow-wrap: anywhere;
   list-style: none;
+}
+
+/* From a website: a chat, and what came of it. */
+.si-welcome {
+  margin-top: 14px;
+}
+.si-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.si-said {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 18px 0;
+}
+.si-said:empty {
+  display: none;
+}
+.si-msg {
+  max-width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  animation: fx-appear 0.24s var(--ease-out) backwards;
+}
+:root[data-motion='calm'] .si-msg {
+  animation-name: fx-fade;
+}
+.si-msg--user {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 8px 14px;
+  border-radius: 16px 16px 4px;
+  background: var(--pp-accent-soft);
+}
+.si-msg--problem {
+  color: var(--rt-rust);
+}
+.si-work__title {
+  margin: 0;
+  font-weight: 600;
+}
+.si-work progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin: 10px 0 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  background: var(--rt-panel-2);
+  appearance: none;
+}
+.si-work progress::-webkit-progress-bar {
+  background: var(--rt-panel-2);
+}
+.si-work progress::-webkit-progress-value {
+  border-radius: 4px;
+  background: var(--pp-accent);
+  transition: inline-size 0.4s var(--ease-out);
+}
+/* How long it takes isn't known. */
+.si-work progress:indeterminate {
+  background: linear-gradient(var(--pp-accent), var(--pp-accent)) 0 0 / 35% 100% no-repeat var(--rt-panel-2);
+  animation: si-along 1.4s ease-in-out infinite alternate;
+}
+.si-work progress:indeterminate::-webkit-progress-bar {
+  background: none;
+}
+@keyframes si-along {
+  to {
+    background-position: 100% 0;
+  }
+}
+:root[data-motion='calm'] .si-work progress:indeterminate,
+:root[data-motion='off'] .si-work progress:indeterminate {
+  animation: none;
+}
+.si-text {
+  max-height: 50vh;
+  margin: 12px 0 0;
+  padding: 12px;
+  overflow: auto;
+  border-radius: var(--pp-radius-sm);
+  background: var(--rt-panel-2);
+  font: 12px/1.6 var(--pp-mono);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.si-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+.si-form textarea {
+  flex: 1;
+  min-width: 0;
+  resize: vertical;
+}
+.si-foot {
+  margin-top: 16px;
+}
+.si-foot p {
+  margin: 0 0 8px;
+}
+.si-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.si-link:disabled {
+  opacity: 0.5;
+  cursor: default;
 }

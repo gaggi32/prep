@@ -224,8 +224,7 @@ function Form({ settings }: { settings: Settings }) {
           </button>
           <p className="rt-small">PDF, pictures, text, Word and PowerPoint. You can also drop folders and ZIP files.</p>
           <p className="rt-small">
-            <Link href="/packs/imports">From websites: web imports</Link> ·{' '}
-            <Link href="/settings/browser">set up the browser extension</Link>
+            <Link href="/packs/site">Get them from a website</Link> · <Link href="/packs/imports">web imports</Link>
           </p>
         </div>
         {tree.length > 0 && <FileTree key={tree[0].id} entries={tree} staged={files.length} disabled={adding || making} />}

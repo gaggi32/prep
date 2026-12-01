@@ -268,6 +268,39 @@ impl ChatArgs<'_> {
     }
 }
 
+/// A question from the browser extension: no tools, and nothing is kept of it.
+pub struct AskArgs<'a> {
+    pub model: &'a str,
+    pub effort: &'a str,
+    pub system_file: &'a Path,
+}
+
+impl AskArgs<'_> {
+    pub fn list(&self) -> Vec<OsString> {
+        let mut args: Vec<OsString> =
+            ["-p", "--output-format", "stream-json", "--verbose", "--model", self.model].map(OsString::from).into();
+        if self.model != FALLBACK_MODEL {
+            args.extend(["--fallback-model", FALLBACK_MODEL].map(OsString::from));
+        }
+        args.extend(
+            [
+                "--effort", self.effort,
+                "--no-session-persistence",
+                "--permission-mode", "manual",
+                "--permission-prompts", "none",
+                "--restricted",
+                "--tools", "",
+                "--strict-mcp-config",
+                "--system-prompt-file",
+            ]
+            .map(OsString::from),
+        );
+        args.push(self.system_file.into());
+        args.extend(["--system-prompt-snapshot", "off"].map(OsString::from));
+        args
+    }
+}
+
 pub const FALLBACK_MODEL: &str = "sonnet";
 
 /// `claude` with these arguments, without the API settings if the user chose that.

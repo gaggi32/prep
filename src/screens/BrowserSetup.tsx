@@ -1,10 +1,10 @@
-// The browser extension (docs/EXTENSION.md): a guide from nothing to a
-// connection that was tested, then updates, repair and removal. It can be left
-// at any time and goes on where it was. A step counts as done only when Prep
-// can see that it is.
+// The browser extension (docs/EXTENSION.md): three steps on one page, from
+// nothing to a connection that was tested. A click on the browser does all
+// that Prep can do; the rest is done in the browser. Updates, repair and
+// removal are under Manage.
 
 import { listen } from '@tauri-apps/api/event';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { ask } from '@/components/Dialogs';
 import { IconChevronLeft } from '@/components/Icons';
@@ -14,40 +14,32 @@ import {
   checkExtension,
   connectBrowser,
   connectionStatus,
+  currentBrowser,
   deleteExtension,
   disconnectBrowser,
   extensionDiagnostics,
   extensionStatus,
   installExtension,
-  keepGuide,
-  keptGuide,
-  nextStep,
-  progress,
+  keepBrowser,
+  keptBrowser,
   removeBrowser,
   restoreExtension,
   showExtensionFolder,
-  STEPS,
+  stageOf,
   working,
   type Browser,
   type Connection,
   type Extension,
   type Offer,
-  type Step,
 } from '@/lib/app/extension';
 import { asApiError } from '@/lib/store/errors';
 
-const TITLES: Record<Step, string> = {
-  browser: 'Choose your browser',
-  install: 'Add the extension',
-  connect: 'Connect and test',
-  finish: 'Your first import',
-};
-
 /** What the browser's own names for the permissions mean for the user. */
 const PERMISSIONS: Record<string, string> = {
-  tabs: 'titles and addresses of open tabs (only after you allow it)',
-  downloads: 'saving files to Downloads (only after you allow it)',
-  webRequest: 'seeing where a site redirects its own requests (only after you allow it)',
+  'http://*/*': 'reading all websites (only when you click or ask)',
+  'https://*/*': 'reading all websites (only when you click or ask)',
+  tabs: 'titles and addresses of open tabs',
+  webRequest: 'seeing where a site redirects its own requests',
 };
 
 function Copy({ text, label }: { text: string; label: string }) {
@@ -69,37 +61,6 @@ function Copy({ text, label }: { text: string; label: string }) {
   );
 }
 
-/** A small drawing of what to look for, with the same in words for everyone. */
-function Picture({ browser, part }: { browser: Browser; part: 'mode' | 'load' | 'pin' }) {
-  const left = browser === 'edge';
-  const words = {
-    mode: `Developer mode is a switch at the ${left ? 'bottom or side on the left' : 'top right'} of the page.`,
-    load: 'Load unpacked is a button near the top of the page.',
-    pin: 'The puzzle piece is to the right of the address bar.',
-  }[part];
-  return (
-    <figure className="bs-picture">
-      <svg viewBox="0 0 240 70" width="240" height="70" aria-hidden="true">
-        <rect x="1" y="1" width="238" height="68" rx="8" className="bs-window" />
-        <line x1="1" y1="18" x2="239" y2="18" className="bs-line" />
-        {part === 'mode' && <rect x={left ? 14 : 190} y={left ? 48 : 26} width="34" height="14" rx="7" className="bs-mark" />}
-        {part === 'load' && <rect x="14" y="26" width="76" height="16" rx="4" className="bs-mark" />}
-        {part === 'pin' && <circle cx="216" cy="10" r="6" className="bs-mark" />}
-      </svg>
-      <figcaption className="rt-small">{words} Where it is can change with browser versions.</figcaption>
-    </figure>
-  );
-}
-
-function Help({ children }: { children: ReactNode }) {
-  return (
-    <details className="bs-help">
-      <summary>Help</summary>
-      {children}
-    </details>
-  );
-}
-
 type Busy = (what: string, work: () => Promise<string | void>) => Promise<void>;
 
 function Update({ ext, run, busy }: { ext: Extension; run: Busy; busy: boolean }) {
@@ -118,15 +79,15 @@ function Update({ ext, run, busy }: { ext: Extension; run: Busy; busy: boolean }
 
   const install = async (version: string, added: string[]) => {
     if (added.length > 0) {
-      const list = added.map((p) => PERMISSIONS[p] ?? p).join('; ');
+      const list = [...new Set(added.map((p) => PERMISSIONS[p] ?? p))].join('; ');
       if (!(await ask.confirm(`This version can also ask for or use: ${list}. Update?`, { ok: 'update', safe: true }))) return;
     }
     await run('Downloading and checking…', async () => {
       await installExtension(version);
       setOffer(null);
       return folder.version
-        ? 'Updated. Open the extension’s side panel and click “Reload to update” there. It waits for scans and transfers to end. If there is no such button, click the round arrow on its card on the extensions page.'
-        : 'Downloaded and checked. Go on with the steps below.';
+        ? 'Updated. Open the extension’s side panel and click “Reload to update” there. If there is no such button, click the round arrow on its card on the extensions page.'
+        : 'Downloaded and checked.';
     });
   };
 
@@ -186,255 +147,159 @@ function Update({ ext, run, busy }: { ext: Extension; run: Busy; busy: boolean }
 }
 
 function Guide({ ext, connection, run, busy }: { ext: Extension; connection: Connection; run: Busy; busy: boolean }) {
-  const [kept, setKept] = useState(keptGuide);
-  const done = progress(kept.browser, ext, connection, kept.loaded);
-  const [step, setStep] = useState<Step>(() => nextStep(done));
-  const at = STEPS.indexOf(step);
-  const browser = kept.browser ?? 'chrome';
-  const { name, page } = BROWSERS[browser];
+  const [kept, setKept] = useState(keptBrowser);
+  const browser = currentBrowser(kept, connection);
+  const stage = stageOf(browser, ext, connection);
+  const { name, page } = BROWSERS[browser ?? 'chrome'];
+  const found = (Object.keys(BROWSERS) as Browser[]).filter((b) => ext[b].installed);
+  const hasFolder = ext.folder.version !== null && !ext.folder.broken;
 
-  // Without this, the browser can't find Prep, and a button for it was easy
-  // to miss. Choosing the browser was the user's OK. Once for each visit: if
-  // it fails, the reason is shown, and the button tries again.
-  const tried = useRef(false);
-  const needsSetup = step === 'connect' && kept.browser !== null && connection[kept.browser] === 'missing';
-  useEffect(() => {
-    if (step !== 'connect') tried.current = false;
-    if (!needsSetup || busy || tried.current) return;
-    tried.current = true;
-    void run('Setting up the connection…', async () => {
-      await connectBrowser(browser);
-      return `Ready. If ${name} was open, close it completely and open it again. Then connect from the extension.`;
+  /** All that Prep can do by itself. The click on the browser is the OK for it. */
+  const setUp = (chosen: Browser) => {
+    keepBrowser(chosen);
+    setKept(chosen);
+    return run(`Setting up ${BROWSERS[chosen].name}…`, async () => {
+      await connectBrowser(chosen);
+      if (!hasFolder) {
+        // Prep is ready for it either way: the folder can also come from elsewhere.
+        const offer = ext.available ? await checkExtension() : null;
+        if (!offer || offer.unreleased) return 'The extension isn’t released yet. If you already have its folder, go on with step 2.';
+        if (!offer.version) return offer.updatePrep ? 'Update Prep first (Settings → system), then click your browser again.' : 'No version of the extension fits this Prep.';
+        await installExtension(offer.version);
+      }
+      await showExtensionFolder();
+      return 'Ready. Keep the folder window open for step 2.';
     });
-  }, [step, needsSetup, busy, run, browser, name]);
+  };
 
-  function keep(changes: Partial<typeof kept>) {
-    const next = { ...kept, ...changes };
-    keepGuide(next);
-    setKept(next);
-  }
-
-  const parts: Record<Step, ReactNode> = {
-    browser: (
-      <>
+  if (stage === 'connected') {
+    return (
+      <section className="pp-panel bs-done">
+        <h2>✓ {name} is connected</h2>
         <p>
-          The extension lets you pick pages and files on sites where you are signed in, and send them to Prep. It reads
-          a page only when you ask it to. Before it downloads files or scans a course, it asks for access to that one
-          site. It can’t read passwords or cookies, and sends only to Prep on this computer.
+          Open a course page and click the Prep icon. Say what you need, such as “all about brakes, no solutions”. Then
+          click <strong>Add to Prep</strong>. You find it in <Link href="/packs/imports">Web imports</Link>.
         </p>
-        <div className="bs-choices" role="radiogroup" aria-label="Browser">
-          {(Object.keys(BROWSERS) as Browser[]).map((b) => (
-            <label key={b} className="np-check">
-              <input
-                type="radio"
-                name="browser"
-                checked={kept.browser === b}
-                disabled={!ext[b].installed}
-                onChange={() => keep({ browser: b, loaded: false })}
-              />
-              {BROWSERS[b].name}
-              {!ext[b].installed ? (
-                <span className="rt-small"> not found</span>
-              ) : (
-                BROWSERS[b].untried && <span className="rt-small"> not tested yet</span>
-              )}
-            </label>
-          ))}
-        </div>
-        {kept.browser && ext[kept.browser].managed && (
-          <p className="rt-note rt-note--warn">
-            This browser has rules from a school or company. They may block the extension or its connection to Prep.
-            Prep doesn’t get around them: ask whoever manages this computer, or save files and drop them on New pack.
-          </p>
-        )}
-        <p>
-          <strong>It worked when</strong> your browser is chosen.
-        </p>
-        <Help>
-          <p>
-            Not found? Install one of them (with Chromium 116 or newer), then click Try again. Firefox and Safari
-            don’t work. In a browser that isn’t tested yet, something may not work: please report it. To see whether a browser is managed, open {page.replace('extensions', 'policy')} in it.
-          </p>
-        </Help>
-      </>
-    ),
-    install: (
-      <>
-        <Update ext={ext} run={run} busy={busy} />
-        {ext.folder.version && (
-          <ol className="bs-steps">
-            <li>
-              Click{' '}
-              <button type="button" className="rt-btn rt-btn--sm" onClick={() => void run('', showExtensionFolder)}>
-                show folder
-              </button>{' '}
-              to see the folder called <code>extension</code>. Leave it there: the browser loads it from this place.
-            </li>
-            <li>
-              In {name}, put <code>{page}</code> in the address bar and press Enter.{' '}
-              <Copy text={page} label={`Copy ${page}`} /> Prep can’t open this page for you.
-            </li>
-            <li>
-              Turn on <strong>Developer mode</strong>.
-              <Picture browser={browser} part="mode" />
-            </li>
-            <li>
-              Click <strong>Load unpacked</strong> and choose the folder <code>extension</code>. Choose the folder
-              itself, and don’t open it first.
-              <Picture browser={browser} part="load" />
-            </li>
-            <li>
-              Click the puzzle piece next to the address bar, then pin <strong>Collect for Prep</strong>.
-              <Picture browser={browser} part="pin" />
-            </li>
-          </ol>
-        )}
-        <p className="rt-note rt-note--warn">
-          Developer mode lets the browser use extensions that aren’t from its store, so add only ones you trust. The
-          browser may remind you of it. <strong>It has to stay on:</strong> without it, the browser turns this
-          extension off. If you stop using the extension, remove it and turn Developer mode off again.
-        </p>
-        <p>
-          <strong>It worked when</strong> the page shows a card called Collect for Prep that is switched on.
-        </p>
-        {!ext.folder.version && <p>Already added it another way? Then tick this and go on.</p>}
-        {!ext.folder.broken && (
-          <label className="np-check">
-            <input type="checkbox" checked={kept.loaded} onChange={(e) => keep({ loaded: e.target.checked })} />I see
-            the Collect for Prep card, and it is switched on
-          </label>
-        )}
-        <Help>
-          <ul>
-            <li>No internet or a failed download: check the connection, then try again. Nothing is half installed.</li>
-            <li>
-              “Manifest file is missing”: you chose another folder. Choose <code>extension</code> itself.
-            </li>
-            <li>Developer mode is locked or missing: the browser is managed. Ask whoever manages this computer.</li>
-            <li>The card is off: turn on Developer mode, then switch the card on.</li>
-            <li>The folder was moved or deleted: download it here again, then click the round arrow on the card.</li>
-          </ul>
-        </Help>
-      </>
-    ),
-    connect: (
-      <>
-        <ol className="bs-steps">
-          <li>
-            Prep lets {name} find it. This happens by itself; click this only if something doesn’t work:{' '}
+        {found.length > 1 && (
+          <div className="rt-btnrow">
             <button
               type="button"
               className="rt-btn rt-btn--sm"
-              disabled={busy}
-              onClick={() =>
-                void run('Setting up the connection…', async () => {
-                  await connectBrowser(browser);
-                  return 'Ready. Now connect from the extension.';
-                })
-              }
+              onClick={() => {
+                // Nothing is disconnected: this only goes back to the choice.
+                setKept(found.find((b) => connection[b] !== 'ours') ?? null);
+              }}
+              hidden={!found.some((b) => connection[b] !== 'ours')}
             >
-              {connection[browser] === 'ours' ? 'repair connection' : 'set up connection'}
+              set up another browser
             </button>
-            {connection[browser] === 'ours' && connection.helper && ' ✓'}
-          </li>
-          <li>
-            In {name}, open any web page and click the Prep icon. A side panel opens. Click{' '}
-            <strong>Check connection</strong>, then <strong>Connect</strong>.
-          </li>
-          <li>
-            Prep asks whether to allow it. Click <strong>Allow</strong>. This question is there so that nothing can
-            connect without you noticing. It doesn’t protect against harmful programs on your computer: those could
-            read your files anyway.
-          </li>
-          <li>The extension then sends a small test file, which Prep checks and deletes.</li>
-        </ol>
-        <p role="status">
-          {done.connect === 'done' ? (
-            <strong>Connected: the test file arrived.</strong>
-          ) : connection.pairings.length > 0 ? (
-            'Allowed, but no test file has arrived yet. In the side panel, click Test connection.'
-          ) : (
-            'Waiting for the extension…'
+          </div>
+        )}
+      </section>
+    );
+  }
+
+  const isOpen = stage === 'add';
+  return (
+    <section className="pp-panel">
+      <p>
+        Say what you need from a website, also one where you are signed in. The extension goes through its pages and
+        makes one short document, with only the files you need. It can read all websites, but only does when you ask.
+        After a search, Claude gets the list of what was found and the text of the pages that may fit. Files only go to
+        Prep, when you add them.
+      </p>
+      <ol className="bs-guide">
+        <li data-done={isOpen}>
+          <h2>Click your browser</h2>
+          <div className="rt-btnrow">
+            {found.map((b) => (
+              <button
+                key={b}
+                type="button"
+                className={isOpen ? 'rt-btn' : 'rt-btn rt-btn--primary'}
+                aria-pressed={isOpen && b === browser}
+                disabled={busy}
+                onClick={() => void setUp(b)}
+              >
+                {BROWSERS[b].name}
+                {isOpen && b === browser && ' ✓'}
+              </button>
+            ))}
+          </div>
+          {found.length === 0 && <p>None was found. Install Chrome or Edge, then come back. Firefox and Safari don’t work.</p>}
+          {!isOpen && found.length > 0 && <p className="rt-small">Prep downloads the extension, opens its folder and gets ready to connect.</p>}
+          {browser && BROWSERS[browser].untried && <p className="rt-small">{name} should work, but hasn’t been tested yet.</p>}
+          {browser && ext[browser].managed && (
+            <p className="rt-note rt-note--warn">
+              A school or company manages this browser and may block the extension. If so, save files yourself and drop
+              them on New pack.
+            </p>
           )}
-        </p>
-        <p>
-          <strong>It worked when</strong> it says “Connected” here.
-        </p>
-        <Help>
+        </li>
+        <li data-off={!isOpen}>
+          <h2>Add it to {browser ? name : 'the browser'}</h2>
+          {isOpen && (
+            <ol className="bs-steps">
+              <li>
+                Open a new tab, paste <code>{page}</code> and press Enter. <Copy text={page} label={`Copy ${page}`} />
+              </li>
+              <li>
+                Turn on <strong>Developer mode</strong> and leave it on: the extension needs it. Only add extensions you
+                trust.
+              </li>
+              <li>
+                Click <strong>Load unpacked</strong> and choose the folder <code>extension</code>.{' '}
+                {hasFolder && (
+                  <button type="button" className="rt-btn rt-btn--sm" onClick={() => void run('', showExtensionFolder)}>
+                    show folder
+                  </button>
+                )}
+              </li>
+            </ol>
+          )}
+        </li>
+        <li data-off={!isOpen}>
+          <h2>Connect</h2>
+          {isOpen && (
+            <>
+              <p>
+                Click the puzzle piece next to the address bar, then <strong>Collect for Prep</strong>. Click{' '}
+                <strong>Connect</strong> there, and <strong>Allow</strong> here in Prep.
+              </p>
+              <p role="status" className="bs-wait">
+                {connection.pairings.some((p) => p.testedAt === null)
+                  ? 'Almost there: in the extension, click More, then Test connection.'
+                  : 'Waiting for the extension…'}
+              </p>
+            </>
+          )}
+        </li>
+      </ol>
+      {isOpen && (
+        <details className="bs-help">
+          <summary>Something doesn’t work</summary>
           <ul>
             <li>
-              “The browser can’t find Prep”: click {connection[browser] === 'ours' ? 'repair' : 'set up'} connection
-              above, close the browser completely and open it again.
+              <strong>The browser can’t find Prep:</strong> click {name} in step 1 again, close {name} completely and
+              open it again.
             </li>
             <li>
-              “The browser doesn’t let this extension reach Prep”: its id is wrong, so it isn’t from this folder.
-              Remove it on {page} and add the folder again.
+              <strong>Manifest file is missing:</strong> choose the folder <code>extension</code> itself, not one around
+              it or in it.
             </li>
-            <li>“Too old”: update what the message names, Prep or the extension.</li>
-            <li>No question in Prep: it waits two minutes. Click Connect again.</li>
-            <li>Another program has Prep’s entry: Prep leaves it alone. Copy the diagnostics below and report it.</li>
-            <li>It still doesn’t work: the browser may be managed. Look at {page.replace('extensions', 'policy')}.</li>
+            <li>
+              <strong>The browser doesn’t let it reach Prep:</strong> remove it on <code>{page}</code>, then do step 2
+              again.
+            </li>
+            <li>
+              <strong>Developer mode is locked:</strong> a school or company manages the browser. Ask them.
+            </li>
+            <li>
+              <strong>Prep doesn’t ask:</strong> click Connect again. The question waits two minutes.
+            </li>
           </ul>
-        </Help>
-      </>
-    ),
-    finish: (
-      <>
-        <ol className="bs-steps">
-          <li>Open a page with course material and click the Prep icon.</li>
-          <li>
-            Click <strong>This page</strong> or <strong>Linked files</strong>. If the browser asks for access to the
-            site, it is for downloading the files you chose. If you say no, nothing is sent, and you can try again.
-          </li>
-          <li>
-            Look through the list, then click <strong>Send to Prep</strong>.
-          </li>
-          <li>
-            In Prep, open <Link href="/packs/imports">Web imports</Link>, choose the files and add them to New pack.
-            Claude only reads them once you make the pack.
-          </li>
-        </ol>
-        <p>
-          <strong>It worked when</strong> your file is in Web imports.
-        </p>
-        <Help>
-          <p>Each failed file says why. “Sign in” means that the site’s login has expired: sign in there, then click Retry failed.</p>
-        </Help>
-      </>
-    ),
-  };
-
-  const ready = done[step] !== 'todo';
-  return (
-    <section className="pp-panel" aria-labelledby="bs-step">
-      <ol className="bs-progress">
-        {STEPS.map((s, i) => (
-          <li key={s} aria-current={s === step ? 'step' : undefined} data-done={done[s]}>
-            {i + 1}. {TITLES[s]}
-            <span className="rt-small">
-              {/* Whether the first import was made can't be seen here. */}
-              {s === 'finish' || done[s] === 'todo' ? '' : done[s] === 'done' ? ' ✓ done' : ' (not checked yet)'}
-            </span>
-          </li>
-        ))}
-      </ol>
-      <h2 id="bs-step">{TITLES[step]}</h2>
-      {parts[step]}
-      <div className="np-foot">
-        {at > 0 && (
-          <button type="button" className="rt-btn" onClick={() => setStep(STEPS[at - 1])}>
-            back
-          </button>
-        )}
-        <button type="button" className="rt-btn" disabled={busy} onClick={() => void run('Looking again…', async () => {})}>
-          try again
-        </button>
-        {at < STEPS.length - 1 && (
-          <button type="button" className="rt-btn rt-btn--primary" disabled={!ready} onClick={() => setStep(STEPS[at + 1])}>
-            next
-          </button>
-        )}
-      </div>
+        </details>
+      )}
     </section>
   );
 }
@@ -453,14 +318,15 @@ function Manage({ ext, connection, run, busy }: { ext: Extension; connection: Co
     await run('Removing…', async () => {
       for (const browser of registered) await removeBrowser(browser);
       await deleteExtension();
-      keepGuide({ browser: null, loaded: false });
+      keepBrowser(null);
       return 'Removed from Prep. If Collect for Prep is still on the browser’s extensions page, click Remove there.';
     });
   };
 
   return (
-    <section className="pp-panel">
-      <div className="pp-panel__title">connection</div>
+    <details className="pp-panel bs-manage">
+      <summary>Manage: updates, repair, remove</summary>
+      <Update ext={ext} run={run} busy={busy} />
       {connection.pairings.length === 0 && <p>No browser is connected.</p>}
       <ul className="np-files">
         {connection.pairings.map((p) => (
@@ -495,15 +361,15 @@ function Manage({ ext, connection, run, busy }: { ext: Extension; connection: Co
           onClick={() =>
             void run('Checking…', async () => {
               const now = await connectionStatus();
-              const { browser } = keptGuide();
+              const browser = keptBrowser();
               if (registered.length === 0 && browser) {
                 await connectBrowser(browser);
-                return `The connection wasn’t set up, so Prep did that now. Close ${BROWSERS[browser].name} completely, open it again, and click Check connection in the side panel.`;
+                return `The connection wasn’t set up, so Prep did that now. Close ${BROWSERS[browser].name} completely, open it again, and click Try again in the side panel.`;
               }
               if (registered.length === 0) return 'Choose your browser above first.';
               if (!now.helper || !now.listening) return 'Prep’s part of the connection is damaged. Click repair.';
-              if (working(now).length === 0) return 'Prep is ready, but no test file has arrived. Click Test connection in the side panel.';
-              return 'Prep’s part is fine. To test the browser’s part too, click Test connection in the side panel.';
+              if (working(now).length === 0) return 'Prep is ready, but no test file has arrived. In the side panel, click More, then Test connection.';
+              return 'Prep’s part is fine. To test the browser’s part too, click More, then Test connection in the side panel.';
             })
           }
         >
@@ -516,7 +382,7 @@ function Manage({ ext, connection, run, busy }: { ext: Extension; connection: Co
           onClick={() =>
             void run('Repairing…', async () => {
               for (const browser of registered) await connectBrowser(browser);
-              return 'Repaired. Close the browser completely, open it again, and click Test connection in the side panel.';
+              return 'Repaired. Close the browser completely, open it again, and click More, then Test connection in the side panel.';
             })
           }
         >
@@ -551,7 +417,7 @@ function Manage({ ext, connection, run, busy }: { ext: Extension; connection: Co
         On a Mac, click remove here before you delete Prep. If you later install the extension from a store, remove this
         one on the browser’s extensions page first, so that only one is active.
       </p>
-    </section>
+    </details>
   );
 }
 
@@ -594,7 +460,7 @@ export function BrowserSetupScreen() {
   };
 
   return (
-    <main className="rt-boot np">
+    <main className="rt-boot np bs">
       <Link href="/settings" className="rt-backlink">
         <IconChevronLeft />
         Settings
@@ -602,7 +468,7 @@ export function BrowserSetupScreen() {
       <div className="rt-pagehead pp-pagehead">
         <h1>browser extension</h1>
       </div>
-      <div className={message?.bad ? 'rt-note rt-note--err' : 'rt-note'} role="status" hidden={!message}>
+      <div className={message?.bad ? 'rt-note rt-note--err bs-message' : 'rt-note bs-message'} role="status" hidden={!message}>
         {message?.text}
       </div>
       {found ? (

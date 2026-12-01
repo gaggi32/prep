@@ -2,8 +2,9 @@
 //! (docs/EXTENSION.md, "Protocol"). The helper passes its messages on.
 //!
 //! An extension can say hello, ask to be approved, send files, stop its own
-//! transfers and have Web imports shown. There is no message for anything
-//! else: no paths, packs, settings or runs.
+//! transfers, have Web imports shown, and have Claude plan a search and choose
+//! from what it found (ask.rs). There is no message for anything else: no paths, packs, settings
+//! or runs.
 
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
@@ -18,6 +19,7 @@ use sha2::{Digest, Sha256};
 use tokio::io::{AsyncRead, AsyncWrite};
 use uuid::Uuid;
 
+use crate::ask::{Asks, Question as Asked, Reply};
 use crate::imports::{hex, Begin, Begun, Code, Store, MAX_CHUNK, MAX_OPEN, MAX_STORE};
 use crate::materials;
 use crate::packs::{MAX_READ, MAX_SOURCES};
@@ -25,7 +27,7 @@ use crate::settings::is_version;
 
 /// The protocols this Prep speaks, oldest and newest.
 pub const PROTOCOLS: (u32, u32) = (1, 1);
-const FEATURES: &[&str] = &["resume", "test"];
+const FEATURES: &[&str] = &["resume", "test", "find"];
 /// The oldest extension that works with this Prep.
 const MIN_EXTENSION: &str = "0.1.0";
 /// How long the question in Prep waits for an answer.
@@ -41,6 +43,9 @@ pub trait Host: Send + Sync + 'static {
     fn approve(&self, extension: &str) -> Result<bool, Code>;
     /// Show Web imports.
     fn show(&self);
+    fn asks(&self) -> &Asks;
+    /// Let Claude answer, until `stop` says so.
+    fn claude(&self, question: &Asked, stop: &dyn Fn() -> bool) -> Result<Reply, Code>;
     /// A file came in; `test` when it was the guide's.
     fn received(&self, pairing: &str, test: bool);
     /// The version in the folder of the direct install, if there is one.
@@ -68,6 +73,9 @@ enum Request {
     Commit { transfer: Uuid },
     Cancel { transfer: Uuid },
     Show {},
+    Ask { question: Asked },
+    Answer { ask: Uuid },
+    StopAsk { ask: Uuid },
 }
 
 /// The newest protocol both speak, or who has to be updated.
@@ -253,6 +261,20 @@ impl<H: Host> Session<H> {
                 self.host.show();
                 Ok(json!({}))
             }
+            Request::Ask { question } => {
+                let pairing = self.paired()?;
+                let host = self.host.clone();
+                let id = self.host.asks().start(pairing, move |stop| host.claude(&question, stop))?;
+                Ok(json!({ "ask": id }))
+            }
+            Request::Answer { ask } => {
+                let reply = self.host.asks().result(self.paired()?, &ask)?;
+                Ok(json!({ "reply": reply }))
+            }
+            Request::StopAsk { ask } => {
+                self.host.asks().stop(self.paired()?, &ask);
+                Ok(json!({}))
+            }
         }
     }
 
@@ -383,6 +405,7 @@ mod tests {
         asked: AtomicUsize,
         shown: AtomicUsize,
         tests: AtomicUsize,
+        asks: Asks,
     }
 
     impl Host for App {
@@ -402,6 +425,12 @@ mod tests {
         fn show(&self) {
             self.shown.fetch_add(1, Ordering::SeqCst);
         }
+        fn asks(&self) -> &Asks {
+            &self.asks
+        }
+        fn claude(&self, _: &Asked, _: &dyn Fn() -> bool) -> Result<Reply, Code> {
+            if self.yes.load(Ordering::SeqCst) { Ok(crate::ask::tests::reply("Done.")) } else { Err("claude_limit") }
+        }
         fn received(&self, pairing: &str, test: bool) {
             if test {
                 note_tested(self.conn(), pairing);
@@ -418,7 +447,7 @@ mod tests {
 
     fn app() -> Arc<App> {
         let zero = AtomicUsize::default;
-        Arc::new(App { test: Test::new(), yes: true.into(), asked: zero(), shown: zero(), tests: zero() })
+        Arc::new(App { test: Test::new(), yes: true.into(), asked: zero(), shown: zero(), tests: zero(), asks: Asks::default() })
     }
 
     struct Client(DuplexStream);
@@ -538,6 +567,37 @@ mod tests {
         assert_eq!(found.version.as_deref(), Some("0.1.0"));
         assert!(found.tested_at >= found.seen_at && found.seen_at.is_some());
         assert!(app.store().list().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn claude_answers_only_an_approved_browser() {
+        let app = app();
+        let mut c = Client::ours(&app).await;
+        let h = c.ask(hello(None)).await;
+        assert!(h["features"].as_array().unwrap().contains(&json!("find")));
+        let question = json!({ "type": "ask", "question": crate::ask::tests::question() });
+        assert_eq!(c.code(question.clone()).await, "not_paired");
+        c.ask(json!({ "type": "pair" })).await;
+        let answer = loop {
+            let id = c.ask(question.clone()).await["ask"].clone();
+            let mut found = c.ask(json!({ "type": "answer", "ask": id })).await;
+            while found["ok"] == true && found["reply"].is_null() {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+                found = c.ask(json!({ "type": "answer", "ask": id })).await;
+            }
+            break found;
+        };
+        assert_eq!(answer["reply"], json!({ "kind": "choose", "include": [1] }));
+
+        app.yes.store(false, Ordering::SeqCst);
+        let id = c.ask(question.clone()).await["ask"].clone();
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert_eq!(c.code(json!({ "type": "answer", "ask": id })).await, "claude_limit");
+        assert_eq!(c.ask(json!({ "type": "stopAsk", "ask": id })).await["ok"], true);
+        assert_eq!(c.code(json!({ "type": "answer", "ask": Uuid::new_v4() })).await, "cancelled");
+        for wrong in [json!({ "type": "ask", "prompt": "x" }), json!({ "type": "ask", "question": { "text": "x" } })] {
+            assert_eq!(c.code(wrong).await, "bad_message");
+        }
     }
 
     #[tokio::test]

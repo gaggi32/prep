@@ -25,6 +25,7 @@
         "base-uri": "'none'",
         "form-action": "'none'",
         "frame-src": "'none'",
+        "frame-ancestors": "'none'",
         "worker-src": "'self'"
       },
       "devCsp": {
@@ -38,6 +39,7 @@
         "base-uri": "'none'",
         "form-action": "'none'",
         "frame-src": "'none'",
+        "frame-ancestors": "'none'",
         "worker-src": "'self'"
       },
       "dangerousDisableAssetCspModification": false

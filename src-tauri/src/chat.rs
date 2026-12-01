@@ -220,7 +220,7 @@ pub fn delete(conn: &Mutex<Connection>, chat: &str) -> Result<(), String> {
 /// Puts an answer together from the stream: blocks that are finished, and the
 /// one being written.
 #[derive(Debug, Default)]
-struct Answer {
+pub struct Answer {
     done: String,
     writing: String,
 }
@@ -228,7 +228,7 @@ struct Answer {
 impl Answer {
     /// Take in one event. Returns whether a block was finished, which is worth
     /// showing at once.
-    fn take(&mut self, event: &Json) -> bool {
+    pub fn take(&mut self, event: &Json) -> bool {
         let str_at = |path: &str| event.pointer(path).and_then(Json::as_str).unwrap_or_default();
         match str_at("/type") {
             "stream_event" => {
@@ -272,7 +272,7 @@ impl Answer {
         }
     }
 
-    fn text(&self) -> String {
+    pub fn text(&self) -> String {
         let gap = if self.done.is_empty() || self.writing.is_empty() { "" } else { "\n\n" };
         format!("{}{gap}{}", self.done, self.writing).trim().to_owned()
     }

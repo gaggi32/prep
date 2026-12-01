@@ -114,6 +114,8 @@ pub struct Watch {
     use_api_key: bool,
     /// A chat has no skill and may only read.
     chat: bool,
+    /// The tools a chat may have.
+    tools: &'static [&'static str],
     pub progress: Progress,
     /// Known once the run has begun.
     pub session_id: Option<String>,
@@ -176,6 +178,7 @@ impl Watch {
             pack: pack.to_owned(),
             use_api_key,
             chat: false,
+            tools: CHAT_TOOLS,
             progress: Progress::default(),
             session_id: None,
             model: None,
@@ -192,6 +195,11 @@ impl Watch {
     /// The same for a question in a chat.
     pub fn for_chat(pack: &Path, use_api_key: bool) -> Self {
         Self { chat: true, ..Self::new(pack, use_api_key) }
+    }
+
+    /// The same for a question from the browser: no tools at all.
+    pub fn for_ask(folder: &Path, use_api_key: bool) -> Self {
+        Self { tools: &[], ..Self::for_chat(folder, use_api_key) }
     }
 
     /// Start with the session's tasks: a resumed one only names their ids. A
@@ -302,7 +310,7 @@ impl Watch {
         }
         if self.chat {
             let tools = event.get("tools").and_then(Json::as_array);
-            let only_reads = |t: &Json| t.as_str().is_some_and(|name| CHAT_TOOLS.contains(&name));
+            let only_reads = |t: &Json| t.as_str().is_some_and(|name| self.tools.contains(&name));
             if !tools.is_some_and(|tools| tools.iter().all(only_reads)) {
                 return Err("Claude Code started with more than reading allowed, so Prep stopped it.".into());
             }
@@ -647,6 +655,15 @@ mod tests {
             Watch::for_chat(&here(), false).take(&event, 0)
         };
         assert!(take(json!(["Glob", "Grep", "Read"])).is_ok());
+        let ask = |tools: Json| {
+            let mut event = init();
+            event["tools"] = tools;
+            Watch::for_ask(&here(), false).take(&event, 0)
+        };
+        assert_eq!(ask(json!([])), Ok(()));
+        for tools in [json!(["Read"]), json!(["WebFetch"]), Json::Null] {
+            assert!(ask(tools).is_err());
+        }
         for tools in [json!(["Read", "Write"]), json!(["Bash"]), json!([{ "name": "Read" }]), Json::Null] {
             assert!(take(tools).unwrap_err().contains("reading"));
         }

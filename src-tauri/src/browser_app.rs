@@ -9,19 +9,23 @@ use std::time::Duration;
 
 use rusqlite::Connection;
 use serde::Serialize;
+use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
+use uuid::Uuid;
 
+use crate::ask::{self, Asks, Reply};
 use crate::browser::{self, Approvals, Host, Pairing, Question};
 use crate::browser_setup::{extension_ids, Browser, Entry, Setup, BROWSERS};
-use crate::imports::{Code, Import, Store, MAX_STORE};
+use crate::imports::{hex, Begin, Begun, Code, Import, Source, Store, MAX_CHUNK, MAX_STORE};
 use crate::packs::MAX_SOURCES;
 use crate::extension_app;
-use crate::{db_conn, main_only, materials, off_main, show_main, stage, Staged, MAIN};
+use crate::{db_conn, main_only, materials, off_main, show_main, stage, AppState, Staged, MAIN};
 
 pub struct BrowserState {
     store: Store,
     conn: Arc<Mutex<Connection>>,
     approvals: Approvals,
+    asks: Asks,
     listening: AtomicBool,
     /// The page shows Web imports when it next looks: just started, it can't
     /// hear an event yet.
@@ -64,6 +68,12 @@ impl Host for Link {
         show_main(&self.0);
         let _ = self.0.emit_to(MAIN, "browser-news", ());
     }
+    fn asks(&self) -> &Asks {
+        &state(&self.0).asks
+    }
+    fn claude(&self, question: &ask::Question, stop: &dyn Fn() -> bool) -> Result<Reply, Code> {
+        claude(&self.0, question, stop)
+    }
     fn installed(&self) -> Option<String> {
         extension_app::folder(&self.0).ok()?.installed().version
     }
@@ -76,6 +86,22 @@ impl Host for Link {
     fn connected(&self, pairing: &str, version: &str) {
         browser::note_seen(self.conn(), pairing, version);
         let _ = self.0.emit_to(MAIN, "browser-connected", ());
+    }
+}
+
+fn claude(app: &AppHandle, question: &ask::Question, stop: &dyn Fn() -> bool) -> Result<Reply, Code> {
+    let settings = app.state::<AppState>().settings.lock().map_err(|_| "internal")?.clone();
+    ask::answer(&asks_dir(app).ok_or("internal")?, &settings, question, stop)
+}
+
+fn asks_dir(app: &AppHandle) -> Option<PathBuf> {
+    app.path().app_data_dir().ok().map(|dir| dir.join("asks"))
+}
+
+/// Prep is ending.
+pub fn quit(app: &AppHandle) {
+    if let Some(state) = app.try_state::<BrowserState>() {
+        state.asks.quit();
     }
 }
 
@@ -140,9 +166,13 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         store: Store::new(dir, conn.clone()),
         conn,
         approvals: Approvals::default(),
+        asks: Asks::default(),
         listening: AtomicBool::new(false),
         show: AtomicBool::new(false),
     });
+    if let Some(dir) = asks_dir(app) {
+        ask::tidy(&dir);
+    }
     if let Err(code) = state(app).store.tidy() {
         eprintln!("web imports: {code}");
     }
@@ -313,4 +343,87 @@ pub async fn delete_imports(app: AppHandle, window: WebviewWindow, ids: Vec<Stri
 pub async fn stage_imports(app: AppHandle, window: WebviewWindow, ids: Vec<String>) -> Result<Staged, String> {
     main_only(&window)?;
     stage(&app, MAIN, move |app| Ok(materials::look(state(app).store.paths(&ids).map_err(text)?))).await
+}
+
+// ---- commands: searching a website in Prep itself (site.rs) ------------------------
+// The same questions and the same Web imports as the extension's. Errors are codes.
+
+/// Who asks and sends then. A browser's is always a UUID.
+const OWN: &str = "prep";
+
+#[tauri::command]
+pub async fn site_ask(app: AppHandle, window: WebviewWindow, question: ask::Question) -> Result<Uuid, String> {
+    main_only(&window)?;
+    let for_claude = app.clone();
+    Ok(state(&app).asks.start(OWN, move |stop| claude(&for_claude, &question, stop))?)
+}
+
+/// Its answer, once it is there. It waits here: the page's own timers are
+/// slowed down while its window is hidden.
+#[tauri::command]
+pub async fn site_answer(app: AppHandle, window: WebviewWindow, id: Uuid) -> Result<Reply, String> {
+    main_only(&window)?;
+    loop {
+        if let Some(reply) = state(&app).asks.result(OWN, &id)? {
+            return Ok(reply);
+        }
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+}
+
+#[tauri::command]
+pub fn site_stop_ask(app: AppHandle, window: WebviewWindow, id: Uuid) -> Result<(), String> {
+    main_only(&window)?;
+    state(&app).asks.stop(OWN, &id);
+    Ok(())
+}
+
+#[derive(serde::Deserialize)]
+struct Found {
+    name: String,
+    kind: String,
+    source: Source,
+}
+
+/// The same checks as for a file from the extension. The import's id.
+fn save(store: &Store, found: Found, data: &[u8]) -> Result<String, Code> {
+    let transfer = Uuid::new_v4();
+    let begin = Begin {
+        transfer,
+        name: found.name,
+        kind: found.kind,
+        size: data.len() as u64,
+        sha256: hex(&Sha256::digest(data)),
+        source: found.source,
+        test: false,
+    };
+    let saved = (|| {
+        if let Begun::Done(item) = store.begin(OWN, begin)? {
+            return Ok(item);
+        }
+        let mut at = 0;
+        for part in data.chunks(MAX_CHUNK) {
+            at = store.chunk(OWN, &transfer, at, part)?;
+        }
+        Ok(store.commit(OWN, &transfer)?.item)
+    })();
+    if saved.is_err() {
+        let _ = store.cancel(OWN, &transfer);
+    }
+    saved
+}
+
+/// Put something that was found into Web imports: its content, and the rest in
+/// a header, as JSON because a header takes only ASCII.
+#[tauri::command]
+pub async fn site_save(app: AppHandle, window: WebviewWindow, request: tauri::ipc::Request<'_>) -> Result<String, String> {
+    main_only(&window)?;
+    let found = request.headers().get("x-found").and_then(|f| serde_json::from_slice::<Found>(f.as_bytes()).ok());
+    let (Some(found), tauri::ipc::InvokeBody::Raw(data)) = (found, request.body()) else {
+        return Err("bad_message".into());
+    };
+    let data = data.clone();
+    let id = off_main(&app, move |app| Ok(save(&state(app).store, found, &data)?)).await?;
+    let _ = app.emit_to(MAIN, "imports-changed", ());
+    Ok(id)
 }

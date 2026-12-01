@@ -2,6 +2,15 @@
 
 All notable changes to Prep. Newest first. Each release: Added / Changed / Fixed / Removed, one line per change a user would notice.
 
+## [Unreleased]
+
+### Added
+- Get materials from a website: name it and say what you need and what not. Prep goes through its pages and makes one short document, word for word, with only the files you need. Change what you want without a new search, then add the result to a new pack. This needs no browser extension.
+- If the website wants you to sign in, it opens in a window of its own. Some sign-ins, such as Google's, usually don't work there. You can sign out of all websites in Prep at any time.
+
+### Changed
+- Setting up the browser extension now takes three steps on one page.
+
 ## [0.5.1] — 2026-11-30
 
 ### Added

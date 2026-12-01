@@ -68,53 +68,41 @@ export const deleteExtension = () => call<void>('delete_extension');
 export const showExtensionFolder = () => call<void>('show_extension_folder');
 export const extensionDiagnostics = () => call<string>('extension_diagnostics');
 
-export const STEPS = ['browser', 'install', 'connect', 'finish'] as const;
-export type Step = (typeof STEPS)[number];
-
-/** "said": only the user says so, and Prep can't check it. */
-export type Progress = Record<Step, 'todo' | 'said' | 'done'>;
-
 /** Browsers whose test file has arrived. */
 export const working = (c: Connection) => c.pairings.filter((p) => p.testedAt !== null);
 
-/** The steps that are done, going by what Prep can see, and nothing else. */
-export function progress(browser: Browser | null, ext: Extension, connection: Connection, loaded: boolean): Progress {
-  const found = browser !== null && ext[browser].installed;
-  const connected =
-    browser !== null && connection[browser] === 'ours' && connection.helper && connection.listening && working(connection).length > 0;
-  return {
-    browser: found ? 'done' : 'todo',
-    // Whether the browser has loaded it only shows once it connects.
-    // It can also be from somewhere else than Prep's folder, such as a store.
-    install: connected ? 'done' : loaded && !ext.folder.broken ? 'said' : 'todo',
-    connect: connected ? 'done' : 'todo',
-    finish: connected ? 'done' : 'todo',
-  };
+/**
+ * Where the guide is, going only by what Prep can see. Whether the browser
+ * has loaded the extension only shows once it connects.
+ */
+export type Stage = 'choose' | 'add' | 'connected';
+
+export function stageOf(browser: Browser | null, ext: Extension, connection: Connection): Stage {
+  if (browser === null || !ext[browser].installed || connection[browser] !== 'ours') return 'choose';
+  return connection.helper && connection.listening && working(connection).length > 0 ? 'connected' : 'add';
 }
 
-/** Where the guide goes on: the first step that still needs something. */
-export function nextStep(p: Progress): Step {
-  return STEPS.find((s) => p[s] === 'todo') ?? 'finish';
+/** The browser to go on with: the one chosen last, or else one that is set up. */
+export function currentBrowser(kept: Browser | null, connection: Connection): Browser | null {
+  return kept ?? (Object.keys(BROWSERS) as Browser[]).find((b) => connection[b] === 'ours') ?? null;
 }
 
-// Where the guide was, not a setting. Losing it only means choosing again.
+// Which browser was chosen, not a setting. Losing it only means choosing again.
 const KEY = 'prep:extension-guide';
 
-export type Kept = { browser: Browser | null; loaded: boolean };
-
-export function keptGuide(): Kept {
+export function keptBrowser(): Browser | null {
   try {
-    const kept = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Kept>;
-    return { browser: kept.browser && kept.browser in BROWSERS ? kept.browser : null, loaded: kept.loaded === true };
+    const { browser } = JSON.parse(localStorage.getItem(KEY) ?? '{}') as { browser?: Browser };
+    return browser && browser in BROWSERS ? browser : null;
   } catch {
-    return { browser: null, loaded: false };
+    return null;
   }
 }
 
-export function keepGuide(kept: Kept) {
+export function keepBrowser(browser: Browser | null) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(kept));
+    localStorage.setItem(KEY, JSON.stringify({ browser }));
   } catch {
-    /* then it starts at its first step */
+    /* then it starts with choosing */
   }
 }
