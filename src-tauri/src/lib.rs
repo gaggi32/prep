@@ -1645,6 +1645,33 @@ async fn pick_materials(app: AppHandle, window: WebviewWindow) -> Result<Staged,
     .await
 }
 
+/// Look into folders and ZIP files; the user then chooses from what is in them.
+async fn show_trees(app: &AppHandle, staged: &mut Staged, trees: Vec<PathBuf>) -> Result<(), String> {
+    let (found, problems) = off_main(app, move |_| Ok(tree::look(&trees))).await?;
+    staged.problems.extend(problems);
+    staged.tree = app.state::<AppState>().tree.lock().unwrap().set(found);
+    Ok(())
+}
+
+/// Pick folders in a native dialog, to choose files from as from dropped ones.
+#[tauri::command]
+async fn pick_folders(app: AppHandle, window: WebviewWindow) -> Result<Staged, String> {
+    main_only(&window)?;
+    let picked = off_main(&app, move |app| {
+        let dialog = app.dialog().file().set_parent(&window).set_title("Add folders");
+        let picked = dialog.blocking_pick_folders().unwrap_or_default();
+        picked.into_iter().map(|f| f.into_path().map_err(|e| e.to_string())).collect::<Result<Vec<_>, _>>()
+    })
+    .await?;
+    let files = materials_of(&app, MAIN)?.list();
+    let mut staged = Staged { files, problems: Vec::new(), tree: Vec::new() };
+    // Cancelled: what is being chosen from stays.
+    if !picked.is_empty() {
+        show_trees(&app, &mut staged, picked).await?;
+    }
+    Ok(staged)
+}
+
 /// Add the files just dropped on the window.
 #[tauri::command]
 async fn stage_dropped(app: AppHandle, window: WebviewWindow) -> Result<Staged, String> {
@@ -1659,9 +1686,7 @@ async fn stage_dropped(app: AppHandle, window: WebviewWindow) -> Result<Staged, 
         staged.problems.push("Folders and ZIP files can be dropped on New pack in the main window.".into());
         return Ok(staged);
     }
-    let (found, problems) = off_main(&app, move |_| Ok(tree::look(&trees))).await?;
-    staged.problems.extend(problems);
-    staged.tree = app.state::<AppState>().tree.lock().unwrap().set(found);
+    show_trees(&app, &mut staged, trees).await?;
     Ok(staged)
 }
 
@@ -2251,6 +2276,7 @@ pub fn run() {
             find_claude,
             quit_app,
             pick_materials,
+            pick_folders,
             stage_dropped,
             stage_from_tree,
             stage_pasted,

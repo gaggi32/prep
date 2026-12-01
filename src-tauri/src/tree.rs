@@ -1,4 +1,4 @@
-//! Folders and ZIP files dropped on New pack: what is in them, as a list the
+//! Folders picked for New pack, and folders and ZIP files dropped on it: what is in them, as a list the
 //! user chooses from. The page gets ids and places to show, and names files
 //! by those ids only. Nothing is unpacked before it was chosen.
 //!
@@ -237,7 +237,7 @@ impl Tree {
         ids.iter()
             .map(|id| self.entries.iter().find(|e| e.id == *id && e.problem.is_none()).filter(|_| seen.insert(*id)).cloned())
             .collect::<Option<_>>()
-            .ok_or_else(|| "One of these files can't be added any more. Drop them again.".into())
+            .ok_or_else(|| "One of these files can't be added any more. Add the folder or ZIP again.".into())
     }
 }
 
@@ -257,7 +257,7 @@ fn materials_within(chosen: Vec<Entry>, dir: &Path, mut left: u64) -> (Vec<Mater
                 if inside() == Some(true) {
                     materials::look(vec![path])
                 } else {
-                    (Vec::new(), vec![format!("{name} isn't there any more. Drop the folder again.")])
+                    (Vec::new(), vec![format!("{name} isn't there any more. Add the folder again.")])
                 }
             }
             From::Zip(zip, index, full) => match unpack(&zip, index, &full, dir, &mut left) {

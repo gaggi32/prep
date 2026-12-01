@@ -10,6 +10,7 @@ import { asApiError } from '@/lib/store/errors';
 import { stageFromTree, stageImports, type TreeEntry } from './browser';
 import {
   MAX_FILE_MB,
+  pickFolders,
   pickMaterials,
   stageDropped,
   stagedMaterials,
@@ -33,7 +34,7 @@ export type MaterialsState = {
   problems: string[];
   /** Files are being added. */
   adding: boolean;
-  /** What is in the folders and ZIP files dropped last, to choose from. */
+  /** What is in the folders picked, or folders and ZIP files dropped, last. */
   tree: TreeEntry[];
 };
 
@@ -95,6 +96,8 @@ async function add(how: () => Promise<Staged>) {
 
 /** Opens the native dialog. */
 export const pickFiles = () => add(pickMaterials);
+/** The same for folders: then one chooses from what is in them. */
+export const pickFolder = () => add(pickFolders);
 /** Adds the files just dropped on the window. */
 export const takeDropped = () => add(stageDropped);
 /** Adds files chosen from dropped folders and ZIP files. */

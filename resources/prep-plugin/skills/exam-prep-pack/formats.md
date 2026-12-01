@@ -34,7 +34,8 @@ Write only inside `work/` and `out/`.
 }
 ```
 `termsLanguage` and `examDate` may be null. `role` is a hint the user gave:
-`objectives` | `solutions` | `handout` | `notes` | `other`. When `outputs.guide` or
+`objectives` | `solutions` | `handout` | `notes` | `other` | `context` (background only,
+see SKILL.md, section 1; `version` is then 2). When `outputs.guide` or
 `outputs.exercises` is false, skip that output (and its coverage references).
 `language.code` may be `"auto"` (see SKILL.md, section 0).
 

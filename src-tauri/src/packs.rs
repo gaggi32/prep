@@ -66,7 +66,10 @@ pub const MISSING: &str = "missing";
 
 pub const DEPTHS: &[&str] = &["compact", "normal", "thorough"];
 pub const AMOUNTS: &[&str] = &["fewer", "normal", "more"];
-pub const SOURCE_ROLES: &[&str] = &["objectives", "solutions", "handout", "notes", "other"];
+pub const SOURCE_ROLES: &[&str] = &["objectives", "solutions", "handout", "notes", "other", "context"];
+/// Background for Claude, not what the pack is made from. Requests with such a
+/// file are version 2; others stay 1, for older versions of Prep.
+const CONTEXT: &str = "context";
 pub const MAX_SOURCES: usize = 40;
 const MAX_TITLE: usize = 200;
 const MAX_SUBJECT: usize = 100;
@@ -202,7 +205,7 @@ impl LanguageRef {
 impl Request {
     /// Cleaned up, or what is wrong with it. Everything but the files.
     fn checked_job(mut self) -> Result<Self, String> {
-        if self.format != "prep-request" || self.version != 1 {
+        if self.format != "prep-request" || !matches!(self.version, 1 | 2) {
             return Err("This is not a request Prep can read.".into());
         }
         self.title = one_line(&self.title);
@@ -237,6 +240,7 @@ impl Request {
     /// Its files: some, in `sources/`, and really in the pack at `dir`.
     fn check_sources(&self, dir: &Path) -> Result<(), String> {
         check_source_count(self.sources.len())?;
+        check_not_only_context(self.sources.iter().map(|s| s.role.as_str()))?;
         for s in &self.sources {
             if !SOURCE_ROLES.contains(&s.role.as_str()) {
                 return Err("Prep doesn't know that kind of file.".into());
@@ -255,6 +259,13 @@ fn check_source_count(n: usize) -> Result<(), String> {
         n if n > MAX_SOURCES => Err(format!("A pack takes {MAX_SOURCES} files at most.")),
         _ => Ok(()),
     }
+}
+
+fn check_not_only_context<'a>(mut roles: impl Iterator<Item = &'a str>) -> Result<(), String> {
+    if roles.all(|role| role == CONTEXT) {
+        return Err("Add at least one file that isn't only context.".into());
+    }
+    Ok(())
 }
 
 // ---- pack.json -----------------------------------------------------------------
@@ -870,6 +881,8 @@ pub fn create(conn: &Mutex<Connection>, root: &Path, req: Request, files: &[Impo
     // Before anything is copied.
     let mut req = req.checked_job()?;
     check_source_count(files.len())?;
+    check_not_only_context(files.iter().map(|f| f.role.as_str()))?;
+    req.version = if files.iter().any(|f| f.role == CONTEXT) { 2 } else { 1 };
     make(conn, root, &req.title.clone(), NEW, |dir| {
         req.sources = copy_sources(dir, files)?;
         req.check_sources(dir)?;
@@ -1351,6 +1364,21 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn files_can_be_only_context_but_not_all_of_them() {
+        let desk = Desk::new();
+        let context = || Import { role: CONTEXT.into(), ..desk.material("Old exam.pdf", b"%PDF") };
+        let id = create(&desk.conn, &desk.root, request("a"), &[desk.material("a.txt", b"a"), context()]).unwrap();
+        let req: Request = serde_json::from_slice(&read_file(&desk.dir(&id), REQUEST_FILE).unwrap()).unwrap();
+        assert_eq!((req.version, req.sources[1].role.as_str()), (2, CONTEXT));
+        // It can be changed and shared like any other.
+        write_request(&desk.conn, &desk.root, &id, req).unwrap();
+
+        let err = create(&desk.conn, &desk.root, request("b"), &[context()]).unwrap_err();
+        assert!(err.contains("only context"), "{err}");
+        assert_eq!(desk.count(), 1);
+    }
+
+    #[test]
     fn a_pack_that_fails_leaves_nothing_behind() {
         let desk = Desk::new();
         let good = desk.material("a.txt", b"a");
@@ -1386,7 +1414,7 @@ pub(crate) mod tests {
         assert!(check(|r| r.exercise_amount = "all".into()).is_err());
         assert!(check(|r| r.exam_date = Some("4.12.2026".into())).is_err());
         assert!(check(|r| r.outputs = Outputs { guide: false, exercises: false }).is_err());
-        assert!(check(|r| r.version = 2).is_err());
+        assert!(check(|r| r.version = 3).is_err());
         for code in ["", "DE", "de-ch", "de_CH", "de-CHE", "d", "deut", "de-", "de-CH\n"] {
             let mut req = request("x");
             req.language.code = code.into();

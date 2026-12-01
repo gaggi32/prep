@@ -53,6 +53,11 @@ Never change it.
   ranges do not work on this computer: read the whole file. A PDF you cannot read either way
   goes into `result.json` → `warnings`; never invent what it says. Diagrams and board pictures carry content (formulas, overviews): look at pages that
   have them.
+- Files with the role `context` are **background**, such as an old exam, a marked test or
+  the student's own summary. Read them for how the course works, its level, its kinds of
+  questions and what to focus on. They add no objectives, guide sections, glossary terms or
+  exercises, and nothing from them is copied into the pack. What is taught comes from the
+  other files, also where the two differ.
 - The **learning objectives / term list is the master checklist**. If there is none, derive
   objectives from the material's headings and assigned exercises and say so in
   `result.json` → `warnings`.

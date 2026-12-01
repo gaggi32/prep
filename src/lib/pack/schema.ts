@@ -20,11 +20,12 @@ export type LanguageRef = z.infer<typeof languageRef>;
 
 export const DEPTHS = ['compact', 'normal', 'thorough'] as const;
 export const AMOUNTS = ['fewer', 'normal', 'more'] as const;
-export const SOURCE_ROLES = ['objectives', 'solutions', 'handout', 'notes', 'other'] as const;
+export const SOURCE_ROLES = ['objectives', 'solutions', 'handout', 'notes', 'other', 'context'] as const;
 
 export const requestSchema = z.object({
   format: z.literal('prep-request'),
-  version: z.literal(1),
+  // 2: with files that are only context. Others stay 1, for older versions of Prep.
+  version: z.union([z.literal(1), z.literal(2)]),
   title: str(200),
   subject: z.string().trim().max(100),
   language: languageRef,

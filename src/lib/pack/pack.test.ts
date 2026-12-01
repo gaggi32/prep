@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { evaluate, CalcError } from './calc';
 import { grade, maxPoints, norm, parseNumber, solution, solutionText, total, fieldCorrect } from './grade';
 import { detectLanguage, languageDirective, languageProblems, uiWords } from './language';
-import { exercisesSchema, type Exercise, type Field } from './schema';
+import { exercisesSchema, requestSchema, type Exercise, type Field } from './schema';
 import { slug } from './slug';
 import { checkPack, type RawPack } from './validate';
 
@@ -107,6 +107,17 @@ describe('the fixture', () => {
   it('reads as Swiss German', () => {
     expect(detectLanguage(read('out/guide.md')).base).toBe('de');
     expect(languageProblems('guide', read('out/guide.md'), 'de-CH')).toEqual([]);
+  });
+});
+
+describe('request.json', () => {
+  const request = JSON.parse(fixture().request ?? '');
+  const withContext = { ...request, version: 2, sources: [...request.sources, { file: 'sources/Old exam.pdf', role: 'context' }] };
+
+  it('can have files that are only context, and the old version still works', () => {
+    expect(requestSchema.parse(withContext).sources.at(-1)?.role).toBe('context');
+    expect(requestSchema.parse(request).version).toBe(1);
+    expect(requestSchema.safeParse({ ...request, version: 3 }).success).toBe(false);
   });
 });
 

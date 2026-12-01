@@ -86,14 +86,16 @@ be *opened* without Claude.
 
 ### New pack (`/packs/new`)
 One screen, top to bottom:
-1. **Materials**: drop zone, pasting + "Add files" (native dialog, Rust). Pasted can be copied
+1. **Materials**: drop zone, pasting, "Add files" and "Add folder" (native dialogs, Rust). Pasted can be copied
    files and pictures such as screenshots, also while a text field has the focus, unless
-   there is text to paste too. Dropped folders and ZIP files are shown as a list by folder:
+   there is text to paste too. Added folders and dropped folders and ZIP files are shown as a list by folder:
    the user chooses, files that can't be used say why, and more than fit can't be added. (The overlay
    says to use New pack for them.) Files from websites: Web imports (below). Accepted: PDF, PNG/JPG,
    TXT/MD, DOCX/PPTX (Prep extracts their text to `.txt`). Each file gets a role chip
-   (objectives / solutions / handout / notes / other), guessed from the name ("Lernziele",
-   "Learning objectives", "Lösungen", "solution" …) and changeable. Size and page count shown.
+   (objectives / solutions / handout / notes / other / context), guessed from the name ("Lernziele",
+   "Learning objectives", "Lösungen", "solution" …) and changeable. `context`
+   is never guessed: such a file only shows Claude the level and the focus, and not every file
+   can be one. Size and page count shown.
 2. **Title** (guessed from the files, editable) and **Subject** (combobox of existing ones).
 3. **Language** — the important one, never hidden behind "advanced":
    - "Write the pack in": select (Deutsch (Schweiz), Deutsch (Deutschland), English (UK),

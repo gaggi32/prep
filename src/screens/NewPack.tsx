@@ -16,6 +16,7 @@ import { formatSize } from '@/lib/app/format';
 import { folderIn, libraryHref } from '@/lib/app/library';
 import {
   pickFiles,
+  pickFolder,
   refreshFiles,
   removeFile,
   takeDropped,
@@ -138,7 +139,7 @@ function Form({ settings }: { settings: Settings }) {
   }
 
   const roleOf = (f: Material) => draft.roles[f.id] ?? guessRole(f.name);
-  const title = draft.title ?? guessTitle(files.map((f) => ({ name: f.name, role: roleOf(f) })));
+  const title = draft.title ?? guessTitle(files.map((f) => ({ name: f.name, role: roleOf(f) })).filter((f) => f.role !== 'context'));
   const language = draft.language ?? settings.packLanguage;
   const chosenTerms = draft.terms === undefined ? settings.termsLanguage : draft.terms;
   const terms = chosenTerms === language ? null : chosenTerms;
@@ -153,6 +154,8 @@ function Form({ settings }: { settings: Settings }) {
   const todo =
     files.length === 0
       ? 'Add at least one file.'
+      : files.every((f) => roleOf(f) === 'context')
+        ? 'Add at least one file that isn’t only context.'
       : !title.trim()
         ? 'Give the pack a title.'
         : !guide && !exercises
@@ -218,11 +221,26 @@ function Form({ settings }: { settings: Settings }) {
         )}
         <div className={`np-drop${dragging ? ' is-over' : ''}${files.length ? ' is-small' : ''}`}>
           <p>{dragging ? 'Drop them anywhere' : 'Drop or paste learning objectives, solutions, handouts or notes here'}</p>
-          <button type="button" className="rt-btn rt-btn--sm" disabled={adding || making} onClick={() => void pickFiles()}>
-            <IconPlus />
-            {adding ? 'Adding…' : 'Add files'}
-          </button>
-          <p className="rt-small">PDF, pictures, text, Word and PowerPoint. You can also drop folders and ZIP files.</p>
+          <div className="rt-btnrow">
+            <button type="button" className="rt-btn rt-btn--sm" disabled={adding || making} onClick={() => void pickFiles()}>
+              <IconPlus />
+              {adding ? 'Adding…' : 'Add files'}
+            </button>
+            <button type="button" className="rt-btn rt-btn--sm" disabled={adding || making} onClick={() => void pickFolder()}>
+              <IconPlus />
+              Add folder
+            </button>
+          </div>
+          <p className="rt-small">
+            PDF, pictures, text, Word and PowerPoint. You can also drop folders and ZIP files. From a folder, you choose
+            which files to add.
+          </p>
+          {files.length > 0 && (
+            <p className="rt-small">
+              Set a file to “context” if it should only show Claude the course, the level or what matters, such as an
+              old exam. It gets no part of the guide or exercises of its own.
+            </p>
+          )}
           <p className="rt-small">
             <Link href="/packs/site">Get them from a website</Link> · <Link href="/packs/imports">web imports</Link>
           </p>

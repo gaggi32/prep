@@ -7,6 +7,8 @@ All notable changes to Prep. Newest first. Each release: Added / Changed / Fixed
 ### Added
 - Get materials from a website: name it and say what you need and what not. Prep goes through its pages and makes one short document, word for word, with only the files you need. Change what you want without a new search, then add the result to a new pack. This needs no browser extension.
 - If the website wants you to sign in, it opens in a window of its own. Some sign-ins, such as Google's, usually don't work there. You can sign out of all websites in Prep at any time.
+- New pack: "Add folder" lets you choose a folder, then which of its files to add.
+- New pack: set a file to "context" if it should only show Claude the course, the level or what matters, such as an old exam. It gets no part of the guide or exercises of its own. Older versions of Prep can't open packs with such files.
 
 ### Changed
 - Setting up the browser extension now takes three steps on one page.

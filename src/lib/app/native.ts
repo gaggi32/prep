@@ -161,6 +161,8 @@ export type Material = {
 /** Every file in the list, and why some of the new ones are not in it. */
 export type Staged = { files: Material[]; problems: string[] };
 export const pickMaterials = () => call<Staged>('pick_materials');
+/** Picks folders; what is in them comes as `tree`, as from dropped ones. */
+export const pickFolders = () => call<Staged>('pick_folders');
 /** Adds the files just dropped ("materials-dropped"). */
 export const stageDropped = () => call<Staged>('stage_dropped');
 /** Adds a pasted file, which Rust keeps a copy of until the pack is made. */
