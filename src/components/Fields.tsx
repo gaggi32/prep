@@ -1,5 +1,6 @@
 // Form controls more than one screen uses.
 
+import { COLORWAYS, type Colorway } from '@/lib/app/native';
 import { AUTO, LANGUAGES } from '@/lib/pack/language';
 
 type ChoiceProps<T extends string> = {
@@ -25,6 +26,32 @@ export function Choice<T extends string>({ value, options, onChange, label }: Ch
           {text}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** The colorways, as a row of dots in their own accent (tokens.css, --cw-*). */
+export function ColorwayPicker({ value, onChange }: { value: Colorway; onChange: (v: Colorway) => void }) {
+  return (
+    <div className="set-colorway">
+      <div className="set-colorway__dots" role="radiogroup" aria-label="Colorway">
+        {COLORWAYS.map((c) => (
+          <button
+            key={c}
+            type="button"
+            role="radio"
+            aria-checked={value === c}
+            aria-label={c}
+            title={c}
+            className={`set-colorway__dot${value === c ? ' is-on' : ''}`}
+            style={{ background: `var(--cw-${c})` }}
+            onClick={() => onChange(c)}
+          />
+        ))}
+      </div>
+      <span className="set-colorway__name rt-small rt-ink-faint" aria-hidden="true">
+        {value}
+      </span>
     </div>
   );
 }

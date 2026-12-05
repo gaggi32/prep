@@ -9,7 +9,7 @@ import { MAX_SOURCES } from '@/components/FileTree';
 import { OPENABLE } from '@/lib/app/files';
 import { SORTS } from '@/lib/app/library';
 import { CHAT_EFFORTS, CHAT_WIDTHS } from '@/lib/app/models';
-import { DRAG_KINDS, MAX_FILE_MB, OVERLAY_MODES, RUN_KINDS } from '@/lib/app/native';
+import { COLORWAYS, DRAG_KINDS, MAX_FILE_MB, OVERLAY_MODES, RUN_KINDS } from '@/lib/app/native';
 import { ZOOMS } from '@/lib/app/zoom';
 import { AUTO, LANGUAGES } from '@/lib/pack/language';
 import { AMOUNTS, DEPTHS, SOURCE_ROLES, requestSchema } from '@/lib/pack/schema';
@@ -57,6 +57,10 @@ describe('settings.rs', () => {
 
   it('knows the same tabs of the overlay', () => {
     expect(listOf(/pub const OVERLAY_MODES: &\[&str\] = &\[([^\]]+)\]/)).toEqual([...OVERLAY_MODES]);
+  });
+
+  it('knows the same colorways', () => {
+    expect(listOf(/pub const COLORWAYS: &\[&str\] = &\[([^\]]+)\]/)).toEqual([...COLORWAYS]);
   });
 
   it('sorts the library the same ways', () => {

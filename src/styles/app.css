@@ -144,6 +144,42 @@
   display: flex;
   gap: 6px;
 }
+.set-colorway {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.set-colorway__dots {
+  display: flex;
+  gap: 8px;
+}
+/* A plain dot in the colorway's accent; the chosen one gets a ring of ink
+   around it, a little apart, the way a focus ring sits. */
+.set-colorway__dot {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition:
+    outline-color 0.2s ease,
+    transform 0.14s var(--ease-out);
+}
+.set-colorway__dot:hover {
+  transform: scale(1.08);
+}
+.set-colorway__dot.is-on {
+  outline-color: var(--rt-ink);
+}
+.set-colorway__dot:focus-visible {
+  outline-color: var(--pp-accent);
+}
+.set-colorway__name {
+  min-width: 58px;
+}
 .set-model {
   display: flex;
   gap: 6px;
@@ -205,7 +241,8 @@
     min-width: 0;
     font-size: 16px;
   }
-  .set-choice {
+  .set-choice,
+  .set-colorway__dots {
     flex-wrap: wrap;
   }
 }

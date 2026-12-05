@@ -7,7 +7,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { useLocation, useNavigate } from 'react-router';
 
 import { accountText, ENV_HINT, EnvChoice, mustChoose, useClaudeStatus } from '@/components/ClaudeSetup';
-import { Choice, LanguageSelect, TermsSelect } from '@/components/Fields';
+import { Choice, ColorwayPicker, LanguageSelect, TermsSelect } from '@/components/Fields';
 import { Find } from '@/components/Find';
 import { Presence } from '@/components/motion/Presence';
 import { IconChevronLeft } from '@/components/Icons';
@@ -635,6 +635,17 @@ export function SettingsScreen() {
               ['dark', 'dark'],
             ]}
           />
+        </Row>
+        <Row
+          label="Colorway"
+          find="colour color accent palette plum ink lagoon berry slate espresso"
+          hint={
+            s.eyeComfort
+              ? 'The accent and the paper. Eye comfort has its own warm colours: turn it off to see these.'
+              : 'The accent and the paper.'
+          }
+        >
+          <ColorwayPicker value={s.colorway} onChange={(v) => void patch({ colorway: v })} />
         </Row>
         <Row label="Eye comfort" hint="Warmer colours, less blue light and softer contrast.">
           <Switch label="Eye comfort" on={s.eyeComfort} onChange={(v) => void patch({ eyeComfort: v })} />

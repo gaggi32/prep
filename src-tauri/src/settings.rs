@@ -26,6 +26,10 @@ pub const AUTO_LANGUAGE: &str = "auto";
 /// The overlay's tabs: OVERLAY_MODES in src/lib/app/native.ts.
 pub const OVERLAY_MODES: &[&str] = &["practise", "guide", "runs", "drop"];
 
+/// The app's colours, Settings → look: COLORWAYS in src/lib/app/native.ts,
+/// drawn by styles/tokens.css. The first is the default.
+pub const COLORWAYS: &[&str] = &["plum", "ink", "lagoon", "berry", "slate", "espresso"];
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
@@ -81,6 +85,8 @@ pub struct Settings {
     /// "system" | "light" | "dark"
     pub theme: String,
     pub eye_comfort: bool,
+    /// One of [`COLORWAYS`].
+    pub colorway: String,
     /// "full" | "calm" | "off": how much the screens animate. Calm keeps the
     /// feedback and drops celebrations and page morphs.
     pub motion: String,
@@ -151,6 +157,7 @@ impl Default for Settings {
             overlay_round: 10,
             theme: "system".into(),
             eye_comfort: false,
+            colorway: COLORWAYS[0].into(),
             motion: "full".into(),
             doc_zoom: 100,
             doc_wide: false,
@@ -251,6 +258,7 @@ impl Settings {
         self.drag_out = one_of(&self.drag_out, dragout::KINDS, dragout::FILES);
         self.overlay_round = self.overlay_round.clamp(1, 100);
         self.theme = one_of(&self.theme, &["system", "light", "dark"], "system");
+        self.colorway = one_of(&self.colorway, COLORWAYS, COLORWAYS[0]);
         self.motion = one_of(&self.motion, &["full", "calm", "off"], "full");
         self.doc_zoom = self.doc_zoom.clamp(50, 300);
         self.library_sort = one_of(&self.library_sort, LIBRARY_SORTS, "exam");
@@ -373,6 +381,7 @@ mod tests {
             drag_out: "exe".into(),
             overlay_round: 0,
             theme: "neon".into(),
+            colorway: "neon".into(),
             motion: "wobbly".into(),
             doc_zoom: 5000,
             chat_model: "--bare".into(),
@@ -412,6 +421,7 @@ mod tests {
             depth: "thorough".into(),
             exercise_amount: "more".into(),
             motion: "calm".into(),
+            colorway: "lagoon".into(),
             overlay_pack: Some("3f2b8c1e-0000-4000-8000-000000000000".into()),
             overlay_mode: "drop".into(),
             ..Settings::default()

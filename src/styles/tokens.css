@@ -175,3 +175,122 @@
   --pp-mark-green: rgba(130, 160, 80, 0.36);
   --pp-mark-pink: rgba(210, 105, 75, 0.36);
 }
+
+/* ---------------------------------------------------------------------------
+   Colorways (Settings → look): the accent and a tint of the paper, stamped as
+   `data-colorway` on <html> by theme.ts. Plum is the sets above and has no
+   attribute. Every accent stays clear of what the colours mean: no green
+   (right), no red-orange (wrong), no mustard (review).
+
+   `--cw-*` is each colorway's accent in the current light or dark set, also
+   for the swatches in Settings. Eye comfort keeps its own warm colours, so the
+   colorways step aside while it is on.
+   --------------------------------------------------------------------------- */
+
+:root {
+  --cw-plum: #6b4a7a;
+  --cw-ink: #36508c;
+  --cw-lagoon: #1f6888;
+  --cw-berry: #95375f;
+  --cw-slate: #46525f;
+  --cw-espresso: #6e4a36;
+}
+
+:root[data-theme='dark'] {
+  --cw-plum: #c3a6d3;
+  --cw-ink: #a7b7ea;
+  --cw-lagoon: #86c2e2;
+  --cw-berry: #e59aba;
+  --cw-slate: #b6c0cc;
+  --cw-espresso: #c9a28a;
+}
+
+:root[data-colorway='ink']:not([data-eye='on']) {
+  --rt-paper: #f2f3f4;
+  --rt-panel: #fdfdfe;
+  --rt-panel-2: #e8eaee;
+  --rt-scroll-track: #f2f3f4;
+  --rt-scroll-thumb: #cdd2da;
+  --pp-accent: var(--cw-ink);
+  --pp-accent-soft: #e5eaf5;
+}
+:root[data-colorway='ink'][data-theme='dark']:not([data-eye='on']) {
+  --rt-paper: #111317;
+  --rt-panel: #181b20;
+  --rt-panel-2: #22262d;
+  --rt-scroll-track: #111317;
+  --rt-scroll-thumb: #30353e;
+  --pp-accent-soft: #1d2435;
+}
+
+:root[data-colorway='lagoon']:not([data-eye='on']) {
+  --rt-paper: #f0f4f4;
+  --rt-panel: #fcfefe;
+  --rt-panel-2: #e5ecec;
+  --rt-scroll-track: #f0f4f4;
+  --rt-scroll-thumb: #c9d6d7;
+  --pp-accent: var(--cw-lagoon);
+  --pp-accent-soft: #e0eef3;
+}
+:root[data-colorway='lagoon'][data-theme='dark']:not([data-eye='on']) {
+  --rt-paper: #0f1415;
+  --rt-panel: #161c1e;
+  --rt-panel-2: #1f2729;
+  --rt-scroll-track: #0f1415;
+  --rt-scroll-thumb: #2c373a;
+  --pp-accent-soft: #162a32;
+}
+
+:root[data-colorway='berry']:not([data-eye='on']) {
+  --rt-paper: #f7f2f1;
+  --rt-panel: #fffcfb;
+  --rt-panel-2: #f1e8e7;
+  --rt-scroll-track: #f7f2f1;
+  --rt-scroll-thumb: #dccdcb;
+  --pp-accent: var(--cw-berry);
+  --pp-accent-soft: #f6e5ec;
+}
+:root[data-colorway='berry'][data-theme='dark']:not([data-eye='on']) {
+  --rt-paper: #151112;
+  --rt-panel: #1d1819;
+  --rt-panel-2: #272022;
+  --rt-scroll-track: #151112;
+  --rt-scroll-thumb: #3a2f32;
+  --pp-accent-soft: #301c25;
+}
+
+:root[data-colorway='slate']:not([data-eye='on']) {
+  --rt-paper: #f1f2f3;
+  --rt-panel: #fcfcfd;
+  --rt-panel-2: #e7e9eb;
+  --rt-scroll-track: #f1f2f3;
+  --rt-scroll-thumb: #cdd1d6;
+  --pp-accent: var(--cw-slate);
+  --pp-accent-soft: #e6e9ed;
+}
+:root[data-colorway='slate'][data-theme='dark']:not([data-eye='on']) {
+  --rt-paper: #121314;
+  --rt-panel: #1a1b1d;
+  --rt-panel-2: #242628;
+  --rt-scroll-track: #121314;
+  --rt-scroll-thumb: #33363a;
+  --pp-accent-soft: #252a30;
+}
+
+:root[data-colorway='espresso']:not([data-eye='on']) {
+  --rt-paper: #f5f0e9;
+  --rt-panel: #fffcf8;
+  --rt-panel-2: #eee6dc;
+  --rt-scroll-track: #f5f0e9;
+  --rt-scroll-thumb: #d8cab9;
+  --pp-accent: var(--cw-espresso);
+  --pp-accent-soft: #f0e5dc;
+}
+:root[data-colorway='espresso'][data-theme='dark']:not([data-eye='on']) {
+  --rt-paper: #14110f;
+  --rt-panel: #1c1815;
+  --rt-panel-2: #26211c;
+  --rt-scroll-track: #14110f;
+  --rt-scroll-thumb: #3a322a;
+  --pp-accent-soft: #2c221b;
+}

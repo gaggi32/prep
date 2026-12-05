@@ -21,6 +21,9 @@ async function call<T>(cmd: string, args?: InvokeArgs, options?: InvokeOptions):
 }
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
+/** The app's colours, the default first: COLORWAYS in settings.rs, drawn by styles/tokens.css. */
+export const COLORWAYS = ['plum', 'ink', 'lagoon', 'berry', 'slate', 'espresso'] as const;
+export type Colorway = (typeof COLORWAYS)[number];
 export type OverlaySize = 'small' | 'normal' | 'large';
 /** How much the screens animate: calm keeps the feedback, off keeps nothing. */
 export type MotionChoice = 'full' | 'calm' | 'off';
@@ -74,6 +77,7 @@ export type Settings = {
   // look
   theme: ThemeChoice;
   eyeComfort: boolean;
+  colorway: Colorway;
   motion: MotionChoice;
   /** Percent (zoom.ts). */
   docZoom: number;
