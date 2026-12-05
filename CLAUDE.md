@@ -9,8 +9,8 @@ It talks to the network only through the `claude` process it starts, GitHub (its
 updates) and a website the user names (**design: `docs/SITES.md`**). Sibling apps with the same shape: `C:\dev\flashcards` (the reference for
 hardening, styles, overlay and release), `C:\dev\dash`, `C:\dev\lingo`.
 
-**Status: being built.** Read `docs/PLAN.md` first and work milestone by milestone; tick
-its boxes. The product is specified in `docs/SPEC.md`, the look in `docs/DESIGN.md`, the
+**Status: stable since 1.0.0 (2026-12-05).** `docs/PLAN.md` is how it was built, milestone by
+milestone; its open boxes are checks for the owner. The product is specified in `docs/SPEC.md`, the look in `docs/DESIGN.md`, the
 Claude integration in `docs/RUNNER.md`, the pack files in
 `resources/prep-plugin/skills/exam-prep-pack/formats.md`.
 

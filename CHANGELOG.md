@@ -2,7 +2,9 @@
 
 All notable changes to Prep. Newest first. Each release: Added / Changed / Fixed / Removed, one line per change a user would notice.
 
-## [Unreleased]
+## [1.0.0] — 2026-12-05
+
+The first stable version.
 
 ### Added
 - Settings → Look → Colorway: six colour sets for the app (plum, ink, lagoon, berry, slate, espresso), each in light and dark. Eye comfort keeps its own warm colours.
