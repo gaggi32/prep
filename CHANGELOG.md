@@ -2,6 +2,12 @@
 
 All notable changes to Prep. Newest first. Each release: Added / Changed / Fixed / Removed, one line per change a user would notice.
 
+## [1.0.1] — 2026-12-07
+
+### Changed
+- The number of exercises now counts the answers you give, and each choice is a ceiling: fewer about 40–60, normal about 80–120, more about 150–200. Before, "normal" could mean more than 200. New pack and Settings show the range.
+- Exercises leave out easy filler (questions that only ask a definition, give the answer away or repeat another one) and spend the answers on applying, calculating and spotting traps. Tables are shorter. Packs made before keep their exercises.
+
 ## [1.0.0] — 2026-12-05
 
 The first stable version.
