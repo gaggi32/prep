@@ -107,7 +107,7 @@ One screen, top to bottom:
      English; the pack will be in Deutsch (Schweiz).") — a cheap guess from file names and
      extracted text; never changes the choice by itself.
 4. **What to make**: Study guide ☑, Exercises ☑. **Depth**: compact / normal / thorough.
-   **Exercises**: fewer / normal / more. **Exam date** (optional).
+   **Exercises**: fewer / normal / more (about 40–60 / 80–120 / 150–200 answers to give). **Exam date** (optional).
 5. **Wishes** (textarea, written in any language, passed verbatim): placeholder "e.g. not
    too detailed, focus on calculations, exam is in English".
 6. "Make pack" → creates the folder, copies sources, writes `request.json`, queues a

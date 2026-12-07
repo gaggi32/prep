@@ -88,19 +88,41 @@ Length by depth: compact ≈ 4–6 printed pages, normal ≈ 6–10, thorough �
 
 ## 3. out/exercises.json – self-correcting exercises
 
-Every learning objective gets at least one exercise; every listed term appears somewhere.
-Mirror the exercise types of the book/handout, with **new numbers and new cases** (real
-practice, not memorising). Mark close copies in the title: "(like book no. 13)" in the
-output language.
+Every learning objective gets at least one exercise. Mirror the exercise types of the
+book/handout, with **new numbers and new cases** (real practice, not memorising). Mark close
+copies in the title: "(like book no. 13)" in the output language.
 
-Amount: fewer ≈ 15–20 exercises, normal ≈ 25–35, more ≈ 40–55, in 5–9 sections.
+**Amount is counted in answers, not exercises.** One answer = one mc question, one tf
+statement, one table cell to fill in, one form field, one cloze gap, or one open exercise.
+A 10-row table with 2 columns is 20 answers. The upper number is a **ceiling**, not a target:
+
+| exerciseAmount | answers in the whole file | about |
+|---|---|---|
+| `fewer` | 40–60 | 10–16 exercises |
+| `normal` | 80–120 | 18–28 exercises |
+| `more` | 150–200 | 30–45 exercises |
+
+Use 4–8 sections. Small material (few objectives) gets fewer: never pad to reach a number.
+Count the answers before you finish and cut the weakest items if you are over.
+
+**Every item must make the student think.** Spend the answers on what the exam asks:
+applying a rule to a new case, calculating, telling similar things apart, spotting the trap.
+Leave out:
+- pure recall of a definition or a name (that is what the glossary and Flashcards are for),
+- items whose answer is in their own wording or follows from common sense,
+- several items that test the same thing in the same way (one good one is enough),
+- rows added only so a table looks complete.
+A listed term needs no exercise of its own: it is covered when the guide explains it and the
+glossary has it. Prefer one harder, realistic item over three easy ones. If `context` files
+show the exam (an old exam, a marked test), match its level and its kinds of questions.
 
 - Calculations: split into intermediate fields (coverage % → payout → own share) so partial
   understanding scores. Include one multi-step or edge case per calculation topic (annual
   maximum reached, payout capped, reverse calculation). Every derived number gets a `calc`
   expression the app recomputes.
-- Classification / "who pays" tables: 8–13 rows, easy and trap cases mixed. Where two
-  answers are defensible, accept both and explain why.
+- Classification / "who pays" tables: 5–8 rows, mostly cases that need thought, with the
+  typical traps; at most one or two obvious rows. Where two answers are defensible, accept
+  both and explain why.
 - Multiple choice: plausible distractors from typical mistakes; vary the correct position.
 - 2–4 `open` exercises for "explain" / "draw up a proposal" objectives, with a model
   answer and a short rubric.
@@ -124,6 +146,8 @@ You cannot run code, so check by reading:
   answer is in its column's options, every `calc` gives the `answer` (do the arithmetic
   step by step).
 - Every objective in `coverage.json` has ≥1 guide section and ≥1 exercise.
+- The number of answers is within the range for `exerciseAmount` (section 3), and no item
+  is pure recall or a give-away.
 - Language check (section 0, step 6).
 - Then stop. Your final message: one short paragraph in the output language saying what
   you made. The app reads the files, not your message.

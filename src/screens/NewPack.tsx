@@ -31,7 +31,7 @@ import { useSettings } from '@/lib/app/settings';
 import { useImportCount } from '@/lib/app/useImportCount';
 import { languageRefOf } from '@/lib/pack/language';
 import { guessRole, guessTitle, languageHint, type SourceRole } from '@/lib/pack/materials';
-import { SOURCE_ROLES } from '@/lib/pack/schema';
+import { AMOUNT_ANSWERS, SOURCE_ROLES } from '@/lib/pack/schema';
 import { makePack } from '@/lib/runner/start';
 import { asApiError } from '@/lib/store/errors';
 import { filePack } from '@/lib/store/folders';
@@ -358,6 +358,7 @@ function Form({ settings }: { settings: Settings }) {
                   ['more', 'more'],
                 ]}
               />
+              <p className="rt-small">about {AMOUNT_ANSWERS[draft.amount ?? settings.exerciseAmount]} answers to give</p>
             </div>
           )}
           <label className="rt-field">

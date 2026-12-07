@@ -43,6 +43,7 @@ import { libraryHref } from '@/lib/app/library';
 import { useSettings } from '@/lib/app/settings';
 import { CHAT_EFFORTS, CHAT_MODELS, RUN_MODELS } from '@/lib/app/models';
 import { asApiError } from '@/lib/store/errors';
+import { AMOUNT_ANSWERS } from '@/lib/pack/schema';
 
 const TABS = ['general', 'packs', 'claude', 'overlay', 'data'] as const;
 type Tab = (typeof TABS)[number];
@@ -597,7 +598,7 @@ export function SettingsScreen() {
             ]}
           />
         </Row>
-        <Row label="Exercises">
+        <Row label="Exercises" find="amount number count how many" hint={`How many answers a new pack asks: fewer ${AMOUNT_ANSWERS.fewer}, normal ${AMOUNT_ANSWERS.normal}, more ${AMOUNT_ANSWERS.more}.`}>
           <Choice
             label="Exercises"
             value={s.exerciseAmount}

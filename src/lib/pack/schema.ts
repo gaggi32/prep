@@ -20,6 +20,8 @@ export type LanguageRef = z.infer<typeof languageRef>;
 
 export const DEPTHS = ['compact', 'normal', 'thorough'] as const;
 export const AMOUNTS = ['fewer', 'normal', 'more'] as const;
+/** What each amount means, counted in answers to give (SKILL.md section 3 says the same). */
+export const AMOUNT_ANSWERS: Record<(typeof AMOUNTS)[number], string> = { fewer: '40–60', normal: '80–120', more: '150–200' };
 export const SOURCE_ROLES = ['objectives', 'solutions', 'handout', 'notes', 'other', 'context'] as const;
 
 export const requestSchema = z.object({
